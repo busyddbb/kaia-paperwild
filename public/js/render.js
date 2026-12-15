@@ -31,7 +31,9 @@
     R.setSeason(S.t.season);
   };
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight, z = (R.zoom = Math.max(2, Math.min(5, Math.floor(Math.sqrt(w * h) / 300))));
+    // 缩放：手机竖屏大约横着看到 10 格、电脑大约 20 格；按设备像素取整，像素点才不会糊
+    const w = window.innerWidth, h = window.innerHeight, dp = window.devicePixelRatio || 1, want = Math.max(2, Math.min(6, Math.sqrt(w * h) / 240));
+    const z = (R.zoom = Math.max(1, Math.round(want * dp)) / dp); R.dp = dp;
     vw = Math.ceil(w / z); vh = Math.ceil(h / z);
     for (const c of [cv, cf]) { c.width = vw + 1; c.height = vh + 1; c.style.width = (vw + 1) * z + 'px'; c.style.height = (vh + 1) * z + 'px'; }
     shC.width = vw + 1; shC.height = vh + 1; pv.style.width = pv.style.height = 64 * z + 'px';
@@ -44,8 +46,8 @@
     ga.imageSmoothingEnabled = gb.imageSmoothingEnabled = pg.imageSmoothingEnabled = false;
     weatherP.length = 0; motes.length = 0; first = true;
   }
-  R.setSeason = function (s) { R.season = s; G.buildTiles(s); for (let y = 0; y < W.MH; y++) for (let x = 0; x < W.MW; x++) drawGround(x, y); prints.length = 0; };
-  R.redrawTile = function (x, y) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) drawGround(x + dx, y + dy); };
+  R.setSeason = function (s) { R.season = s; G.buildTiles(s); texCache = null; groundRect(0, 0, W.MW, W.MH); prints.length = 0; };
+  R.redrawTile = function (x, y) { groundRect(x - 1, y - 1, x + 2, y + 2); };
   R.bolt = function () { flash = 1; flash2 = 0.14; }; // 一道闪电
   let ping = null;
   R.ping = function (x, y) { ping = { x, y, t: 0 }; }; // 点击位置的小圈
@@ -61,38 +63,109 @@
   const NAME = { [Gd.SAND]: 'sand', [Gd.GRASS]: 'grass', [Gd.PATH]: 'path', [Gd.BRIDGE]: 'bridge', [Gd.PLAZA]: 'plaza', [Gd.SOIL]: 'soil', [Gd.PAVE]: 'pave' };
   const isFence = (x, y, t) => { const q = W.objAt(S.room, x, y, t); return !!q && q.k === 'f' && q.v === 'f_fence'; };
   const fenceMask = (x, y, t) => (isFence(x - 1, y, t) ? 1 : 0) | (isFence(x + 1, y, t) ? 2 : 0) | (isFence(x, y - 1, t) ? 4 : 0) | (isFence(x, y + 1, t) ? 8 : 0);
-  function drawGround(x, y) {
-    const r = S.island; if (x < 0 || y < 0 || x >= r.W || y >= r.H) return;
-    const t = W.gAt(r, x, y), px = x * T, py = y * T;
-    gg.clearRect(px, py, T, T);
-    if (!W.isWater(t)) {
-      gg.drawImage(G.tiles[NAME[t]][(x * 7 + y * 13) % 4], px, py);
-      if (t === Gd.GRASS || t === Gd.SOIL) { // 草地与沙/路交界的小描边
-        const pal = G.PAL[R.season].g[1];
-        gg.fillStyle = t === Gd.SOIL ? '#6e4428' : pal;
-        const n = (dx, dy) => { const q = W.gAt(r, x + dx, y + dy); return q !== t && !W.isWater(q); };
-        if (t === Gd.SOIL) { if (n(0, -1)) gg.fillRect(px, py, T, 1); if (n(-1, 0)) gg.fillRect(px, py, 1, T); if (n(1, 0)) gg.fillRect(px + 15, py, 1, T); if (n(0, 1)) gg.fillRect(px, py + 15, T, 1); }
-        else { if (W.gAt(r, x, y + 1) === Gd.SAND) gg.fillRect(px, py + 14, T, 2); if (W.gAt(r, x + 1, y) === Gd.SAND) gg.fillRect(px + 15, py, 1, T); if (W.gAt(r, x - 1, y) === Gd.SAND) gg.fillRect(px, py, 1, T); }
+  /* ---------- 地面 ----------
+     天然地面（海、沙滩、草地、土路）逐像素混合：边界按四个格子中心双线性插值再加一点噪声，
+     所以海岸是圆润弯曲的，带浪花和浅水；草地边缘有深一点的描边和投在沙上的影子；
+     草地有大块的深浅变化、小草丛和小花。农田、广场、石砖、木桥这些人造地块整格画在上面。 */
+  const CLS = (t) => (t <= 2 || t === Gd.BRIDGE || t === Gd.VOID ? 0 : t === Gd.SAND ? 1 : t === Gd.PATH ? 3 : 2);
+  const CRISP = { [Gd.SOIL]: 1, [Gd.PLAZA]: 1, [Gd.PAVE]: 1, [Gd.BRIDGE]: 1 };
+  const ih32 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const smo = (f) => f * f * (3 - 2 * f);
+  function vnoise(x, y, sc, seed) { const gx = x / sc, gy = y / sc, i = Math.floor(gx), j = Math.floor(gy), fx = smo(gx - i), fy = smo(gy - j); const a = ih32(i, j, seed), b = ih32(i + 1, j, seed), c = ih32(i, j + 1, seed), d = ih32(i + 1, j + 1, seed); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+  let texCache = null;
+  function texData() {
+    if (texCache) return texCache;
+    const get = (c) => c.getContext('2d').getImageData(0, 0, 16, 16).data;
+    texCache = { 1: G.tiles.sand.map(get), 2: G.tiles.grass.map(get), 3: G.tiles.path.map(get) };
+    return texCache;
+  }
+  const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  function groundRect(x0, y0, x1, y1) {
+    const r = S.island; if (!r) return;
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(r.W, x1); y1 = Math.min(r.H, y1); if (x1 <= x0 || y1 <= y0) return;
+    const MWt = r.W, MHt = r.H, cl = new Uint8Array((x1 - x0 + 2) * (y1 - y0 + 2) + 64);
+    const cls = (x, y) => CLS(W.gAt(r, Math.max(0, Math.min(MWt - 1, x)), Math.max(0, Math.min(MHt - 1, y))));
+    // 水离岸多远（格），用来给深海加深颜色
+    const depth = (x, y) => { if (cls(x, y) !== 0) return 0; for (let d = 1; d <= 5; d++) for (let k = -d; k <= d; k++) { if (cls(x + k, y - d) || cls(x + k, y + d) || cls(x - d, y + k) || cls(x + d, y + k)) return d; } return 6; };
+    const tx = texData(), season = R.season, pal = G.PAL[season], rim = hexRGB(G.shade(pal.g[1], 0.78));
+    const bx = (x1 - x0) * T, by = (y1 - y0) * T, img = gg.createImageData(bx, by), D = img.data, win = new Uint8Array(bx * by);
+    // 每个格子的类别、深度（多取一圈）
+    const W2 = x1 - x0 + 2, ctab = new Uint8Array(W2 * (y1 - y0 + 2)), dtab = new Float32Array(W2 * (y1 - y0 + 2));
+    for (let j = y0 - 1; j <= y1; j++) for (let i = x0 - 1; i <= x1; i++) { const k = (j - y0 + 1) * W2 + (i - x0 + 1); ctab[k] = cls(i, j); dtab[k] = depth(i, j); }
+    const sc = [0, 0, 0, 0];
+    for (let py = y0 * T; py < y1 * T; py++) {
+      const gy = (py + 0.5) / T - 0.5, j0 = Math.floor(gy), sy = smo(gy - j0);
+      for (let px = x0 * T; px < x1 * T; px++) {
+        const gx = (px + 0.5) / T - 0.5, i0 = Math.floor(gx), sx = smo(gx - i0);
+        const kA = (j0 - y0 + 1) * W2 + (i0 - x0 + 1), kB = kA + 1, kC = kA + W2, kD = kC + 1;
+        const cA = ctab[kA], cB = ctab[kB], cC = ctab[kC], cD = ctab[kD];
+        const wA = (1 - sx) * (1 - sy), wB = sx * (1 - sy), wC = (1 - sx) * sy, wD = sx * sy;
+        let best = cA, second = cA, margin = 1, wWater = 0, wGrassUp = 0;
+        if (cA !== cB || cA !== cC || cA !== cD) {
+          sc[0] = sc[1] = sc[2] = sc[3] = 0; sc[cA] += wA; sc[cB] += wB; sc[cC] += wC; sc[cD] += wD;
+          wWater = sc[0];
+          const n1 = (vnoise(px, py, 5, 11) - 0.5) * 0.34, n2 = (vnoise(px, py, 4, 23) - 0.5) * 0.3, n3 = (vnoise(px, py, 4, 37) - 0.5) * 0.24;
+          if (sc[1]) sc[1] += n1; if (sc[2]) sc[2] += n2 + 0.03; if (sc[3]) sc[3] += n3;
+          let b = -9, s2 = -9; for (let c = 0; c < 4; c++) { const v = sc[c]; if (v === 0 && c !== cA && c !== cB && c !== cC && c !== cD) continue; if (v > b) { s2 = b; second = best; b = v; best = c; } else if (v > s2) { s2 = v; second = c; } }
+          margin = b - s2;
+          wGrassUp = (cA === 2 ? 1 - sx : 0) + (cB === 2 ? sx : 0);
+        } else wWater = cA === 0 ? 1 : 0;
+        const o = ((py - y0 * T) * bx + (px - x0 * T)) * 4; win[o >> 2] = best;
+        if (best === 0) {
+          const land = 1 - wWater, dp = dtab[kA] * wA + dtab[kB] * wB + dtab[kC] * wC + dtab[kD] * wD;
+          if (land > 0.02 && margin < 0.05) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 250; D[o + 3] = 205; }
+          else if (land > 0.08) { const a = Math.min(0.55, (land - 0.08) * 1.35); D[o] = 150; D[o + 1] = 232; D[o + 2] = 226; D[o + 3] = a * 255; }
+          else { const a = Math.max(0, Math.min(0.34, (dp - 1.2) * 0.075)); D[o] = 14; D[o + 1] = 44; D[o + 2] = 120; D[o + 3] = a * 255; }
+          continue;
+        }
+        const tv = (((px >> 4) * 7 + (py >> 4) * 13) % 4), tp = tx[best][tv], ti = ((py & 15) * 16 + (px & 15)) * 4;
+        let R0 = tp[ti], G0 = tp[ti + 1], B0 = tp[ti + 2], f = 1;
+        if (best === 2) { // 草：大块深浅、边缘描边
+          const n = vnoise(px, py, 56, 5) - 0.5, m = vnoise(px, py, 17, 9) - 0.5;
+          f = 1 + n * 0.2 + m * 0.07;
+          if (n > 0.1) { R0 += (n - 0.1) * 60; G0 += (n - 0.1) * 26; }
+          if (second !== 2 && margin < 0.07) { R0 = rim[0]; G0 = rim[1]; B0 = rim[2]; f = 1; }
+        } else if (best === 1) { // 沙：靠海的地方是湿的；草地下沿投一点影子
+          if (wWater > 0.12) { const k = Math.min(1, (wWater - 0.12) / 0.34); f = 1 - 0.2 * k; B0 += 6 * k; }
+          if (second === 2 && margin < 0.13 && wGrassUp > 0.3) f *= 0.84;
+        } else { // 土路
+          if (second === 2 && margin < 0.06) f = 0.86;
+          else if (second === 2 && margin < 0.13 && wGrassUp > 0.3) f = 0.9;
+        }
+        D[o] = Math.min(255, R0 * f); D[o + 1] = Math.min(255, G0 * f); D[o + 2] = Math.min(255, B0 * f); D[o + 3] = 255;
       }
-      if (t === Gd.BRIDGE) {
-        gg.fillStyle = '#7a4a20'; if (W.isWater(W.gAt(r, x, y - 1))) gg.fillRect(px, py, T, 2); if (W.isWater(W.gAt(r, x, y + 1))) gg.fillRect(px, py + 14, T, 2);
-        // 码头：两边是海的木板，画上边梁和桩子
-        if (W.isWater(W.gAt(r, x - 1, y))) { gg.fillRect(px, py, 2, T); gg.fillStyle = '#5a3618'; gg.fillRect(px, py + 5, 3, 4); gg.fillStyle = '#7a4a20'; }
-        if (W.isWater(W.gAt(r, x + 1, y))) { gg.fillRect(px + 14, py, 2, T); gg.fillStyle = '#5a3618'; gg.fillRect(px + 13, py + 5, 3, 4); }
+    }
+    // 草地上的小草丛和小花（只画在内部，不压边）
+    if (season < 3) {
+      const FL = [[255, 255, 240], [255, 226, 90], [246, 150, 186], [170, 196, 255]], dk = hexRGB(G.shade(pal.g[1], 0.7)), lt = hexRGB(pal.g[2]);
+      const put = (x, y, c) => { if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== 2) return; const o = (y * bx + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; };
+      for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+        if (W.gAt(r, i, j) !== Gd.GRASS) continue;
+        const lx = (i - x0) * T, ly = (j - y0) * T, h1 = ih32(i, j, 71), h2 = ih32(i, j, 72);
+        const ok = (x, y) => win[(ly + y) * bx + lx + x] === 2 && win[(ly + y) * bx + lx + x + 2] === 2 && win[(ly + y + 2) * bx + lx + x] === 2;
+        if (h1 < 0.42) { const x = 2 + Math.floor(ih32(i, j, 73) * 10), y = 3 + Math.floor(ih32(i, j, 74) * 9); if (ok(x, y)) { put(lx + x, ly + y + 2, dk); put(lx + x + 1, ly + y + 1, dk); put(lx + x + 1, ly + y + 2, dk); put(lx + x + 2, ly + y, dk); put(lx + x + 2, ly + y + 2, dk); put(lx + x + 3, ly + y + 1, lt); } }
+        if (h2 < 0.075) { const x = 3 + Math.floor(ih32(i, j, 75) * 9), y = 3 + Math.floor(ih32(i, j, 76) * 9), c = FL[Math.floor(ih32(i, j, 77) * 4)]; if (ok(x - 1, y - 1)) { put(lx + x, ly + y - 1, c); put(lx + x - 1, ly + y, c); put(lx + x + 1, ly + y, c); put(lx + x, ly + y + 1, c); put(lx + x, ly + y, [250, 200, 60]); } }
       }
-      return;
     }
-    // 水面格：只画岸边装饰（水本身每帧动画）
-    const land = (dx, dy) => { const q = W.gAt(r, x + dx, y + dy); return W.isWater(q) ? 0 : q; };
-    const up = land(0, -1);
-    if (up) {
-      if (up === Gd.SAND) { gg.fillStyle = 'rgba(255,255,255,0.75)'; gg.fillRect(px, py, T, 1); gg.fillStyle = 'rgba(255,255,255,0.35)'; gg.fillRect(px, py + 1, T, 2); }
-      else { gg.fillStyle = up === Gd.BRIDGE ? '#5a3618' : '#7a5a3a'; gg.fillRect(px, py, T, 3); gg.fillStyle = up === Gd.BRIDGE ? '#3a2410' : '#5e4228'; gg.fillRect(px, py + 3, T, 1); gg.fillStyle = 'rgba(10,40,90,0.28)'; gg.fillRect(px, py + 4, T, 3); }
+    gg.clearRect(x0 * T, y0 * T, bx, by); gg.putImageData(img, x0 * T, y0 * T);
+    // 人造地块：整格画上去
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = W.gAt(r, x, y); if (CRISP[t]) crispTile(r, x, y, t); }
+  }
+  function crispTile(r, x, y, t) {
+    const px = x * T, py = y * T;
+    gg.drawImage(G.tiles[NAME[t]][(x * 7 + y * 13) % 4], px, py);
+    if (t === Gd.SOIL) {
+      gg.fillStyle = '#6e4428';
+      const n = (dx, dy) => { const q = W.gAt(r, x + dx, y + dy); return q !== t && !W.isWater(q); };
+      if (n(0, -1)) gg.fillRect(px, py, T, 1); if (n(-1, 0)) gg.fillRect(px, py, 1, T); if (n(1, 0)) gg.fillRect(px + 15, py, 1, T); if (n(0, 1)) gg.fillRect(px, py + 15, T, 1);
     }
-    gg.fillStyle = 'rgba(255,255,255,0.5)';
-    if (land(-1, 0)) gg.fillRect(px, py, 1, T);
-    if (land(1, 0)) gg.fillRect(px + 15, py, 1, T);
-    if (land(0, 1)) gg.fillRect(px, py + 15, T, 1);
+    if (t === Gd.PAVE || t === Gd.PLAZA) { gg.fillStyle = 'rgba(60,50,40,0.25)'; if (CLS(W.gAt(r, x, y + 1)) && !CRISP[W.gAt(r, x, y + 1)]) gg.fillRect(px, py + 15, T, 1); }
+    if (t === Gd.BRIDGE) {
+      gg.fillStyle = '#7a4a20'; if (W.isWater(W.gAt(r, x, y - 1))) gg.fillRect(px, py, T, 2); if (W.isWater(W.gAt(r, x, y + 1))) gg.fillRect(px, py + 14, T, 2);
+      if (W.isWater(W.gAt(r, x - 1, y))) { gg.fillRect(px, py, 2, T); gg.fillStyle = '#5a3618'; gg.fillRect(px, py + 5, 3, 4); gg.fillStyle = '#7a4a20'; }
+      if (W.isWater(W.gAt(r, x + 1, y))) { gg.fillRect(px + 14, py, 2, T); gg.fillStyle = '#5a3618'; gg.fillRect(px + 13, py + 5, 3, 4); }
+      if (W.isWater(W.gAt(r, x, y + 1))) { gg.fillStyle = 'rgba(10,40,90,0.3)'; gg.fillRect(px, py + 16, T, 3); }
+    }
   }
 
   /* ---------- 天色 / 太阳 ---------- */
@@ -147,7 +220,7 @@
     let fxc = camX, fyc = camY;
     if (shakeT > 0.08) { fxc += Math.sin(clock * 91) * shakeT; fyc += Math.cos(clock * 73) * shakeT * 0.7; shakeT *= Math.exp(-dt * 13); } else shakeT = 0;
     const cx = Math.floor(fxc), cy = Math.floor(fyc);
-    const snap = (v) => Math.round(v * dpr) / dpr; // 对齐到屏幕像素，画面才不会糊
+    const snap = (v) => Math.round(v * R.dp) / R.dp; // 对齐到屏幕像素，画面才不会糊
     cv.style.transform = cf.style.transform = 'translate3d(' + snap(-(fxc - cx) * z) + 'px,' + snap(-(fyc - cy) * z) + 'px,0)';
     pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 48 - fyc) * z) + 'px,0)';
     g = ga; gb.clearRect(0, 0, VW, VH);
@@ -207,7 +280,7 @@
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         const q = W.gAt(room, x, y);
         if (!W.isWater(q)) continue;
-        g.drawImage(G.water[W.WATERKIND[q]][(fr + ((x + y) & 1) * 2) % 4], x * T - cx, y * T - cy);
+        g.drawImage(G.water[W.WATERKIND[q]][fr], (x & 3) * T, (y & 3) * T, T, T, x * T - cx, y * T - cy, T, T);
         if (gd > 0.004) {
           const v = clock * 1.5 + ih(x, y, 3) * 9, tk = Math.floor(v);
           if (ih(x, y, tk) < gd) glints.push(x * T + 2 + Math.floor(ih(x, y, tk + 50) * 12) - cx, y * T + 3 + Math.floor(ih(x, y, tk + 90) * 10) - cy, Math.sin((v - tk) * PI), ih(x, y, tk + 7));
@@ -423,7 +496,7 @@
       const it = S.save.inv[S.save.sel];
       { const dd = it && D.ITEMS[it.id] && D.ITEMS[it.id].def, rr = dd === 'sling' ? 5.5 : dd === 'scare' ? 4.2 : dd === 'torch' ? 2.6 : 0;
         if (rr) { const f = BI.game.front(), ox = (f.x + 0.5) * T - cx, oy = (f.y + 0.5) * T - cy, n = Math.round(rr * 9), sp = clock * 0.35; g.fillStyle = dd === 'sling' ? 'rgba(255,240,160,0.75)' : dd === 'scare' ? 'rgba(190,240,170,0.75)' : 'rgba(255,190,120,0.75)'; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + sp; g.fillRect(Math.round(ox + Math.cos(an) * rr * T), Math.round(oy + Math.sin(an) * rr * T), 1, 1); } } }
-      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking()) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : ok ? 'rgba(150,255,130,' + (al + 0.12) + ')' : 'rgba(236,52,52,' + (al + 0.2) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : ok ? 'rgba(235,255,215,0.9)' : 'rgba(255,120,110,0.95)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
+      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking()) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : ok ? 'rgba(150,255,130,' + (al + 0.12) + ')' : 'rgba(236,52,52,' + (al + 0.2) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : ok ? 'rgba(235,255,215,0.9)' : 'rgba(255,120,110,0.95)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
       const ca = BI.U.lastAct; if (ca && ca.label && ca.k !== 'talk' && ca.k !== 'mob' && ca.k !== 'hit' && ca.k !== 'reel') { const f = BI.game.front(), a = 0.4 + 0.22 * Math.sin(clock * 5), e = Math.round(Math.sin(clock * 5) * 0.6), X = f.x * T - cx - e, Y = f.y * T - cy - e, q = 15 + e * 2; g.fillStyle = 'rgba(255,255,255,' + a + ')'; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.fillRect(X + (ax ? q - 3 : 0), Y + (ay ? q : 0), 4, 1); g.fillRect(X + (ax ? q : 0), Y + (ay ? q - 3 : 0), 1, 4); } }
     }
     if (S.rings) for (const q of S.rings) { // 敲锣的声波

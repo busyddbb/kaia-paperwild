@@ -78,12 +78,23 @@
   // 水面动画帧
   G.water = { sea: [], river: [], pond: [] };
   (function () {
-    const cols = { sea: ['#3a8fd8', '#62b0ec', '#2f7fc8'], river: ['#4aa8e0', '#84ccf4', '#3c98d2'], pond: ['#46a8c4', '#7ccce0', '#3a98b4'] };
-    for (const k in cols) for (let f = 0; f < 4; f++) {
-      const p = new P(16, 16).r(0, 0, 16, 16, cols[k][0]);
-      const o = f * 4;
-      p.r((2 + o) % 16, 3, 4, 1, cols[k][1]).r((10 + o) % 16, 11, 4, 1, cols[k][1]).r((6 + o) % 16, 7, 2, 1, cols[k][2]).r((14 + o) % 16, 14, 2, 1, cols[k][2]);
-      G.water[k].push(p.c);
+    // 每种水 4 帧，每帧一张 64×64（4×4 格）的大图：几道弯弯的浪纹慢慢往右漂，格子之间是连着的
+    const cols = { sea: ['#3a8fd8', '#62b0ec', '#2f7fc8', '#4a9ae0'], river: ['#4aa8e0', '#84ccf4', '#3c98d2', '#5ab2e6'], pond: ['#46a8c4', '#7ccce0', '#3a98b4', '#56b2cc'] };
+    for (const k in cols) {
+      const rnd = BI.W.rng(k.length * 31 + 7), waves = [];
+      for (let i = 0; i < 22; i++) waves.push({ x: rnd() * 64, y: rnd() * 64, len: 3 + Math.floor(rnd() * 5), c: rnd() < 0.62 ? 1 : 2, ph: rnd() * 6.28 });
+      for (let f = 0; f < 4; f++) {
+        const c = mk(64, 64), g = c.getContext('2d');
+        g.fillStyle = cols[k][0]; g.fillRect(0, 0, 64, 64);
+        // 大块的明暗
+        for (let i = 0; i < 9; i++) { const cx = (rnd() * 64) | 0, cy = (rnd() * 64) | 0; g.fillStyle = cols[k][3]; for (let dx = -6; dx <= 6; dx++) for (let dy = -3; dy <= 3; dy++) if (dx * dx / 36 + dy * dy / 9 < 1 && ((dx + dy) & 1)) g.fillRect((cx + dx + 64) % 64, (cy + dy + 64) % 64, 1, 1); }
+        for (const w of waves) {
+          const x0 = Math.round(w.x + f * 1.5), y0 = Math.round(w.y + Math.sin(w.ph + f * 1.57) * 0.8);
+          g.fillStyle = cols[k][w.c];
+          for (let i = 0; i < w.len; i++) { const yy = y0 + (i === 0 || i === w.len - 1 ? 1 : 0); g.fillRect((x0 + i) % 64, (yy + 64) % 64, 1, 1); }
+        }
+        G.water[k].push(c);
+      }
     }
   })();
   // 室内地板 / 墙
@@ -521,6 +532,7 @@
   IC.ui_book = (p) => { p.r(1, 4, 14, 9, '#4a86c8').r(2, 3, 6, 9, '#fdf6e6').r(8, 3, 6, 9, '#fdf6e6').r(7, 3, 2, 10, '#3a6aa8').r(3, 5, 3, 1, '#b8a888').r(3, 7, 4, 1, '#b8a888').r(3, 9, 3, 1, '#b8a888').r(10, 5, 3, 1, '#b8a888').r(10, 7, 3, 1, '#b8a888').r(11, 9, 2, 3, '#e0584a'); };
   IC.ui_home = (p) => { for (let i = 0; i < 6; i++) p.r(7 - i, 2 + i, 2 + i * 2, 1, i ? '#e0584a' : '#b03c34'); p.r(1, 7, 14, 1, '#b03c34').r(3, 8, 10, 6, '#fdf0d0').r(3, 13, 10, 1, '#d8c098').r(7, 10, 3, 4, '#a8683a').r(4, 9, 2, 2, '#88c8e8').r(11, 9, 1, 2, '#88c8e8').r(11, 2, 2, 3, '#a8683a'); };
   IC.ui_map = (p) => { p.r(1, 3, 14, 10, '#f4e4b8').r(5, 3, 1, 10, '#d8c090').r(10, 3, 1, 10, '#d8c090').el(4, 7, 2, 2, '#68b858').el(12, 9, 2.2, 2.4, '#68b858').r(7, 9, 2, 3, '#58a8e0').ln(6, 5, 9, 7, '#e0584a').p(9, 5, '#e0584a').p(6, 7, '#e0584a').r(12, 4, 2, 2, '#e0584a'); };
+  IC.ui_menu = (p) => { p.r(2, 3, 12, 2, '#7a5236').r(2, 7, 12, 2, '#7a5236').r(2, 11, 12, 2, '#7a5236').r(2, 3, 12, 1, '#a87650').r(2, 7, 12, 1, '#a87650').r(2, 11, 12, 1, '#a87650'); };
   IC.ui_gear = (p) => { p.el(8, 8, 5, 5, '#9aa4b0').r(7, 1, 2, 14, '#9aa4b0').r(1, 7, 14, 2, '#9aa4b0').r(3, 3, 2, 2, '#9aa4b0').r(11, 3, 2, 2, '#9aa4b0').r(3, 11, 2, 2, '#9aa4b0').r(11, 11, 2, 2, '#9aa4b0').el(8, 8, 3.4, 3.4, '#c4ccd6').el(8, 8, 1.6, 1.6, '#5a6470'); };
   IC.ui_list = (p) => { p.r(3, 2, 10, 12, W2).r(4, 3, 8, 10, '#fdf6e6').r(6, 1, 4, 3, MT).r(5, 6, 1, 1, '#58a848').r(7, 6, 4, 1, '#8a7a5c').r(5, 8, 1, 1, '#58a848').r(7, 8, 4, 1, '#8a7a5c').r(5, 10, 1, 1, '#c8b890').r(7, 10, 3, 1, '#8a7a5c'); };
   IC.ui_bulb = (p) => { p.el(8, 6, 4.5, 4.5, '#f8d040').el(7, 5, 2, 2, '#fff4b0').r(6, 10, 4, 2, '#f8d040').r(6, 12, 4, 1, MT2).r(7, 13, 2, 1, MT2); };

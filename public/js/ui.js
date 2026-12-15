@@ -34,8 +34,8 @@
     // 像素边框交给 CSS：--f-paper、--f-btn……（见 style.css 里的 .fr）
     for (const k of G.FRAMES) document.documentElement.style.setProperty('--f-' + k, `url(${G.frame(k)})`);
     const tb = (icon, label, fn) => btn([ic(icon), h('small', null, label)], fn, 'sq');
-    $('topbtns').replaceChildren(tb('ui_bag', '背包', () => U.open('inv')), tb('ui_book', '手册', () => U.open('book')), tb('ui_home', '回家', () => game().goHome()), tb('ui_map', '地图', () => U.open('map')), tb('ui_gear', '设置', () => U.open('settings')));
-    const tips = ['背包 (I)', '手册 (B)', '回家 (H)', '地图 (M)', '设置'];
+    $('topbtns').replaceChildren(tb('ui_bag', '背包', () => U.open('inv')), tb('ui_book', '手册', () => U.open('book')), tb('ui_home', '回家', () => game().goHome()), tb('ui_map', '地图', () => U.open('map')), tb('ui_gear', '设置', () => U.open('settings')), tb('ui_menu', '菜单', () => U.open('menu')));
+    const tips = ['背包 (I)', '手册 (B)', '回家 (H)', '地图 (M)', '设置', '菜单'];
     if (!first) return;
     // 目标卡：点一下展开 / 收起说明（展开时再点「去公告板」能直接打开）
     $('guide').addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.ggo')) return; goalOpen = !goalOpen; goalKey = null; A.play('ui', { em: 'subtle' }); U.hud(); });
@@ -43,17 +43,30 @@
     $('daily').addEventListener('click', () => { A.play('ui'); state.bookTab = 3; U.open('book'); });
     $('wolf').addEventListener('click', () => U.open('map'));
     // 点一下画面：对话时翻页，平时走过去 / 互动
-    const app = $('app');
+    const app = $('app'), pad = $('pad'), nub = $('nub');
+    let pid = null, ox = 0, oy = 0;
+    const tapWorld = (e) => { const R = BI.R; game().tapAt((e.clientX / R.zoom + R.cx) / 16, (e.clientY / R.zoom + R.cy) / 16); };
+    let fl = null; // 浮动摇杆：{ id, x, y, t, moved }
     app.addEventListener('pointerdown', (e) => {
       if (e.target !== app || !S.started) return;
       if (dlg) { advance(); return; }
       if (U.blocking()) return;
-      const R = BI.R; game().tapAt((e.clientX / R.zoom + R.cx) / 16, (e.clientY / R.zoom + R.cy) / 16);
+      if (document.body.classList.contains('touch') && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.55 && e.clientY > innerHeight * 0.3 && pid == null) {
+        fl = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, ev: e };
+        try { app.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+      tapWorld(e);
     });
+    app.addEventListener('pointermove', (e) => {
+      if (!fl || e.pointerId !== fl.id) return;
+      if (!fl.moved && Math.hypot(e.clientX - fl.x, e.clientY - fl.y) > 10) { fl.moved = true; pid = fl.id; ox = fl.x; oy = fl.y; pad.style.left = ox - 66 + 'px'; pad.style.top = oy - 66 + 'px'; pad.classList.add('on'); S.auto = null; }
+      if (fl.moved) setJoy(e);
+    });
+    const flEnd = (e) => { if (!fl || e.pointerId !== fl.id) return; const f = fl; fl = null; if (f.moved) { pid = null; S.joy.x = S.joy.y = 0; nub.style.transform = ''; pad.classList.remove('on'); } else if (e.type === 'pointerup' && performance.now() - f.t < 450) tapWorld(f.ev); };
+    app.addEventListener('pointerup', flEnd); app.addEventListener('pointercancel', flEnd);
     [...$('topbtns').children].forEach((b, i) => (b.title = BI.plain(tips[i])));
-    // 触屏
-    const pad = $('pad'), nub = $('nub');
-    let pid = null, ox = 0, oy = 0;
+    // 触屏（摇杆本身在上面的浮动摇杆里出现）
     const setJoy = (e) => { const dx = e.clientX - ox, dy = e.clientY - oy, d = Math.hypot(dx, dy), m = 44, k = d > m ? m / d : 1; nub.style.transform = `translate(${dx * k}px,${dy * k}px)`; S.joy.x = d < 8 ? 0 : (dx * k) / m; S.joy.y = d < 8 ? 0 : (dy * k) / m; };
     pad.addEventListener('pointerdown', (e) => { pid = e.pointerId; pad.setPointerCapture(pid); const r = pad.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; setJoy(e); e.preventDefault(); });
     pad.addEventListener('pointermove', (e) => { if (e.pointerId === pid) setJoy(e); });
@@ -265,7 +278,7 @@
     A.play('open');
     if (name === 'board' && tab != null) state.boardTab = tab;
     if (name === 'shop') state.shopMode = tab || '';
-    ({ inv: openInv, shop: openShop, craft: openCraft, museum: openMuseum, board: openBoard, book: openBook, help: openHelp, settings: openSettings, map: openMap, ranch: openRanch })[name]();
+    ({ inv: openInv, shop: openShop, craft: openCraft, museum: openMuseum, board: openBoard, book: openBook, help: openHelp, settings: openSettings, map: openMap, ranch: openRanch, menu: openMenu })[name]();
   };
 
   /* 背包 */
@@ -609,6 +622,11 @@
   }
 
   /* 设置 */
+  // 手机上的「菜单」：四个大按钮
+  function openMenu() {
+    const big = (icon, label, fn) => h('button', { class: 'mbig', on: { click: () => { A.play('ui'); U.close(); fn(); } } }, ic(icon), h('span', null, label));
+    win('@ui_menu 菜单', h('div', { class: 'wbody mgrid' }, big('ui_book', '手册', () => U.open('book')), big('ui_map', '地图', () => U.open('map')), big('ui_home', '回家', () => game().goHome()), big('ui_gear', '设置', () => U.open('settings'))), { cls: 'small' });
+  }
   function openSettings() {
     const s = S.save, body = h('div', { class: 'wbody' });
     const slider = (label, val, fn) => { const r = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: val }); r.addEventListener('input', () => fn(+r.value)); return h('label', { class: 'lrow' }, h('span', { class: 'lname' }, label), r); };
@@ -639,8 +657,14 @@
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
     const name = h('input', { class: 'inp', maxlength: '8', placeholder: '给自己起个名字', value: save ? save.name : '' });
-    const editor = h('div', { class: 'editor' }, h('div', { class: 'pvwrap' }, pv, h('div', { class: 'dim sm' }, '点一下转身')),
-      h('div', { class: 'looks' }, !relook && h('div', { class: 'lookrow' }, h('span', null, '名字'), name), row('肤色', G.SKINS, 0), row('发型', G.STYLES, 2, true), row('发色', G.HAIRS, 1), row('帽饰', G.HATS, 5, true), row('服装', G.OUTFITS, 6, true), row('上衣', G.CLOTHES, 3), row('裤子', G.PANTS, 4)));
+    const looks = h('div', { class: 'looks' }, row('肤色', G.SKINS, 0), row('发型', G.STYLES, 2, true), row('发色', G.HAIRS, 1), row('帽饰', G.HATS, 5, true), row('服装', G.OUTFITS, 6, true), row('上衣', G.CLOTHES, 3), row('裤子', G.PANTS, 4));
+    const rnd = (n) => Math.floor(Math.random() * n);
+    const shuffle = () => { look[0] = rnd(G.SKINS.length); look[1] = rnd(G.HAIRS.length); look[2] = rnd(G.STYLES.length); look[3] = rnd(G.CLOTHES.length); look[4] = rnd(G.PANTS.length); look[5] = Math.random() < 0.5 ? 0 : rnd(G.HATS.length); look[6] = rnd(G.OUTFITS.length); redraw(); looks.querySelectorAll('.swatches').forEach((sw, k) => { const idx = [0, 2, 1, 5, 6, 3, 4][k]; [...sw.children].forEach((b, j) => b.classList.toggle('on', look[idx] === j)); }); A.play('sel', { dir: 1 }); };
+    let more = !!relook;
+    const moreBtn = h('button', { class: 'btn sm ghost', on: { click: () => { more = !more; looks.style.display = more ? '' : 'none'; moreBtn.textContent = tx(more ? '收起' : '自己挑'); A.play('toggle', { dir: more ? 1 : -1 }); } } }, '自己挑');
+    if (!more) looks.style.display = 'none';
+    const editor = h('div', { class: 'editor' + (relook ? '' : ' quick') }, h('div', { class: 'pvwrap' }, pv, h('div', { class: 'dim sm' }, '点一下转身')),
+      h('div', { class: 'qcol' }, !relook && name, !relook && h('div', { class: 'brow2' }, btn('换一个', shuffle, 'sm', false, 0), moreBtn)), looks);
     const go = (s) => { A.init(); titleOn = false; box.style.display = 'none'; box.replaceChildren(); if (relook) { S.save.look = look; game().relook(); N.writeSave(S.save); } else game().start(s); };
     let content;
     if (relook) content = [h('h2', null, '换个造型'), editor, h('div', { class: 'brow' }, btn('就这样', () => go()))];
@@ -648,7 +672,7 @@
       let sure = false;
       const nb = btn('重新开始', () => { if (!sure) { sure = true; nb.textContent = tx('确定删除旧存档？再点一次'); return; } N.wipe(); location.reload(); }, 'ghost');
       content = [logo(), h('div', { class: 'cont' }, h('img', { class: 'por', src: G.portrait(G.lookToOpts(save.look)), alt: '' }), h('div', null, h('b', null, save.name), h('div', { class: 'dim sm' }, coin((Number.isFinite(save.coins) ? save.coins : 0).toLocaleString()), ' · 图鉴 ' + Object.keys(save.dex).length))), h('div', { class: 'brow' }, btn('继续游戏', () => go(save), 'pri big'), nb)];
-    } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '只有一个行动键（空格，触屏是右下角的大按钮）：面前是什么，就做什么。')];
+    } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '走到哪，按一下行动键，面前是什么就做什么。')];
     const lb = relook ? null : h('button', { class: 'btn sm langbtn', on: { click: () => { A.play('ui'); BI.setLang(BI.lang === 'zh' ? 'en' : 'zh'); U.init(); U.title(save); } } }, ic('ui_lang', 'sm'), document.createTextNode(BI.lang === 'zh' ? ' English' : ' 中文'));
     box.replaceChildren(...[relook ? null : titleScene(box), h('div', { class: 'tcard' }, lb, content)].filter(Boolean));
     redraw();

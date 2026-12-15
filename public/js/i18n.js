@@ -298,6 +298,7 @@
     '要种在空的草地上，旁边不能紧挨着别的树': 'Plant it on empty grass, not right next to another tree',
     '这里放不下': "It doesn't fit here",
     '只能在自己家里使用': 'Can only be used inside your own home',
+    '菜单': 'Menu', '自己挑': 'Customize', '收起': 'Hide', '换一个': 'Shuffle', '走到哪，按一下行动键，面前是什么就做什么。': 'Walk up to anything and press the action button — it does whatever fits.',
     '这块地留给以后的村子，往旁边挪一挪吧': 'This patch is set aside for the future village — try a little to the side',
     '这里是规划好的建设用地，先留着吧（公告板上能看到要建什么）': 'This lot is reserved for building, so leave it clear (the notice board shows what goes here)',
     '这块石头今天已经敲不出东西了，明天再来': 'This rock is tapped out for today. Come back tomorrow',
