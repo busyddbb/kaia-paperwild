@@ -313,9 +313,9 @@
           const k = S.shakes.get(i);
           const sw = k ? Math.round(Math.sin(k * 46) * 2.2 * Math.min(1, k * 5)) : st >= 1 ? wind(x, y) : 0;
           cast(bx, by - 1, st === 3 ? 9 : st === 2 ? 6 : st === 1 ? 4 : st === 0 ? 2 : 5, st === 3 ? 34 : st === 2 ? 22 : st === 1 ? 11 : 4);
-          push(s, bx - 16, by - 47, zz, 1, 1, sw, st === 3 ? 30 : st === 2 ? 35 : 41); continue;
+          push(s, bx - 16, by - 47, zz, 1, 1, sw, st === 3 ? 30 : st === 2 ? 35 : 41); if (o.g) { list[list.length - 1].sc = 2; cast(bx, by - 1, 16, 60); } continue;
         }
-        case 'rock': s = G.misc.rock; cast(bx, by - 2, 6, 6); break;
+        case 'rock': s = G.misc.rock; cast(bx, by - 2, 6, 6); if (o.g) { list.push({ s, x: bx - 8, y: by - 16, z: zz, sc: 2 }); continue; } break;
         case 'weed': push(G.misc.weed, bx - 8, by - 16, zz, 1, 1, wind(x, y), 10); continue;
         case 'mush': s = G.misc.mush; break;
         case 'twig': push(G.misc.twig, bx - 8, by - 16, by - 15); continue;
@@ -323,7 +323,7 @@
         case 'fl': push(G.misc.flower[o.v], bx - 8, by - 16, zz, 1, 1, wind(x + 3, y), 9); continue;
         case 'shell': s = G.misc.shell[o.v]; zz = by - 14; push(s, bx - 8, by - 15, zz); continue;
         case 'dig': push(G.misc.dig, bx - 8, by - 16, by - 15, 0.6 + 0.4 * Math.sin(clock * 4)); continue;
-        case 'crop': { const st = W.cropStage(o, t.gm); s = G.misc.crop[o.v][st]; push(s, bx - 8, by - 17, zz, 1, 1, st > 0 ? wind(x, y + 2) : 0, 10); if (o.wd === t.day && st < 3) push(null, bx, by, zz + 1, 0, 'wet'); continue; }
+        case 'crop': { const st = W.cropStage(o, t.gm); s = G.misc.crop[o.v][st]; push(s, bx - 8, by - 17, zz, 1, 1, st > 0 ? wind(x, y + 2) : 0, 10); if (o.g) list[list.length - 1].sc = 2; if (o.wd === t.day && st < 3) push(null, bx, by, zz + 1, 0, 'wet'); continue; }
         case 'it': { const ic = G.icon(o.v), bob = Math.round(Math.sin(clock * 3 + x) * 1); push(G.misc.shadow, bx - 8, by - 6, by - 15); push(ic, bx - 8, by - 17 + bob, zz - 1); continue; }
         case 'f': {
           const def = D.ITEMS[o.v]; s = o.v === 'f_fence' ? G.fenceJ(fenceMask(x, y, t)) : G.furn[o.v]; if (!s) continue;
@@ -429,6 +429,7 @@
         if (b.sp.o.glow) { const pl = 0.55 + 0.45 * Math.sin(clock * 3.2 + b.ph); lights.push([b.x * T, yy + 10, 22, '200,255,120', 0.6 * pl, 1, 0]); halos.push([b.x * T, yy + 8, 9, '215,255,110', pl, 0]); }
       }
     }
+    if (BI.X && !in_) BI.X.draw(push, list, halos, lights, clock, lit);
     // 玩家
     {
       const f = m.moving ? [1, 0, 2, 0][Math.floor(m.walkT * 8) % 4] : blinkNow(0) && !(m.act && m.act.k === 'swing') ? 3 : 0, px = m.x * T, py = m.y * T;
@@ -451,7 +452,7 @@
     for (const d of S.drops) { if (d.t < 0) continue; const ic = G.icon(d.id), X = d.x * T, Y = d.y * T; cast(X, Y + 1, 3, 2); list.push({ s: ic, x: X - 8, y: Y - 13 - d.z * T, z: Y + 2 }); }
     for (const f of S.falls) {
       const k = Math.min(1, f.t / 0.55), a = f.dir * 1.5 * k * k * (k < 1 ? 1 : 1), fade = f.t > 0.6 ? Math.max(0, 1 - (f.t - 0.6) / 0.35) : 1;
-      list.push({ s: G.tree(f.v, R.season, f.st, false), x: f.x * T + 8, y: f.y * T + 14, z: f.y * T + 17, a: fade, rot: a });
+      list.push({ s: G.tree(f.v, R.season, f.st, false), x: f.x * T + 8, y: f.y * T + 14, z: f.y * T + 17, a: fade, rot: a, sc: f.sc });
     }
     // 特效粒子
     for (const p of S.fx) push(null, p.x * T, p.y * T, p.y * T + 30, 1 - p.t / p.life, p);
@@ -463,7 +464,13 @@
       if (!s) { special(d, cx, cy, halos); continue; }
       if (d.a != null && d.a !== 1) g.globalAlpha = d.a;
       const X = Math.round(d.x - cx), Y = Math.round(d.y - cy);
-      if (d.rot != null) { g.save(); g.translate(X, Y); g.rotate(d.rot); g.drawImage(s, -16, -45); g.restore(); g.globalAlpha = 1; continue; } // 倒下的树：绕树根转
+      if (d.rot != null) { g.save(); g.translate(X, Y); g.rotate(d.rot); if (d.sc) g.scale(d.sc, d.sc); g.drawImage(s, -16, -45); g.restore(); g.globalAlpha = 1; continue; } // 倒下的树：绕树根转
+      if (d.rc != null || d.sc) { // 转着飞的东西（绕中心）/ 放大的东西（脚底中间不动）
+        const k = d.sc || 1, w = Math.round(s.width * k), h_ = Math.round(s.height * k);
+        if (d.rc != null) { g.save(); g.translate(X + s.width / 2, Y + s.height / 2); g.rotate(d.rc); g.drawImage(s, -w / 2, -h_ / 2, w, h_); g.restore(); }
+        else g.drawImage(s, Math.round(X + (s.width - w) / 2), Y + s.height - h_, w, h_);
+        g.globalAlpha = 1; continue;
+      }
       if (d.sx != null && d.sx !== 1) { const ww = s.width * d.sx; g.drawImage(s, Math.round(d.x - cx + (s.width - ww) / 2), Y, ww, s.height); }
       else if (d.sw) { // 被风吹动：上半截错开一两个像素
         const c = d.cut, sw = d.sw, W_ = s.width, H_ = s.height;

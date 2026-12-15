@@ -83,6 +83,13 @@
     shake: (t, v, o) => { for (let i = 0; i < 3; i++) noise(t + i * 0.1, 0.09, v * (0.24 - i * 0.03), (3200 - (i % 2) * 400) * o.p, 1); },
     swing: (t, v, o) => noise(t, 0.14, v * 0.26, 1200 * o.p, 0.6, 2600, 0.5),
     cast: (t, v, o) => noise(t, 0.22, v * 0.18, 1600 * o.p, 0.7, 3200, 0.4),
+    // 天外来客
+    beam: (t, v, o) => { send(tone(420 * o.p, t, 0.32, 'sine', v * 0.16, null, 1320 * o.p, 0.01), 0.6); tone(840 * o.p, t + 0.04, 0.26, 'triangle', v * 0.05, null, 2100 * o.p, 0.01); },
+    whoosh: (t, v, o) => { air(t, v * 0.42, 500 * o.p, 2600 * o.p, 0.32); },
+    boom: (t, v, o) => { noise(t, 0.45, v * 0.6, 260 * o.p, 0.7, 60); tone(110 * o.p, t, 0.4, 'sine', v * 0.45, null, 38, 0.003); noise(t, 0.06, v * 0.3, 1800, 1); },
+    zap: (t, v, o) => { [0, 0.06, 0.12].forEach((d, i) => send(tone((660 + i * 330) * o.p, t + d, 0.18, 'square', v * 0.035, null, (990 + i * 440) * o.p, 0.004), 0.5)); glass(t + 0.16, v * 0.12, 1760 * o.p, 0.5); },
+    warp: (t, v, o) => { send(tone(980 * o.p, t, 0.3, 'sine', v * 0.12, null, 220 * o.p, 0.005), 0.6); noise(t, 0.2, v * 0.15, 900, 0.8, 3000); },
+    meteor: (t, v, o) => { air(t, v * 0.5, 3200, 300, 1.5); tone(900, t, 1.4, 'sawtooth', v * 0.025, null, 90, 0.3); },
     splash: (t, v, o) => { noise(t, 0.25, v * 0.4, 1400 * o.p, 0.5, 600); tone(300, t, 0.08, 'sine', v * 0.12, null, 140, 0.004); },
     nibble: (t, v, o) => tone(660 * o.p, t, 0.04, 'sine', v * 0.2, null, 520, 0.003),
     bite: (t, v) => { glass(t, v * 0.16, N(84), 0.2); glass(t + 0.09, v * 0.16, N(84), 0.25); noise(t, 0.3, v * 0.35, 1000, 0.5, 500); },
@@ -119,7 +126,7 @@
   const GAP = { step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
   // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
   const RUN = { pick: 1.1, coin: 1.1 };
-  const FIXED = { fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
+  const FIXED = { meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
   const last = {};
   // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }
   A.play = function (name, p) {

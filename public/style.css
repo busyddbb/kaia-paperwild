@@ -401,3 +401,13 @@ body.touch #pad.on{opacity:.75}
   #guide{max-width:calc(100vw - 20px)!important}
 }
 .tcard>.langbtn{position:absolute!important;top:-20px!important;right:12px!important;margin:0!important;z-index:3}
+/* 天外来客：手套按钮 */
+#glove{position:absolute;right:18px;bottom:18px;width:74px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0 0 4px;font:inherit;font-weight:900;color:var(--ink);background:none;border-image-source:var(--f-btn);pointer-events:auto;z-index:5}
+#glove .ic{width:36px;height:36px}
+#glove small{font-size:12px;line-height:1.1}
+#glove.active{filter:drop-shadow(0 0 6px rgba(110,248,224,.9))}
+#glove .gdots{position:absolute;top:6px;left:0;right:0;display:flex;justify-content:center;gap:3px}
+#glove .gdots b{width:5px;height:5px;background:rgba(90,61,43,.35)}#glove .gdots b.on{background:#2ab8a0}
+#glove .gparts{position:absolute;right:-6px;top:-8px;font-style:normal;font-size:11px;background:#2a3a5a;color:#bff8ff;padding:1px 5px;border-radius:8px}
+body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
+@media (max-height:480px){body.touch #glove{bottom:72px}}

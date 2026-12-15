@@ -381,7 +381,7 @@
     if (solid && !keepsOpen([[x, y]])) return '这样会把路堵死——留个口子吧';
     return '';
   }
-  game.placeWhy = placeWhy;
+  game.placeWhy = placeWhy; game.reservedTile = (x, y) => reservedTile(x, y);
   // 一些不能堵的格子：卡皮站的码头、访客的露营地、牧场门口、上岸的地方
   function reservedTile(x, y) {
     const near = (p, r) => Math.abs(p[0] - x) <= (r || 0) && Math.abs(p[1] - y) <= (r || 0);
@@ -507,6 +507,7 @@
   function actInfo() {
     if (!S.started) return null;
     if (S.fishing) return A_('reel', S.fishing.state === 'bite' ? '快收竿！' : '收竿', 'rod', reel);
+    if (BI.X) { const xa = BI.X.actInfo(); if (xa) return xa; } // 天外来客：手套、飞船舱、巨大化的东西
     const f = front(), room = S.room, t = S.t, m = S.me, out = !room.interior;
     const it = S.save.inv[S.save.sel], def = it && item(it.id);
     if (out) {
@@ -1095,6 +1096,7 @@
     if (S.fade > 0) S.fade -= dt * 2.2;
     if (t.day !== daySeen) { daySeen = t.day; ensureDaily(); U().hud(); } // 新的一天：换一张清单
     updPress(dt); // 行动键：长按收起 / 按住连砍
+    if (BI.X) BI.X.update(dt);
     // 移动
     let ix = 0, iy = 0;
     const blocked = U().blocking();
@@ -1617,6 +1619,7 @@
     unstick(); BI.M.init();
     A.sfxVol = save.set.sfx; A.setMus(save.set.mus); BI.R.fancy = save.set.fx !== 0;
     S.meFrames = G.charFrames(G.lookToOpts(save.look));
+    if (BI.X) BI.X.reset();
     S.started = true; S.fade = 1;
     U().hud(); N.writeSave(save);
     if (!save.intro) { save.intro = 1; if (!W.has('tent')) intro(); } // 新存档：主角自己的几句心里话，然后就交给玩家
@@ -1650,6 +1653,7 @@
       else if (k === 'b' || k === 'B') U().open('book');
       else if (k === 'h' || k === 'H') game.goHome();
       else if (k === 'm' || k === 'M') U().open('map');
+      else if ((k === 'f' || k === 'F') && BI.X) BI.X.cycle();
     });
     window.addEventListener('keyup', (e) => { S.keys[e.key] = false; if (ACT_KEYS.includes(e.key) && !ACT_KEYS.some((q) => S.keys[q])) game.release(); });
     window.addEventListener('blur', () => { S.keys = {}; game.release(); });

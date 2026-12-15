@@ -532,6 +532,8 @@
   M.shots = () => shots; M.defs = () => defs; M.pest = () => pest;
   const hostile = (o) => (o.k === 'wolf' || o.k === 'boar' || o.k === 'crow' || (o.k === 'fox' && (o.st === 'sneak' || o.st === 'grab' || (o.st === 'flee' && o.loot)))) && o.st !== 'gone' && !(o.st === 'flee' && o.k !== 'fox');
   M.hostile = hostile;
+  // 天外来客：扔过来的树和石头砸在附近，把坏家伙震飞
+  M.blast = function (x, y, r) { let n = 0; for (const o of S.mobs.slice()) if (hostile(o) && Math.hypot(o.x - x, o.y - y) < r) { strike(o, { x, y }, 3); n++; } return n; };
   function scan() {
     defs = []; crops = [];
     const R = S.island; if (!R) return;
