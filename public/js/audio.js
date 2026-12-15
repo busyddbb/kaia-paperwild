@@ -1,0 +1,159 @@
+/* 莓果岛 — 声音：全部用 WebAudio 合成
+   音效按“材质”分家，听到材质就知道是哪一类事：
+   木头/按键 = 输入（点按、选择、开关）  空气 = 移动（开窗、关窗、翻页、数字滚动）
+   木琴 = 结果（成功、提醒、失败）        玻璃 = 出现（来人、提示）
+   每次播放都带一点点音高和力度的变化，连续重复会变轻，同一个音 40ms 内不叠；
+   方向（前/后、开/关）让同一个音升或降；强调分 subtle / normal / strong 三档。 */
+(function () {
+  const BI = window.BI;
+  const A = (BI.A = { sfxVol: 0.6, musVol: 0.35, ctx: null });
+  let ctx, master, wet, musGain, noiseBuf, timer = null, step = 0, nextT = 0;
+  A.init = function () {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try {
+      ctx = A.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ctx.createDynamicsCompressor(); // 很多声音叠在一起时不爆音
+      comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
+      comp.connect(ctx.destination);
+      master = ctx.createGain(); master.connect(comp);
+      // 一个小房间：木琴和玻璃的尾音送一点进去，听起来不那么“干”
+      const len = Math.floor(ctx.sampleRate * 0.7), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3.2); }
+      const room = ctx.createConvolver(); room.buffer = ir;
+      wet = ctx.createGain(); wet.gain.value = 0.5; wet.connect(room); room.connect(master);
+      musGain = ctx.createGain(); musGain.gain.value = A.musVol * 0.5; musGain.connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      timer = setInterval(sched, 120);
+    } catch (e) { ctx = null; }
+  };
+  A.setMus = (v) => { A.musVol = v; if (musGain) musGain.gain.value = v * 0.5; };
+  function tone(f, t, dur, type, vol, dest, slide, atk) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (atk || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + 0.02);
+    return g;
+  }
+  function noise(t, dur, vol, freq, q, to, swell) {
+    const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    s.buffer = noiseBuf; s.loop = true; s.loopStart = Math.random() * 0.3; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    if (swell) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * swell); } else g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.02);
+  }
+  const N = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  const send = (g, amt) => { if (wet && g) { const s = ctx.createGain(); s.gain.value = amt; g.connect(s); s.connect(wet); } };
+  // —— 四种材质 ——
+  // 木头：一下短促的敲击（正弦快速下滑 + 一点点“嗒”）
+  function wood(t, v, f, tick) { tone(f, t, 0.055, 'sine', v, null, f * 0.62, 0.002); tone(f * 2.4, t, 0.022, 'triangle', v * 0.35, null, f * 1.6, 0.001); if (tick !== 0) noise(t, 0.012, v * 0.5, 3800, 1.2); }
+  // 木琴：软槌敲一下，基音 + 很快消失的高泛音，尾音进小房间
+  function mallet(t, v, f, dur) { send(tone(f, t, dur || 0.5, 'sine', v, null, 0, 0.004), 0.5); tone(f * 4, t, 0.07, 'sine', v * 0.22, null, 0, 0.002); tone(f * 2, t, (dur || 0.5) * 0.45, 'triangle', v * 0.1, null, 0, 0.003); }
+  // 玻璃：不成整数倍的泛音，响得久一点
+  function glass(t, v, f, dur) { send(tone(f, t, dur, 'sine', v, null, 0, 0.003), 0.7); send(tone(f * 2.76, t, dur * 0.55, 'sine', v * 0.3, null, 0, 0.002), 0.5); tone(f * 5.4, t, dur * 0.22, 'sine', v * 0.12, null, 0, 0.002); }
+  // 空气：一口气，升或降
+  function air(t, v, f0, f1, dur) { noise(t, dur, v, f0, 0.9, f1, 0.35); }
+
+  const SC = [72, 74, 76, 79, 81, 84, 86, 88]; // 连续捡东西：顺着五声音阶往上走，停一下就从头来
+  const SFX = {
+    // —— 界面 ——
+    ui: (t, v, o) => { if (o.em === 'subtle') wood(t, v * 0.1, 1250 * o.p, 0); else wood(t, v * 0.16, 1250 * o.p); },
+    sel: (t, v, o) => wood(t, v * 0.15, (o.dir < 0 ? 760 : o.dir > 0 ? 960 : 860) * o.p, 0),
+    toggle: (t, v, o) => { const on = o.dir >= 0; wood(t, v * 0.16, (on ? 700 : 930) * o.p); tone(on ? 520 : 700, t + 0.012, 0.07, 'sine', v * 0.1, null, on ? 700 : 520, 0.004); },
+    open: (t, v, o) => { air(t, v * (o.em === 'subtle' ? 0.16 : 0.22), 700, 2600, 0.14); if (o.em !== 'subtle') mallet(t + 0.03, v * 0.08, N(79) * o.p, 0.28); },
+    close: (t, v, o) => { air(t, v * (o.em === 'subtle' ? 0.15 : 0.2), 2200, 520, 0.13); if (o.em !== 'subtle') tone(N(60) * o.p, t + 0.02, 0.12, 'sine', v * 0.1, null, N(57), 0.004); },
+    nav: (t, v, o) => (o.dir < 0 ? air(t, v * 0.22, 2400, 800, 0.12) : air(t, v * 0.22, 800, 2400, 0.12)),
+    ok: (t, v, o) => { const k = o.em === 'subtle' ? 0.6 : 1; [60, 67, 76].forEach((n, i) => mallet(t + i * 0.035, v * 0.11 * k, N(n), 0.7)); if (o.em === 'strong') mallet(t + 0.08, v * 0.08, N(48), 1.1); },
+    warn: (t, v) => { mallet(t, v * 0.12, N(69), 0.5); mallet(t + 0.02, v * 0.1, N(76), 0.5); },
+    err: (t, v, o) => { [48, 51, 54].forEach((n) => tone(N(n) * o.p, t, 0.14, 'triangle', v * 0.1, null, 0, 0.004)); noise(t, 0.03, v * 0.12, 400, 1); },
+    ready: (t, v, o) => glass(t, v * (o.em === 'subtle' ? 0.07 : 0.11), N(81), 0.9),
+    attn: (t, v) => { glass(t, v * 0.14, N(88), 1.4); glass(t + 0.16, v * 0.1, N(88), 1.2); },
+    count: (t, v, o) => { const d = Math.max(0.3, Math.min(2, o.dur || 0.8)); if (o.dir < 0) air(t, v * 0.13, 2600, 900, d); else air(t, v * 0.13, 900, 2800, d); },
+    // —— 收获 ——
+    pick: (t, v, o) => { const n = SC[Math.min(o.rep, SC.length - 1)]; mallet(t, v * 0.13, N(n), 0.22); tone(N(n + 7), t + 0.045, 0.12, 'sine', v * 0.07, null, 0, 0.004); },
+    coin: (t, v, o) => { const n = 88 + Math.min(o.rep, 4) * 2; glass(t, v * 0.09, N(n), 0.3); glass(t + 0.06, v * 0.09, N(n + 5), 0.45); },
+    catch: (t, v) => { [72, 76, 79].forEach((n, i) => mallet(t + i * 0.08, v * 0.13, N(n), 0.3)); [72, 76, 79, 84].forEach((n) => mallet(t + 0.26, v * 0.09, N(n), 0.9)); },
+    fanfare: (t, v) => { [72, 72, 79, 76].forEach((n, i) => mallet(t + i * 0.11, v * 0.13, N(n), 0.3)); [60, 67, 76, 84].forEach((n) => mallet(t + 0.46, v * 0.1, N(n), 1.2)); glass(t + 0.46, v * 0.05, N(96), 1.1); },
+    // —— 动手 ——
+    chop: (t, v, o) => { noise(t, 0.1, v * 0.42, 520 * o.p, 0.8); wood(t, v * 0.3, 210 * o.p, 0); noise(t, 0.015, v * 0.3, 3000, 1); },
+    dig: (t, v, o) => { noise(t, 0.15, v * 0.4, 900 * o.p, 0.6, 500); tone(110, t, 0.06, 'sine', v * 0.18, null, 70, 0.003); },
+    rock: (t, v, o) => { noise(t, 0.05, v * 0.42, 2600 * o.p, 2); tone(1500 * o.p, t, 0.05, 'sine', v * 0.1, null, 900, 0.001); tone(180, t, 0.05, 'sine', v * 0.16, null, 100, 0.002); },
+    shake: (t, v, o) => { for (let i = 0; i < 3; i++) noise(t + i * 0.1, 0.09, v * (0.24 - i * 0.03), (3200 - (i % 2) * 400) * o.p, 1); },
+    swing: (t, v, o) => noise(t, 0.14, v * 0.26, 1200 * o.p, 0.6, 2600, 0.5),
+    cast: (t, v, o) => noise(t, 0.22, v * 0.18, 1600 * o.p, 0.7, 3200, 0.4),
+    splash: (t, v, o) => { noise(t, 0.25, v * 0.4, 1400 * o.p, 0.5, 600); tone(300, t, 0.08, 'sine', v * 0.12, null, 140, 0.004); },
+    nibble: (t, v, o) => tone(660 * o.p, t, 0.04, 'sine', v * 0.2, null, 520, 0.003),
+    bite: (t, v) => { glass(t, v * 0.16, N(84), 0.2); glass(t + 0.09, v * 0.16, N(84), 0.25); noise(t, 0.3, v * 0.35, 1000, 0.5, 500); },
+    water: (t, v, o) => { noise(t, 0.3, v * 0.2, 3000 * o.p, 0.4, 1800, 0.2); },
+    plant: (t, v, o) => { wood(t, v * 0.2, 330 * o.p, 0); tone(N(69) * o.p, t + 0.05, 0.09, 'sine', v * 0.14, null, 0, 0.004); },
+    place: (t, v, o) => { wood(t, v * 0.3, 190 * o.p, 0); noise(t, 0.02, v * 0.15, 900, 1); },
+    door: (t, v) => { wood(t, v * 0.22, 260, 0); wood(t + 0.1, v * 0.2, 200, 0); },
+    miss: (t, v, o) => tone(400 * o.p, t, 0.18, 'sine', v * 0.16, null, 200),
+    talk: (t, v, o) => tone(380 * (o.raw || 1) * o.p, t, 0.04, 'triangle', v * 0.11, null, 0, 0.003),
+    // 脚步：踩在什么上面，就是什么声音
+    step: (t, v, o) => {
+      const k = o.raw;
+      if (k === 'sand') noise(t, 0.07, v * 0.13, 1500 * o.p, 0.5, 900);
+      else if (k === 'stone') { noise(t, 0.02, v * 0.07, 2400 * o.p, 1.4); tone(170 * o.p, t, 0.03, 'sine', v * 0.05, null, 110, 0.002); }
+      else if (k === 'wood') wood(t, v * 0.09, 150 * o.p, 0);
+      else noise(t, 0.05, v * 0.2, 720 * o.p, 0.9);
+    },
+    // —— 动物和事件 ——
+    cluck: (t, v, o) => { tone(700 * o.p, t, 0.05, 'square', v * 0.09, null, 950); tone(820 * o.p, t + 0.08, 0.05, 'square', v * 0.09, null, 1050); tone(900 * o.p, t + 0.16, 0.09, 'square', v * 0.09, null, 600); },
+    baa: (t, v, o) => { for (let i = 0; i < 5; i++) tone((430 + (i % 2) * 28) * o.p, t + i * 0.06, 0.07, 'sawtooth', v * 0.08, null, 400 + (i % 2) * 20); },
+    moo: (t, v, o) => tone(150 * o.p, t, 0.6, 'sawtooth', v * 0.13, null, 118, 0.06),
+    bark: (t, v, o) => { tone(330 * o.p, t, 0.07, 'square', v * 0.15, null, 190); noise(t, 0.07, v * 0.2, 900, 1); tone(360 * o.p, t + 0.13, 0.08, 'square', v * 0.15, null, 200); noise(t + 0.13, 0.07, v * 0.2, 900, 1); },
+    yelp: (t, v, o) => { tone(900 * o.p, t, 0.09, 'triangle', v * 0.22, null, 1500); tone(1400 * o.p, t + 0.09, 0.16, 'triangle', v * 0.2, null, 600); },
+    howl: (t, v) => { send(tone(280, t, 0.5, 'sine', v * 0.2, null, 520, 0.08), 0.6); send(tone(520, t + 0.5, 1.1, 'sine', v * 0.22, null, 470, 0.05), 0.6); tone(470, t + 1.6, 0.7, 'sine', v * 0.16, null, 300); tone(284, t + 0.02, 0.5, 'triangle', v * 0.06, null, 526); },
+    gong: (t, v) => { send(tone(196, t, 1.4, 'sine', v * 0.35, null, 190), 0.6); tone(293, t, 1.0, 'triangle', v * 0.18, null, 288); tone(588, t, 0.5, 'sine', v * 0.1); noise(t, 0.08, v * 0.5, 1500, 1); },
+    caw: (t, v, o) => { tone(520 * o.p, t, 0.14, 'sawtooth', v * 0.1, null, 380); tone(500 * o.p, t + 0.2, 0.16, 'sawtooth', v * 0.1, null, 340); },
+    oink: (t, v, o) => { tone(170 * o.p, t, 0.12, 'sawtooth', v * 0.16, null, 120); tone(150 * o.p, t + 0.14, 0.16, 'sawtooth', v * 0.14, null, 95); },
+    twang: (t, v, o) => { tone(660 * o.p, t, 0.1, 'triangle', v * 0.2, null, 240); noise(t, 0.04, v * 0.2, 2400, 1); },
+    thud: (t, v, o) => { noise(t, 0.06, v * 0.35, 500 * o.p, 0.9); tone(140, t, 0.07, 'triangle', v * 0.25, null, 80); },
+    bash: (t, v, o) => { noise(t, 0.1, v * 0.5, 320 * o.p, 0.9); tone(95, t, 0.1, 'triangle', v * 0.35, null, 55); },
+    thunder: (t, v) => { noise(t, 0.5, v * 0.9, 220, 0.5); noise(t + 0.12, 1.9, v * 0.8, 85, 0.6); noise(t + 0.5, 2.6, v * 0.5, 55, 0.5); },
+  };
+  // 每个音最短间隔（秒）；没列出的是 0.04
+  const GAP = { step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
+  // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
+  const RUN = { pick: 1.1, coin: 1.1 };
+  const FIXED = { fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
+  const last = {};
+  // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }
+  A.play = function (name, p) {
+    if (!ctx || A.sfxVol <= 0 || !SFX[name]) return;
+    const now = ctx.currentTime, L = last[name] || (last[name] = { t: -9, rep: 0 }), gap = now - L.t;
+    if (gap < (GAP[name] || 0.04)) return;
+    L.rep = gap < (RUN[name] || 0.28) ? L.rep + 1 : 0; L.t = now;
+    const opt = p && typeof p === 'object' ? p : { raw: p };
+    const o = { raw: opt.raw, dir: opt.dir || 0, em: opt.em, dur: opt.dur, rep: L.rep, p: FIXED[name] ? 1 : 1 + (Math.random() - 0.5) * 0.07 };
+    let v = A.sfxVol * (0.88 + Math.random() * 0.12);
+    if (!RUN[name] && L.rep) v *= Math.max(0.55, 1 - 0.14 * L.rep); // 快速重复越来越轻
+    if (o.em === 'subtle') v *= 0.75;
+    try { SFX[name](now + 0.005, v, o); } catch (e) {}
+  };
+  /* 生成式背景音乐：五声音阶 + 四小节和弦循环 */
+  const CH = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]];
+  const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79];
+  A.night = false;
+  function sched() {
+    if (!ctx || A.musVol <= 0 || ctx.state !== 'running') { nextT = 0; return; }
+    const spb = A.night ? 0.42 : 0.3;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
+    while (nextT < ctx.currentTime + 0.3) {
+      const bar = Math.floor(step / 8) % 8, ch = CH[bar % 4], s = step % 8, W = BI.W;
+      const h = W.hash(Math.floor(step / 8), s, Math.floor(step / 256));
+      if (BI.S && BI.S.started && BI.S.weather === 'rain' && A.sfxVol > 0) noise(nextT, spb * 1.6, A.sfxVol * (BI.S.room && BI.S.room.interior ? 0.022 : 0.05), 5200, 0.25); // 雨声
+      if (s === 0) tone(N(ch[0] - 24), nextT, spb * 6, 'triangle', 0.22, musGain);
+      if (s === 4) tone(N(ch[2] - 24), nextT, spb * 3, 'triangle', 0.14, musGain);
+      if (s % 2 === 0) tone(N(ch[(s / 2) % 4] - (A.night ? 12 : 0)), nextT, spb * 1.8, 'sine', 0.1, musGain);
+      if (h < (A.night ? 0.3 : 0.55) && bar % 8 !== 7) {
+        const n = PENTA[Math.floor(W.hash(step, 3, bar) * PENTA.length)] + 12;
+        tone(N(n), nextT, spb * (h < 0.15 ? 3 : 1.4), A.night ? 'sine' : 'triangle', 0.13, musGain);
+      }
+      nextT += spb; step++;
+    }
+  }
+})();

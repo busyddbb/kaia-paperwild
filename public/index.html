@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3a8fd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="莓果岛">
+<meta name="format-detection" content="telephone=no">
+<title>莓果岛 Berry Isle</title>
+<meta name="claude:search" content="莓果岛 Berry Isle 是一款像素风的悠闲生活模拟游戏。玩家在一座小岛上钓鱼、捉虫、种田、砍树、做家具、布置自己的家，和动物居民做朋友，把发现捐给博物馆。俯视角像素画面，有昼夜、四季和天气变化。A cozy pixel-art island life sim with fishing, bug catching, farming, crafting and home decorating.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <canvas id="pv" width="64" height="64"></canvas>
+  <canvas id="cf"></canvas>
+  <canvas id="lm"></canvas>
+  <canvas id="gl"></canvas>
+  <canvas id="ov"></canvas>
+  <div id="hud">
+    <div id="tl"><div id="clock" class="pill"></div><div class="hrow"><div id="coins" class="pill"></div><div id="daily" class="pill"></div><div id="wolf" class="pill"></div></div><div id="belt" class="pill"></div><div id="guide" class="pill"></div></div>
+    <div id="topbtns"></div>
+    <div id="area"></div>
+    <div id="toasts"></div>
+    <div id="catchbox"></div>
+    <div id="bottom"><div id="prompt"></div><div id="held"></div><div id="hotbar"></div></div>
+    <div id="pad"><div id="nub"></div></div>
+    <div id="abtn"><button id="btnA" aria-label="action"></button></div>
+  </div>
+  <div id="dialog"></div>
+  <div id="modal"></div>
+  <div id="title"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/world.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/mobs.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script>BI.game.boot();</script>
+</body>
+</html>

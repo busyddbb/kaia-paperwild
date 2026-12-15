@@ -1,0 +1,652 @@
+/* 莓果岛 — 渲染
+   画面分三层：
+   #cv 主角身后的世界 / #pv 主角 / #cf 主角身前的东西（都按整数像素绘制，镜头和主角的小数部分用 CSS 位移补上 → 滚动和走路都顺滑）
+   #lm 光照贴图（正片叠底：天色、云影、暗角、灯光光池）
+   #gl 辉光层（滤色：灯芯光晕、晨昏光柱、闪电、萤火）
+   后两层分辨率很低，由浏览器平滑放大，所以光是柔和的。 */
+(function () {
+  const BI = window.BI, D = BI.D, W = BI.W, G = BI.G, Gd = W.G, S = BI.S;
+  const R = (BI.R = { season: -1, zoom: 3, cx: 0, cy: 0, fancy: true });
+  const T = 16, PI = Math.PI;
+  let cv, g, ga, cf, gb, pv, pg, ov, og, lm, lg, gl, hg, ground, gg, shC, sg, vig, vw = 320, vh = 180, dpr = 1, clock = 0;
+  let camX = 0, camY = 0, camRoom = null, lastCX = 0, lastCY = 0, shakeT = 0, first = true;
+  let cloudK = 0, rainK = 0, snowK = 0, flash = 0, flash2 = -1, boltT = 5, smokeT = 0;
+  const weatherP = [], marks = [], prints = [], smoke = [], motes = [];
+  const BLEND = !!(window.CSS && CSS.supports && CSS.supports('mix-blend-mode', 'multiply'));
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const sstep = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  function ih(a, b, c) { let n = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+
+  R.init = function () {
+    const $ = (id) => document.getElementById(id);
+    cv = $('cv'); g = ga = cv.getContext('2d');
+    cf = $('cf'); gb = cf.getContext('2d'); pv = $('pv'); pg = pv.getContext('2d');
+    lm = $('lm'); lg = lm.getContext('2d');
+    gl = $('gl'); hg = gl.getContext('2d');
+    ov = $('ov'); og = ov.getContext('2d');
+    shC = G.mk(4, 4); sg = shC.getContext('2d'); vig = G.mk(4, 4);
+    ground = G.mk(W.MW * T, W.MH * T); gg = ground.getContext('2d');
+    if (!BLEND) lm.style.display = gl.style.display = 'none';
+    window.addEventListener('resize', resize); resize();
+    R.setSeason(S.t.season);
+  };
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight, z = (R.zoom = Math.max(2, Math.min(5, Math.floor(Math.sqrt(w * h) / 300))));
+    vw = Math.ceil(w / z); vh = Math.ceil(h / z);
+    for (const c of [cv, cf]) { c.width = vw + 1; c.height = vh + 1; c.style.width = (vw + 1) * z + 'px'; c.style.height = (vh + 1) * z + 'px'; }
+    shC.width = vw + 1; shC.height = vh + 1; pv.style.width = pv.style.height = 64 * z + 'px';
+    for (const c of [lm, gl]) { c.width = vw; c.height = vh; c.style.width = vw * z + 'px'; c.style.height = vh * z + 'px'; }
+    vig.width = vw; vig.height = vh;
+    const vg = vig.getContext('2d'), gr = vg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.56);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgb(188,182,210)'); vg.fillStyle = gr; vg.fillRect(0, 0, vw, vh);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    ov.width = w * dpr; ov.height = h * dpr; ov.style.width = w + 'px'; ov.style.height = h + 'px';
+    ga.imageSmoothingEnabled = gb.imageSmoothingEnabled = pg.imageSmoothingEnabled = false;
+    weatherP.length = 0; motes.length = 0; first = true;
+  }
+  R.setSeason = function (s) { R.season = s; G.buildTiles(s); for (let y = 0; y < W.MH; y++) for (let x = 0; x < W.MW; x++) drawGround(x, y); prints.length = 0; };
+  R.redrawTile = function (x, y) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) drawGround(x + dx, y + dy); };
+  R.bolt = function () { flash = 1; flash2 = 0.14; }; // 一道闪电
+  let ping = null;
+  R.ping = function (x, y) { ping = { x, y, t: 0 }; }; // 点击位置的小圈
+  R.shake = function (n) { if (R.fancy) shakeT = Math.max(shakeT, n); };
+  /* 沙滩和雪地上的脚印 */
+  R.step = function (x, y, dir, side) {
+    if (S.room.interior) return;
+    const q = W.gAt(S.room, Math.floor(x), Math.floor(y)), snow = R.season === 3 && q === Gd.GRASS;
+    if (q !== Gd.SAND && !snow) return;
+    prints.push({ x: Math.round(x * T), y: Math.round(y * T), t: 0, snow, h: dir === 1 || dir === 2, s: side });
+    if (prints.length > 40) prints.shift();
+  };
+  const NAME = { [Gd.SAND]: 'sand', [Gd.GRASS]: 'grass', [Gd.PATH]: 'path', [Gd.BRIDGE]: 'bridge', [Gd.PLAZA]: 'plaza', [Gd.SOIL]: 'soil', [Gd.PAVE]: 'pave' };
+  const isFence = (x, y, t) => { const q = W.objAt(S.room, x, y, t); return !!q && q.k === 'f' && q.v === 'f_fence'; };
+  const fenceMask = (x, y, t) => (isFence(x - 1, y, t) ? 1 : 0) | (isFence(x + 1, y, t) ? 2 : 0) | (isFence(x, y - 1, t) ? 4 : 0) | (isFence(x, y + 1, t) ? 8 : 0);
+  function drawGround(x, y) {
+    const r = S.island; if (x < 0 || y < 0 || x >= r.W || y >= r.H) return;
+    const t = W.gAt(r, x, y), px = x * T, py = y * T;
+    gg.clearRect(px, py, T, T);
+    if (!W.isWater(t)) {
+      gg.drawImage(G.tiles[NAME[t]][(x * 7 + y * 13) % 4], px, py);
+      if (t === Gd.GRASS || t === Gd.SOIL) { // 草地与沙/路交界的小描边
+        const pal = G.PAL[R.season].g[1];
+        gg.fillStyle = t === Gd.SOIL ? '#6e4428' : pal;
+        const n = (dx, dy) => { const q = W.gAt(r, x + dx, y + dy); return q !== t && !W.isWater(q); };
+        if (t === Gd.SOIL) { if (n(0, -1)) gg.fillRect(px, py, T, 1); if (n(-1, 0)) gg.fillRect(px, py, 1, T); if (n(1, 0)) gg.fillRect(px + 15, py, 1, T); if (n(0, 1)) gg.fillRect(px, py + 15, T, 1); }
+        else { if (W.gAt(r, x, y + 1) === Gd.SAND) gg.fillRect(px, py + 14, T, 2); if (W.gAt(r, x + 1, y) === Gd.SAND) gg.fillRect(px + 15, py, 1, T); if (W.gAt(r, x - 1, y) === Gd.SAND) gg.fillRect(px, py, 1, T); }
+      }
+      if (t === Gd.BRIDGE) {
+        gg.fillStyle = '#7a4a20'; if (W.isWater(W.gAt(r, x, y - 1))) gg.fillRect(px, py, T, 2); if (W.isWater(W.gAt(r, x, y + 1))) gg.fillRect(px, py + 14, T, 2);
+        // 码头：两边是海的木板，画上边梁和桩子
+        if (W.isWater(W.gAt(r, x - 1, y))) { gg.fillRect(px, py, 2, T); gg.fillStyle = '#5a3618'; gg.fillRect(px, py + 5, 3, 4); gg.fillStyle = '#7a4a20'; }
+        if (W.isWater(W.gAt(r, x + 1, y))) { gg.fillRect(px + 14, py, 2, T); gg.fillStyle = '#5a3618'; gg.fillRect(px + 13, py + 5, 3, 4); }
+      }
+      return;
+    }
+    // 水面格：只画岸边装饰（水本身每帧动画）
+    const land = (dx, dy) => { const q = W.gAt(r, x + dx, y + dy); return W.isWater(q) ? 0 : q; };
+    const up = land(0, -1);
+    if (up) {
+      if (up === Gd.SAND) { gg.fillStyle = 'rgba(255,255,255,0.75)'; gg.fillRect(px, py, T, 1); gg.fillStyle = 'rgba(255,255,255,0.35)'; gg.fillRect(px, py + 1, T, 2); }
+      else { gg.fillStyle = up === Gd.BRIDGE ? '#5a3618' : '#7a5a3a'; gg.fillRect(px, py, T, 3); gg.fillStyle = up === Gd.BRIDGE ? '#3a2410' : '#5e4228'; gg.fillRect(px, py + 3, T, 1); gg.fillStyle = 'rgba(10,40,90,0.28)'; gg.fillRect(px, py + 4, T, 3); }
+    }
+    gg.fillStyle = 'rgba(255,255,255,0.5)';
+    if (land(-1, 0)) gg.fillRect(px, py, 1, T);
+    if (land(1, 0)) gg.fillRect(px + 15, py, 1, T);
+    if (land(0, 1)) gg.fillRect(px, py + 15, T, 1);
+  }
+
+  /* ---------- 天色 / 太阳 ---------- */
+  // 一天里环境光的颜色（正片叠底到画面上）
+  const SKY = [[0, .27, .34, .64], [4.4, .27, .34, .64], [5.3, .56, .50, .72], [6.1, 1, .82, .74], [7.3, 1, .93, .84], [9, 1, .99, .96], [15.5, 1, 1, .97],
+    [17, 1, .92, .76], [18.1, 1, .74, .60], [19, .70, .52, .72], [20, .40, .40, .70], [21, .27, .34, .64], [24, .27, .34, .64]];
+  function skyAt(h) {
+    let i = 1; while (i < SKY.length - 1 && SKY[i][0] <= h) i++;
+    const a = SKY[i - 1], b = SKY[i], k = sstep(a[0], b[0], h);
+    return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+  }
+  // 影子的方向、长度、浓度：早上朝西拉长，中午最短，傍晚朝东；夜里是淡淡的月影
+  function sunAt(h) {
+    const k = (h - 5.4) / 13.4, wf = 1 - 0.55 * cloudK - 0.8 * rainK - 0.5 * snowK;
+    let dx, L, a;
+    if (k > 0 && k < 1) { const el = Math.sin(PI * k); dx = -Math.cos(PI * k); L = 0.28 + 2.3 * Math.pow(1 - el, 1.6); a = 0.27 * sstep(0, 0.22, el); }
+    else { dx = 0.5; L = 0.7; a = 0.13 * S.dark; }
+    const n = Math.hypot(dx, 0.32);
+    return { ux: dx / n, uy: 0.32 / n, L, a: a * wf, day: k > 0 && k < 1 ? Math.sin(PI * k) : 0, east: dx < 0 };
+  }
+
+  /* ---------- 光斑贴图缓存 ---------- */
+  const spr = {};
+  const mixW = (c, k) => c.split(',').map((v) => Math.round(+v + (255 - v) * k)).join(',');
+  function radial(key, stops) {
+    if (spr[key]) return spr[key];
+    const c = G.mk(96, 96), x = c.getContext('2d'), gr = x.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [o, col] of stops) gr.addColorStop(o, col);
+    x.fillStyle = gr; x.fillRect(0, 0, 96, 96);
+    return (spr[key] = c);
+  }
+  const pool = (c) => radial('p' + c, [[0, `rgba(${mixW(c, 0.65)},1)`], [0.28, `rgba(${mixW(c, 0.3)},0.74)`], [0.6, `rgba(${c},0.3)`], [1, `rgba(${c},0)`]]);
+  const halo = (c) => radial('h' + c, [[0, `rgba(${mixW(c, 0.75)},1)`], [0.22, `rgba(${c},0.5)`], [0.6, `rgba(${c},0.13)`], [1, `rgba(${c},0)`]]);
+  const cloudSpr = () => radial('cloud', [[0, 'rgb(150,160,198)'], [0.5, 'rgb(186,194,222)'], [1, 'rgb(255,255,255)']]);
+  const WARM = '255,206,138', WHITE = '255,238,205', BLOOM = '255,160,80';
+  const blinkNow = (seed) => { const per = 3100 + ((seed * 53) % 7) * 420; return (performance.now() + seed * 977) % per < 110; };
+  const FLIGHT = { f_torch: ['255,160,70', 0.12], f_fire: ['255,160,70', 0.1], f_lantern: ['255,200,120', 0.03], f_lamp: [WARM, 0], f_mushlamp: ['255,150,190', 0.02], f_pumpkinlamp: ['255,150,50', 0.07], f_tank: ['110,205,255', 0.03], f_goldstatue: ['255,220,110', 0], f_trophy: ['255,220,110', 0], f_tv: ['140,180,255', 0.22] };
+
+  /* ---------- 主绘制 ---------- */
+  const list = [];
+  const push = (s, x, y, z, a, sx, sw, cut) => list.push({ s, x, y, z, a, sx, sw, cut });
+  R.draw = function (dt) {
+    clock += dt;
+    const m = S.me, room = S.room, t = S.t, in_ = room.interior, fancy = R.fancy, z = R.zoom;
+    const RW = room.W * T, RH = room.H * T, VW = vw + 1, VH = vh + 1;
+    // 镜头：平滑跟随 + 震动；整数部分用于绘制，小数部分交给 CSS
+    let tx = m.x * T - vw / 2, ty = (m.y - 0.6) * T - vh / 2;
+    if (in_) { tx = RW <= vw - 32 ? (RW - vw) / 2 : clamp(tx, -16, RW - vw + 16); ty = RH + 48 <= vh ? (RH - 24 - vh) / 2 : clamp(ty, -40, RH - vh + 24); }
+    else { tx = clamp(tx, 0, RW - vw); ty = clamp(ty, 0, RH - vh); }
+    if (first || camRoom !== room || Math.abs(tx - camX) > 110 || Math.abs(ty - camY) > 110 || S.fade > 0.95) { camX = tx; camY = ty; if (camRoom !== room) { marks.length = 0; smoke.length = 0; } camRoom = room; }
+    else { const k = 1 - Math.exp(-dt * 11); camX += (tx - camX) * k; camY += (ty - camY) * k; }
+    let fxc = camX, fyc = camY;
+    if (shakeT > 0.08) { fxc += Math.sin(clock * 91) * shakeT; fyc += Math.cos(clock * 73) * shakeT * 0.7; shakeT *= Math.exp(-dt * 13); } else shakeT = 0;
+    const cx = Math.floor(fxc), cy = Math.floor(fyc);
+    const snap = (v) => Math.round(v * dpr) / dpr; // 对齐到屏幕像素，画面才不会糊
+    cv.style.transform = cf.style.transform = 'translate3d(' + snap(-(fxc - cx) * z) + 'px,' + snap(-(fyc - cy) * z) + 'px,0)';
+    pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 48 - fyc) * z) + 'px,0)';
+    g = ga; gb.clearRect(0, 0, VW, VH);
+    R.cx = fxc; R.cy = fyc;
+    const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T), x1 = Math.ceil((cx + VW) / T), y1 = Math.ceil((cy + VH) / T);
+    // 天气过渡、天色
+    const w = S.weather, wk = first ? 1 : Math.min(1, dt * 0.7);
+    cloudK += ((w === 'cloud' ? 1 : 0) - cloudK) * wk; rainK += ((w === 'rain' ? 1 : 0) - rainK) * wk; snowK += ((w === 'snow' ? 1 : 0) - snowK) * wk;
+    const sun = sunAt(t.hour), dark = S.dark, lightK = sstep(0.1, in_ ? 0.6 : 0.75, dark);
+    let amb = skyAt(t.hour);
+    amb = [amb[0] * (1 - 0.10 * cloudK - 0.27 * rainK - 0.08 * snowK), amb[1] * (1 - 0.08 * cloudK - 0.22 * rainK - 0.05 * snowK), amb[2] * (1 - 0.04 * cloudK - 0.11 * rainK)];
+    if (in_) { const lum = 0.86 + 0.14 * (amb[0] + amb[1] + amb[2]) / 3; amb = [lum + (0.50 - lum) * dark, 0.97 * lum + (0.48 - 0.97 * lum) * dark, 0.9 * lum + (0.68 - 0.9 * lum) * dark]; }
+    const fl = flash * (in_ ? 0.45 : 0.85);
+    if (fl > 0) amb = [amb[0] + (1 - amb[0]) * fl, amb[1] + (1 - amb[1]) * fl, amb[2] + (1 - amb[2]) * fl];
+    list.length = 0;
+    const lights = [], halos = [], deco = [];
+    const windAmp = fancy && !in_ ? 0.85 + rainK * 1.1 + cloudK * 0.25 : 0;
+    const wind = (x, y) => { const v = Math.sin(clock * 1.7 + x * 0.83 + y * 0.57) * (0.6 + 0.4 * Math.sin(clock * 0.37 + x * 0.13 + y * 0.07)) * windAmp; return v > 0.5 ? (v > 1.5 ? 2 : 1) : v < -0.5 ? (v < -1.5 ? -2 : -1) : 0; };
+    const shadowOn = !in_ && fancy && sun.a > 0.01;
+    if (shadowOn) { sg.clearRect(0, 0, VW, VH); sg.fillStyle = '#000'; }
+    const cast = (bx, by, hw, hgt) => {
+      if (!shadowOn) return;
+      const len = hgt * sun.L;
+      sg.beginPath(); sg.ellipse(bx - cx + sun.ux * len * 0.5, by - cy + sun.uy * len * 0.3, hw + Math.abs(sun.ux) * len * 0.5, Math.max(1.5, hw * 0.45) + sun.uy * len * 0.25, 0, 0, 7); sg.fill();
+    };
+
+    if (in_) {
+      g.fillStyle = '#241c2c'; g.fillRect(0, 0, VW, VH);
+      const flr = G.floorTile[room.fl], wl = G.wallTile[room.wl];
+      if (room.tent) { // 帐篷里：帆布墙、地布，没有窗户，顶上挂一盏小灯
+        g.fillStyle = '#efe2c0'; g.fillRect(-cx, -32 - cy, RW, 32); g.fillStyle = '#e2d2aa'; g.fillRect(-cx, -6 - cy, RW, 6);
+        g.fillStyle = '#d6c498'; for (let x = 0; x <= room.W; x++) g.fillRect(x * T - cx - (x === room.W ? 1 : 0), -32 - cy, 1, 32);
+        g.fillStyle = '#cdb98a'; for (let k = 0; k < 14; k++) { g.fillRect(-cx, -32 - cy + k, 14 - k, 1); g.fillRect(RW - 14 + k - cx, -32 - cy + k, 14 - k, 1); }
+        g.fillStyle = '#b9a67a'; g.fillRect(-cx, -cy, RW, RH); g.fillStyle = '#c4b287'; for (let y = 0; y < room.H; y++) for (let x = 0; x < room.W; x++) if ((x + y) % 2) g.fillRect(x * T - cx, y * T - cy, T, T);
+        g.fillStyle = '#a8946a'; g.fillRect(2 - cx, 2 - cy, RW - 4, 1); g.fillRect(2 - cx, RH - 3 - cy, RW - 4, 1); g.fillRect(2 - cx, 2 - cy, 1, RH - 4); g.fillRect(RW - 3 - cx, 2 - cy, 1, RH - 4);
+        g.fillStyle = '#6a4a28'; g.fillRect(RW / 2 - cx, -32 - cy, 1, 9); g.fillStyle = '#f8d870'; g.fillRect(RW / 2 - 2 - cx, -23 - cy, 5, 6); g.fillStyle = '#6a4a28'; g.fillRect(RW / 2 - 3 - cx, -24 - cy, 7, 1); g.fillRect(RW / 2 - 3 - cx, -17 - cy, 7, 1);
+        halos.push([RW / 2, -20, 15, '255,214,130', 0.55, 1]); lights.push([RW / 2, 14, 70, '255,214,130', 0.9, 0.8, 0.01]);
+      } else
+      for (let x = 0; x < room.W; x++) { g.drawImage(wl, x * T - cx, -32 - cy); for (let y = 0; y < room.H; y++) g.drawImage(flr, x * T - cx, y * T - cy); }
+      g.fillStyle = room.tent ? '#8a6a40' : '#5a3a28'; g.fillRect(-3 - cx, -35 - cy, 3, RH + 38); g.fillRect(RW - cx, -35 - cy, 3, RH + 38); g.fillRect(-3 - cx, RH - cy, RW + 6, 3); g.fillRect(-3 - cx, -35 - cy, RW + 6, 3);
+      // 墙根的一道阴影，让墙和地板分开
+      g.fillStyle = 'rgba(40,24,30,0.22)'; g.fillRect(-cx, -cy, RW, 2); g.fillStyle = 'rgba(40,24,30,0.1)'; g.fillRect(-cx, 2 - cy, RW, 2);
+      // 窗户 + 门垫
+      const nite = dark > 0.5;
+      for (const wx of room.tent ? [] : [1, room.W - 2]) {
+        g.fillStyle = '#7a4a20'; g.fillRect(wx * T + 1 - cx, -26 - cy, 14, 14); g.fillStyle = nite ? '#28306a' : '#a8dcf8'; g.fillRect(wx * T + 3 - cx, -24 - cy, 10, 10);
+        if (nite) { g.fillStyle = '#f8f4d0'; g.fillRect(wx * T + 5 - cx, -22 - cy, 1, 1); g.fillRect(wx * T + 10 - cx, -18 - cy, 1, 1); } else { g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(wx * T + 4 - cx, -23 - cy, 2, 4); }
+        g.fillStyle = '#7a4a20'; g.fillRect(wx * T + 7 - cx, -24 - cy, 2, 10);
+        halos.push([wx * T + 8, -19, 16, nite ? '150,170,255' : '255,244,210', nite ? 0.5 : 0.28, 1]);
+      }
+      g.fillStyle = '#c85a4a'; g.fillRect(room.mat.x * T + 1 - cx, room.mat.y * T + 5 - cy, 14, 10); g.fillStyle = '#f0c8a0'; g.fillRect(room.mat.x * T + 3 - cx, room.mat.y * T + 7 - cy, 10, 6);
+    } else {
+      const fr = Math.floor(clock * 2.2) % 4;
+      // 水面闪光：白天是日光，晚上是月光
+      const gd = fancy ? (0.055 - 0.035 * cloudK - 0.055 * rainK - 0.03 * snowK) * (1 - dark * 0.55) : 0, gcol = dark > 0.5 ? '#c4d4ff' : sun.day < 0.45 ? '#fff0c0' : '#ffffff';
+      const glints = [];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const q = W.gAt(room, x, y);
+        if (!W.isWater(q)) continue;
+        g.drawImage(G.water[W.WATERKIND[q]][(fr + ((x + y) & 1) * 2) % 4], x * T - cx, y * T - cy);
+        if (gd > 0.004) {
+          const v = clock * 1.5 + ih(x, y, 3) * 9, tk = Math.floor(v);
+          if (ih(x, y, tk) < gd) glints.push(x * T + 2 + Math.floor(ih(x, y, tk + 50) * 12) - cx, y * T + 3 + Math.floor(ih(x, y, tk + 90) * 10) - cy, Math.sin((v - tk) * PI), ih(x, y, tk + 7));
+        }
+      }
+      g.fillStyle = gcol;
+      for (let i = 0; i < glints.length; i += 4) {
+        const a = glints[i + 2]; g.globalAlpha = a * 0.9; g.fillRect(glints[i], glints[i + 1], 1, 1);
+        if (glints[i + 3] < 0.45 && a > 0.5) { g.globalAlpha = a * 0.5; g.fillRect(glints[i] - 1, glints[i + 1], 3, 1); if (glints[i + 3] < 0.15) g.fillRect(glints[i], glints[i + 1] - 1, 1, 3); }
+      }
+      g.globalAlpha = 1;
+      // 鱼影
+      for (const f of S.fish) {
+        const s = G.misc.fish[f.sp.size - 1], wob = Math.sin(clock * 5 + f.ph) * 0.12;
+        g.save(); g.globalAlpha = 0.55; g.translate(Math.round(f.x * T - cx), Math.round(f.y * T - cy)); g.rotate(f.a + PI + wob); g.drawImage(s, -s.width / 2, -6); g.restore();
+        if (f.sp.shape === 'shark') g.drawImage(G.misc.fin, Math.round(f.x * T - cx) - 4, Math.round(f.y * T - cy) - 9);
+      }
+      g.drawImage(ground, cx, cy, VW, VH, 0, 0, VW, VH);
+      groundMarks(dt, cx, cy);
+    }
+    // 物件
+    const lit = dark > 0.45;
+    for (let y = y0 - 1; y < y1 + 4; y++) for (let x = x0 - 3; x < x1 + 3; x++) {
+      const o = W.objAt(room, x, y, t); if (!o) continue;
+      const bx = x * T + 8, by = y * T + 16, i = y * room.S + x;
+      let s = null, zz = by;
+      switch (o.k) {
+        case 'tree': case 'cut': {
+          const st = W.treeStage(o, t.gm); s = G.tree(o.v, R.season, st, W.hasFruit(o, t.gm));
+          const k = S.shakes.get(i);
+          const sw = k ? Math.round(Math.sin(k * 46) * 2.2 * Math.min(1, k * 5)) : st >= 1 ? wind(x, y) : 0;
+          cast(bx, by - 1, st === 3 ? 9 : st === 2 ? 6 : st === 1 ? 4 : st === 0 ? 2 : 5, st === 3 ? 34 : st === 2 ? 22 : st === 1 ? 11 : 4);
+          push(s, bx - 16, by - 47, zz, 1, 1, sw, st === 3 ? 30 : st === 2 ? 35 : 41); continue;
+        }
+        case 'rock': s = G.misc.rock; cast(bx, by - 2, 6, 6); break;
+        case 'weed': push(G.misc.weed, bx - 8, by - 16, zz, 1, 1, wind(x, y), 10); continue;
+        case 'mush': s = G.misc.mush; break;
+        case 'twig': push(G.misc.twig, bx - 8, by - 16, by - 15); continue;
+        case 'pebble': push(G.misc.stones, bx - 8, by - 16, by - 15); continue;
+        case 'fl': push(G.misc.flower[o.v], bx - 8, by - 16, zz, 1, 1, wind(x + 3, y), 9); continue;
+        case 'shell': s = G.misc.shell[o.v]; zz = by - 14; push(s, bx - 8, by - 15, zz); continue;
+        case 'dig': push(G.misc.dig, bx - 8, by - 16, by - 15, 0.6 + 0.4 * Math.sin(clock * 4)); continue;
+        case 'crop': { const st = W.cropStage(o, t.gm); s = G.misc.crop[o.v][st]; push(s, bx - 8, by - 17, zz, 1, 1, st > 0 ? wind(x, y + 2) : 0, 10); if (o.wd === t.day && st < 3) push(null, bx, by, zz + 1, 0, 'wet'); continue; }
+        case 'it': { const ic = G.icon(o.v), bob = Math.round(Math.sin(clock * 3 + x) * 1); push(G.misc.shadow, bx - 8, by - 6, by - 15); push(ic, bx - 8, by - 17 + bob, zz - 1); continue; }
+        case 'f': {
+          const def = D.ITEMS[o.v]; s = o.v === 'f_fence' ? G.fenceJ(fenceMask(x, y, t)) : G.furn[o.v]; if (!s) continue;
+          push(s, bx - 8, by - 24, def.flat ? by - 15.5 : zz);
+          if (!def.flat) cast(bx, by - 1, 6, 11);
+          const L = FLIGHT[o.v];
+          if (L) { const r = (def.light || 2.6) * T; lights.push([bx, by - 9, r, L[0], 0.95, 0.82, L[1]]); halos.push([bx, by - 15, o.v === 'f_tv' ? 9 : 12, L[0], 0.8, L[1]]); }
+          else if (def.light) lights.push([bx, by - 9, def.light * T, WARM, 0.9, 0.82, 0]);
+          continue;
+        }
+        case 'pub': {
+          s = G.misc[o.v === 'campfire' ? (Math.floor(clock * 7) % 2 ? 'campfire2' : 'campfire') : W.pubVar(o.v)]; if (!s) continue;
+          if (o.v === 'rowboat') { push(s, bx - 10, by - s.height + 3, by); cast(bx + 8, by - 2, 16, 5); continue; }
+          push(s, bx - s.width / 2 + (S.shakes.has(i) ? Math.round(Math.sin(clock * 55) * 1.6) : 0), by - s.height, zz);
+          if (o.v === 'fenceh' || o.v === 'gate') { cast(bx, by - 1, 8, 10); continue; }
+          if (o.v === 'campfire') { lights.push([bx, by - 6, 78, '255,160,70', 1, 0.8, 0.1]); halos.push([bx, by - 10, 13, '255,170,80', 0.9, 0.1], [bx, by - 8, 44, '255,150,60', 0.22, 0.06]); continue; }
+          if (o.v === 'stall') { cast(bx, by - 1, 20, 22); if (lit) { lights.push([bx, by - 8, 52, WARM, 0.9, 0.75, 0.01]); halos.push([bx - 12, by - 22, 7, WARM, 0.8, 0.02]); } continue; }
+          if (o.v === 'fencev') { cast(bx, by - 1, 2, 13); continue; }
+          if (o.v === 'barn') { cast(bx, by - 1, 24, 30); if (lit) { lights.push([bx + 16, by - 10, 46, WARM, 0.9, 0.7, 0.01]); halos.push([bx + 16, by - 14, 11, WARM, 0.75, 0.02]); } continue; }
+          if (o.v === 'cave') { cast(bx, by - 1, 22, 16); if (lightK > 0.4) halos.push([bx - 4, by - 9, 2.5, '190,255,120', 0.9, 0.05], [bx + 3, by - 9, 2.5, '190,255,120', 0.9, 0.05]); continue; }
+          if (o.v === 'lamp') { if (fancy && lightK > 0.35) deco.push(bx, by - 31, 0); cast(bx, by - 1, 2, 34); lights.push([bx, by - 8, 86, WARM, 1, 0.78, 0.012]); halos.push([bx, by - 31, 15, WARM, 1, 0.02], [bx, by - 31, 40, WARM, 0.3, 0.02], [bx, by - 10, 66, BLOOM, 0.2, 0.01]); }
+          else if (o.v === 'fount') { if (fancy) deco.push(bx, by - 27, 1); cast(bx, by - 2, 13, 12); } else cast(bx, by - 1, 7, 9);
+          continue;
+        }
+      }
+      if (s) push(s, bx - 8, by - 16, zz);
+    }
+    if (!in_) {
+      smokeT -= dt; const puff = smokeT <= 0 && fancy; if (puff) smokeT = 0.42;
+      for (const b of W.BUILD) {
+        if (b.x + b.w < x0 - 4 || b.x > x1 + 4 || b.y + b.h < y0 - 2 || b.y - 5 > y1) continue;
+        const bx = b.x * T, by = (b.y + b.h) * T;
+        let s, home = false;
+        const bs = W.bState(b); if (!bs) continue;
+        if (bs === 'shop') s = G.shop(lit); else if (bs === 'museum') s = G.museum(lit);
+        else if (bs === 'lot') s = G.lot;
+        else if (b.owner) { const rc = D.ROOFS[(BI.game.houseDoc().rc || 0) % D.ROOFS.length]; s = bs === 'tent' ? G.tent(rc, lit && !S.inHouse) : G.house(rc, lit && !S.inHouse); }
+        else { const n = S.npcs.find((n) => n.def.id === b.npc); home = !!n && !n.st; s = bs === 'tent' ? G.tent(n ? n.def.shirt : '#f08aa8', lit && home) : G.house(n ? n.def.shirt : '#f08aa8', lit && home); }
+        const sx = bx + (b.w * T - s.width) / 2, mid = bx + b.w * 8;
+        push(s, sx, by - s.height + (s === G.lot ? 2 : 0), by - 2);
+        if (s === G.lot) continue;
+        if (shadowOn) { // 建筑的影子：把墙脚那一条沿着光的方向拖出去
+          const len = (b.type === 'house' ? 40 : 54) * sun.L, vx = sun.ux * len * 0.6, vy = sun.uy * len * 0.35, X0 = sx + 3 - cx, X1 = sx + s.width - 3 - cx, YT = by - 12 - cy, YB = by - cy;
+          sg.beginPath();
+          if (vx >= 0) { sg.moveTo(X0, YT); sg.lineTo(X1, YT); sg.lineTo(X1 + vx, YT + vy); sg.lineTo(X1 + vx, YB + vy); sg.lineTo(X0 + vx, YB + vy); sg.lineTo(X0, YB); }
+          else { sg.moveTo(X0, YT); sg.lineTo(X1, YT); sg.lineTo(X1, YB); sg.lineTo(X1 + vx, YB + vy); sg.lineTo(X0 + vx, YB + vy); sg.lineTo(X0 + vx, YT + vy); }
+          sg.fill();
+        }
+        const on = b.type !== 'house' || (b.owner ? !S.inHouse : home);
+        if (lit && on) {
+          if (b.type === 'house') { lights.push([mid, by + 3, 54, WARM, 0.85, 0.66, 0.01]); halos.push([sx + 13, by - 12, 12, WARM, 0.7, 0.02], [sx + 43, by - 12, 12, WARM, 0.7, 0.02], [mid, by - 4, 50, BLOOM, 0.17, 0.01]); }
+          else if (b.type === 'shop') { lights.push([mid, by + 3, 84, WARM, 0.95, 0.62, 0.01]); halos.push([sx + 20, by - 20, 17, WARM, 0.7, 0.02], [sx + 68, by - 20, 17, WARM, 0.7, 0.02], [sx + 44, by - 18, 12, WARM, 0.6, 0.02], [mid, by - 4, 74, BLOOM, 0.17, 0.01]); }
+          else { lights.push([mid, by + 3, 88, WHITE, 0.9, 0.6, 0]); halos.push([sx + 60, by - 32, 14, WARM, 0.7, 0.02]); }
+        }
+        // 烟囱：有人在家就冒烟
+        if (puff && b.type === 'house' && (home || (b.owner && R.season === 3))) smoke.push({ x: sx + 41, y: by - 64, t: 0, life: 2.4 + Math.random(), vx: 2 + Math.random() * 3 + rainK * 6 });
+      }
+      // 居民
+      for (const n of S.npcs) if (n.st) {
+        const st = n.st, f = st.moving ? [1, 0, 2, 0][Math.floor(clock * 7) % 4] : blinkNow(n.i * 7 + 3) ? 3 : 0;
+        cast(st.x * T, st.y * T - 1, 4.5, 18);
+        push(G.misc.shadow, st.x * T - 8, st.y * T - 5, st.y * T - 1);
+        push(n.frames[st.dir][f], st.x * T - 8, st.y * T - 27 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 3) : 0), st.y * T);
+      }
+      // 来访的人（卡皮、刚上岛的团子、旅人……）和随剧情出现的船、小帐篷
+      for (const sc of BI.game.scenery()) { const s2 = G.misc[sc.s]; if (!s2) continue; push(s2, sc.x * T - s2.width / 2, sc.y * T - s2.height, sc.y * T + (sc.z || 0)); if (sc.s === 'smalltent') cast(sc.x * T, sc.y * T - 1, 14, 14); }
+      for (const n of S.guests) if (n.st) {
+        const st = n.st, f = st.moving ? [1, 0, 2, 0][Math.floor(clock * 7) % 4] : blinkNow(n.i * 7 + 5) ? 3 : 0;
+        cast(st.x * T, st.y * T - 1, 4.5, 18);
+        push(G.misc.shadow, st.x * T - 8, st.y * T - 5, st.y * T - 1);
+        push(n.frames[st.dir][f], st.x * T - 8, st.y * T - 27 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 3) : 0), st.y * T);
+      }
+      // 牧场动物 / 狗 / 狐狸 / 狼
+      for (const m of S.mobs) {
+        if (m.x < x0 - 3 || m.x > x1 + 3 || m.y < y0 - 3 || m.y > y1 + 4) continue;
+        const def = G.mob[m.k === 'sheep' && m.an.sh ? 'sheep2' : m.k], st = m.st, ph = Math.floor(m.ph);
+        let an = 'idle', fr = 0;
+        if (m.carrier) { an = 'run'; fr = ph; }
+        else if (m.an) { if (st === 'walk' || st === 'tobed') { an = 'walk'; fr = ph; } else if (st === 'panic' || st === 'home') { an = 'run'; fr = ph; } else if (st === 'sleep') an = 'sleep'; else fr = m.peck && ph % 3 === 0 ? 1 : 0; }
+        else if (m.k === 'dog') { if (st === 'chase') { an = m.em === '!' ? 'bark' : 'run'; fr = ph; } else if (st === 'walk') { an = 'walk'; fr = ph; } else if (st === 'sleep') an = 'sleep'; }
+        else if (m.k === 'boar') { if (m.stun > 0) fr = 0; else if (st === 'eat') { an = 'eat'; fr = ph; } else if (m.t < 0) fr = 0; else { an = st === 'flee' ? 'run' : 'walk'; fr = ph; } }
+        else if (m.k === 'crow') { if (st === 'peck') { an = 'peck'; fr = ph; } else { an = 'fly'; fr = ph; } }
+        else if (m.k === 'fox') { if (st === 'sneak') { an = 'sneak'; fr = ph; } else if (st === 'flee' || st === 'visit' || st === 'leave') { an = 'run'; fr = ph; } }
+        else { if (m.stun > 0) fr = 0; else if (st === 'howl') { an = 'howl'; fr = m.t < 0 || ph % 4 === 3 ? 1 : 0; } else if (st === 'bash' || st === 'grab') fr = ph % 2; else { an = 'run'; fr = ph; } }
+        const set = def[(m.flash > 0 ? 'f' : '') + (m.dir >= 0 ? 'r' : 'l')][an], sp = set[fr % set.length];
+        const hop = m.hop > 0 ? Math.round(Math.sin(Math.min(1, m.hop / 0.3) * PI) * 4) : 0, lift = m.carrier ? 5 : m.z ? Math.round(m.z * 9) : 0;
+        const jx = st === 'grab' && m.k === 'fox' ? Math.round(Math.sin(clock * 40)) : 0, mx = m.x * T, my = m.y * T;
+        if (!m.carrier) { cast(mx, my - 1, def.w * 0.36, def.h * 0.8); push(G.misc.shadow, mx - 8, my - 5, my - 1); if (def.w > 18) push(G.misc.shadow, mx - 8 + (m.dir >= 0 ? -5 : 5), my - 5, my - 1); }
+        push(sp, mx - def.w / 2 + jx, my - def.h + 1 - hop - lift, my + (m.carrier ? 2 : 0));
+        if (m.em) push(G.emote[m.em], mx - 5, my - def.h - 12 - hop + Math.round(Math.sin(clock * 6)), my + 3);
+        if (m.k === 'wolf' && lightK > 0.3 && st !== 'gone') halos.push([mx + m.dir * 9, my - 10, 3, '255,225,90', 0.95, 1]);
+      }
+      // 弹弓塔打出去的小石子
+      for (const sh of BI.M.shots()) { push(G.misc.pebble, sh.x * T - 2, sh.y * T - 2 - Math.round(sh.z * 10), sh.y * T + 20); push(G.misc.shadow, sh.x * T - 8, sh.y * T + 6, sh.y * T - 1); }
+      // 虫
+      for (const b of S.bugs) {
+        const ic = G.icon(b.sp.id);
+        let yy = b.y * T - 12, sx = 1;
+        if (b.kind === 'fly') { yy -= 8 + Math.sin(clock * 4 + b.ph) * 3; sx = b.sp.shape === 'bfly' ? 0.35 + 0.65 * Math.abs(Math.sin(clock * 9 + b.ph)) : 1; push(G.misc.shadow, b.x * T - 8, b.y * T - 5, b.y * T - 2, 0.5); }
+        else if (b.hop > 0) yy -= Math.sin(Math.min(1, b.hop * 2.5) * 3.14) * 5;
+        if (b.flee) yy -= b.flee * 10;
+        push(ic, b.x * T - 8, yy, b.kind === 'tree' ? (Math.floor(b.y) + 1) * T + 1 : b.y * T + 1, 1, sx);
+        if (b.sp.o.glow) { const pl = 0.55 + 0.45 * Math.sin(clock * 3.2 + b.ph); lights.push([b.x * T, yy + 10, 22, '200,255,120', 0.6 * pl, 1, 0]); halos.push([b.x * T, yy + 8, 9, '215,255,110', pl, 0]); }
+      }
+    }
+    // 玩家
+    {
+      const f = m.moving ? [1, 0, 2, 0][Math.floor(m.walkT * 8) % 4] : blinkNow(0) && !(m.act && m.act.k === 'swing') ? 3 : 0, px = m.x * T, py = m.y * T;
+      cast(px, py - 1, 4.5, 18);
+      // 主角画在自己的小画布上（脚在 32,48），由 CSS 定位
+      const swing = !S.hold && m.act && m.act.k === 'swing', me = { sx: 'tool', x: px, y: py };
+      pg.clearRect(0, 0, 64, 64); g = pg;
+      pg.drawImage(G.misc.shadow, 24, 43);
+      if (swing && m.dir === 3) special(me, px - 32, py - 48, halos);
+      { const sk = swing ? m.act.t / m.act.dur : 0, lg = swing && sk > 0.2 && sk < 0.62 ? 1 : swing && sk <= 0.2 ? -1 : 0; pg.drawImage(S.meFrames[S.hold ? 0 : m.dir][f], 24 + [0, -1, 1, 0][m.dir] * lg, 21 + [1, 0, 0, -1][m.dir] * lg); }
+      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 4 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 38, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
+      else if (swing && m.dir !== 3) special(me, px - 32, py - 48, halos);
+      else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 48, halos); }
+      g = ga;
+      lights.push([px, py - 8, in_ ? 42 : 50, WHITE, 0.55, 0.86, 0]);
+    }
+    // 影子（先全部画到一张图上再半透明盖上去，重叠处不会变得更黑）
+    if (shadowOn) { g.globalAlpha = sun.a; g.drawImage(shC, 0, 0); g.globalAlpha = 1; }
+    // 掉落物（蹦出来的木头、石头、水果）和倒下的树
+    for (const d of S.drops) { if (d.t < 0) continue; const ic = G.icon(d.id), X = d.x * T, Y = d.y * T; cast(X, Y + 1, 3, 2); list.push({ s: ic, x: X - 8, y: Y - 13 - d.z * T, z: Y + 2 }); }
+    for (const f of S.falls) {
+      const k = Math.min(1, f.t / 0.55), a = f.dir * 1.5 * k * k * (k < 1 ? 1 : 1), fade = f.t > 0.6 ? Math.max(0, 1 - (f.t - 0.6) / 0.35) : 1;
+      list.push({ s: G.tree(f.v, R.season, f.st, false), x: f.x * T + 8, y: f.y * T + 14, z: f.y * T + 17, a: fade, rot: a });
+    }
+    // 特效粒子
+    for (const p of S.fx) push(null, p.x * T, p.y * T, p.y * T + 30, 1 - p.t / p.life, p);
+    list.sort((a, b) => a.z - b.z);
+    const pz = m.y * T;
+    for (const d of list) {
+      if (d.z > pz) g = gb; // 排在主角前面的，画到上层
+      const s = d.s;
+      if (!s) { special(d, cx, cy, halos); continue; }
+      if (d.a != null && d.a !== 1) g.globalAlpha = d.a;
+      const X = Math.round(d.x - cx), Y = Math.round(d.y - cy);
+      if (d.rot != null) { g.save(); g.translate(X, Y); g.rotate(d.rot); g.drawImage(s, -16, -45); g.restore(); g.globalAlpha = 1; continue; } // 倒下的树：绕树根转
+      if (d.sx != null && d.sx !== 1) { const ww = s.width * d.sx; g.drawImage(s, Math.round(d.x - cx + (s.width - ww) / 2), Y, ww, s.height); }
+      else if (d.sw) { // 被风吹动：上半截错开一两个像素
+        const c = d.cut, sw = d.sw, W_ = s.width, H_ = s.height;
+        if (sw > 1 || sw < -1) { g.drawImage(s, 0, 0, W_, c - 8, X + sw, Y, W_, c - 8); g.drawImage(s, 0, c - 8, W_, 8, X + (sw > 0 ? 1 : -1), Y + c - 8, W_, 8); }
+        else g.drawImage(s, 0, 0, W_, c, X + sw, Y, W_, c);
+        g.drawImage(s, 0, c, W_, H_ - c, X, Y + c, W_, H_ - c);
+      } else g.drawImage(s, X, Y);
+      g.globalAlpha = 1;
+    }
+    g = gb;
+    // 路灯边的飞蛾、喷泉的水珠
+    for (let i = 0; i < deco.length; i += 3) {
+      const X = deco[i], Y = deco[i + 1];
+      if (deco[i + 2]) { g.fillStyle = '#eaf8ff'; for (let j = 0; j < 5; j++) { const k = (clock * 1.3 + j * 0.2 + (j & 1) * 0.07) % 1, sd = j % 2 ? 1 : -1; g.globalAlpha = 0.9 * (1 - k * 0.5); g.fillRect(Math.round(X + sd * k * (5 + j)) - cx, Math.round(Y - Math.sin(k * PI) * 5 + k * 15) - cy, 1, k > 0.6 ? 1 : 2); } }
+      else { g.fillStyle = '#fff6d8'; for (let j = 0; j < 2; j++) { const a = clock * (2.3 + j * 0.9) + X * 0.7 + j * 2; g.globalAlpha = 0.85; g.fillRect(Math.round(X + Math.cos(a) * (5 + j * 2) + Math.sin(a * 2.3) * 2) - cx, Math.round(Y + Math.sin(a * 1.4) * 4) - cy, 1, 1); } }
+    }
+    g.globalAlpha = 1;
+    // 炊烟
+    if (smoke.length) {
+      g.fillStyle = dark > 0.5 ? '#b8b4d0' : '#f4f0f8';
+      for (let i = smoke.length - 1; i >= 0; i--) {
+        const p = smoke[i]; p.t += dt; if (p.t > p.life) { smoke.splice(i, 1); continue; }
+        const k = p.t / p.life, sz = 2 + Math.floor(k * 4), X = Math.round(p.x + p.vx * p.t + Math.sin(p.t * 2 + p.life * 9) * 1.5 - cx), Y = Math.round(p.y - p.t * 9 - cy);
+        g.globalAlpha = 0.42 * (1 - k) * Math.min(1, p.t * 4); g.fillRect(X - (sz >> 1), Y - (sz >> 1), sz, sz); g.fillRect(X - (sz >> 1) + 1, Y - (sz >> 1) - 1, Math.max(1, sz - 2), sz + 2);
+      }
+      g.globalAlpha = 1;
+    }
+    // 目标格提示
+    if (!BI.U.blocking() && !S.fishing && !S.hold) {
+      const it = S.save.inv[S.save.sel];
+      { const dd = it && D.ITEMS[it.id] && D.ITEMS[it.id].def, rr = dd === 'sling' ? 5.5 : dd === 'scare' ? 4.2 : dd === 'torch' ? 2.6 : 0;
+        if (rr) { const f = BI.game.front(), ox = (f.x + 0.5) * T - cx, oy = (f.y + 0.5) * T - cy, n = Math.round(rr * 9), sp = clock * 0.35; g.fillStyle = dd === 'sling' ? 'rgba(255,240,160,0.75)' : dd === 'scare' ? 'rgba(190,240,170,0.75)' : 'rgba(255,190,120,0.75)'; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + sp; g.fillRect(Math.round(ox + Math.cos(an) * rr * T), Math.round(oy + Math.sin(an) * rr * T), 1, 1); } } }
+      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking()) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : ok ? 'rgba(150,255,130,' + (al + 0.12) + ')' : 'rgba(236,52,52,' + (al + 0.2) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : ok ? 'rgba(235,255,215,0.9)' : 'rgba(255,120,110,0.95)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
+      const ca = BI.U.lastAct; if (ca && ca.label && ca.k !== 'talk' && ca.k !== 'mob' && ca.k !== 'hit' && ca.k !== 'reel') { const f = BI.game.front(), a = 0.4 + 0.22 * Math.sin(clock * 5), e = Math.round(Math.sin(clock * 5) * 0.6), X = f.x * T - cx - e, Y = f.y * T - cy - e, q = 15 + e * 2; g.fillStyle = 'rgba(255,255,255,' + a + ')'; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.fillRect(X + (ax ? q - 3 : 0), Y + (ay ? q : 0), 4, 1); g.fillRect(X + (ax ? q : 0), Y + (ay ? q - 3 : 0), 1, 4); } }
+    }
+    if (S.rings) for (const q of S.rings) { // 敲锣的声波
+      const k = q.t / 0.7, r = 6 + k * 96; g.strokeStyle = 'rgba(255,236,150,' + (0.8 * (1 - k)).toFixed(3) + ')'; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(Math.round(q.x * T - cx), Math.round(q.y * T - cy), r, r * 0.62, 0, 0, 7); g.stroke();
+    }
+    if (ping) {
+      ping.t += dt; const k = ping.t / 0.45;
+      if (k >= 1) ping = null;
+      else { const r = 2 + k * 6; g.strokeStyle = 'rgba(255,255,255,' + (0.85 * (1 - k)).toFixed(3) + ')'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(ping.x * T - cx) + 0.5, Math.round(ping.y * T - cy) + 0.5, r, r * 0.6, 0, 0, 7); g.stroke(); }
+    }
+    // 钓鱼：线与浮标
+    if (S.fishing) {
+      const F = S.fishing, px = m.x * T - cx + [0, -9, 9, 0][m.dir], py = m.y * T - cy - 22;
+      let bx = F.x * T - cx, by = F.y * T - cy;
+      if (F.state === 'fly') { const k = F.t / 0.3; bx = px + (bx - px) * k; by = py + (by - py) * k - Math.sin(k * 3.14) * 14; }
+      else if (F.state === 'bite') by += 3; else if (F.dip > 0) by += 1; else by += Math.round(Math.sin(clock * 3) * 0.6);
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo((px + bx) / 2, Math.max(py, by) + 6, bx, by - 2); g.stroke();
+      g.drawImage(G.misc.bobber, Math.round(bx - 4), Math.round(by - 5));
+      if (F.state !== 'fly') { for (const o of [0, 2.5]) { const rr = 2 + ((clock * 5 + o) % 5), a = 0.55 * (1 - (rr - 2) / 5); g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.beginPath(); g.ellipse(bx, by + 1, rr, rr * 0.45, 0, 0, 7); g.stroke(); } }
+      if (F.state === 'bite') halos.push([F.x * T, F.y * T, 16, '255,255,255', 0.4, 1]);
+    }
+    weather(dt, in_, cx, cy, t);
+    lighting(lights, halos, in_, fxc, fyc, amb, lightK, sun, room, dt);
+    overlay(fxc, fyc);
+    lastCX = fxc; lastCY = fyc; first = false;
+  };
+
+  const TOOLROT = [[0.4, 2.2], [-2.6, -0.9], [-0.5, 1.2], [-1.2, 0.6]];
+  function special(d, cx, cy, halos) {
+    const m = S.me;
+    if (d.sx === 'tool') {
+      const k = m.act.t / m.act.dur, ic = G.icon(m.act.tool), r = TOOLROT[m.dir], kk = Math.min(1, Math.max(0, (k - 0.2) / 0.42)), e = k < 0.2 ? -0.28 * Math.sin((k / 0.2) * 1.5708) : -0.28 + 1.28 * (1 + 2.2 * Math.pow(kk - 1, 3) + 1.2 * Math.pow(kk - 1, 2)), ang = r[0] + (r[1] - r[0]) * e;
+      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 11));
+      if (m.dir === 1) { g.scale(-1, 1); const q = TOOLROT[2]; g.rotate(q[0] + (q[1] - q[0]) * e); } else g.rotate(ang);
+      g.drawImage(ic, -3, -15); g.restore();
+    } else if (d.sx === 'rod') {
+      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 10, tx = hx + [0, -9, 9, 0][m.dir], ty = hy - 12;
+      g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
+    } else if (d.sx === 'wet') {
+      g.fillStyle = 'rgba(120,200,255,0.9)'; const k = Math.floor(clock * 3) % 3; g.fillRect(d.x - cx - 6 + k * 4, d.y - cy - 5, 1, 1); g.fillRect(d.x - cx + 4 - k * 3, d.y - cy - 9, 1, 1);
+    } else if (d.sx && d.sx.k) {
+      const p = d.sx, X = Math.round(d.x - cx), Y = Math.round(d.y - cy), a = Math.max(0, d.a);
+      g.globalAlpha = a;
+      if (p.k === 'leaf') { g.fillStyle = p.col || G.PAL[R.season].leaf[1 + ((p.life * 10) & 1)]; const fw = Math.sin(p.t * 14 + p.life * 20) > 0 ? 2 : 1; g.fillRect(X, Y, fw, 3 - fw); }
+      else if (p.k === 'puff') { const sz = 1 + Math.floor((1 - a) * 3); g.globalAlpha = a * 0.6; g.fillStyle = p.col || '#fff'; g.fillRect(X - (sz >> 1), Y - (sz >> 1), sz, sz); }
+      else if (p.k === 'spark') { // 四角星闪光
+        const tw = Math.sin(p.t * 22 + p.life * 30) > 0; g.fillStyle = p.col || '#fff4a8'; g.fillRect(X, Y, 1, 1);
+        if (tw && a > 0.25) { g.fillRect(X - 1, Y, 3, 1); g.fillRect(X, Y - 1, 1, 3); if (a > 0.6) { g.globalAlpha = a * 0.6; g.fillRect(X - 2, Y, 5, 1); g.fillRect(X, Y - 2, 1, 5); } }
+        halos.push([d.x, d.y, 7, '255,236,150', a * 0.7, 1]);
+      } else { g.fillStyle = p.col || '#fff'; g.fillRect(X, Y, p.k === 'drop' ? 1 : 2, 2); }
+      g.globalAlpha = 1;
+    }
+  }
+
+  /* 地面上的痕迹：脚印、雨点砸出的涟漪和水花（画在物件下面） */
+  function groundMarks(dt, cx, cy) {
+    for (let i = prints.length - 1; i >= 0; i--) {
+      const p = prints[i]; p.t += dt; if (p.t > 9) { prints.splice(i, 1); continue; }
+      g.fillStyle = (p.snow ? 'rgba(96,120,170,' : 'rgba(140,100,50,') + (0.42 * (1 - p.t / 9)).toFixed(3) + ')';
+      if (p.h) g.fillRect(p.x - 1 - cx, p.y + (p.s ? -3 : 0) - cy, 2, 1); else g.fillRect(p.x + (p.s ? -3 : 1) - cx, p.y - 2 - cy, 1, 2);
+    }
+    if (rainK > 0.05 && R.fancy) {
+      let n = rainK * vw * vh * dt * 0.0011; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+      while (n-- > 0 && marks.length < 160) { const x = cx + Math.random() * vw, y = cy + Math.random() * vh; marks.push({ x, y, t: 0, w: W.isWater(W.gAt(S.room, Math.floor(x / T), Math.floor(y / T))) }); }
+    }
+    g.lineWidth = 1;
+    for (let i = marks.length - 1; i >= 0; i--) {
+      const p = marks[i]; p.t += dt; const life = p.w ? 0.55 : 0.2, k = p.t / life;
+      if (k >= 1) { marks.splice(i, 1); continue; }
+      const X = Math.round(p.x - cx), Y = Math.round(p.y - cy);
+      if (p.w) { g.strokeStyle = 'rgba(230,244,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; g.beginPath(); g.ellipse(X + 0.5, Y + 0.5, 1 + k * 5, 0.5 + k * 2.2, 0, 0, 7); g.stroke(); }
+      else { g.fillStyle = 'rgba(225,238,255,' + (0.6 * (1 - k)).toFixed(3) + ')'; const e = k > 0.5 ? 2 : 1; g.fillRect(X - e, Y - (e - 1), 1, 1); g.fillRect(X + e, Y - (e - 1), 1, 1); if (k < 0.5) g.fillRect(X, Y, 1, 1); }
+    }
+  }
+
+  function weather(dt, in_, cx, cy, t) {
+    const w = S.weather, s = R.season;
+    // 雷：只有部分雨天会打雷
+    if (w === 'rain' && R.fancy && W.hash(t.day * 4 + Math.floor(t.hour / 6), 5, 9) < 0.55) {
+      boltT -= dt;
+      if (boltT <= 0) { boltT = 8 + Math.random() * 16; R.bolt(); setTimeout(() => BI.A.play('thunder'), 350 + Math.random() * 700); if (!in_) R.shake(1.2); }
+    }
+    if (flash2 > 0) { flash2 -= dt; if (flash2 <= 0) flash = Math.max(flash, 0.75); }
+    if (flash > 0) flash = Math.max(0, flash - dt * 3.2);
+    if (in_) { weatherP.length = 0; return; }
+    const want = w === 'rain' ? Math.round(vw * vh / 900) : w === 'snow' ? Math.round(vw * vh / 1300) : (s === 0 || s === 2) ? 14 : 0;
+    while (weatherP.length < want) weatherP.push({ x: Math.random() * (vw + 60), y: Math.random() * vh, v: 0.55 + Math.random() * 0.7, p: Math.random() * 6 });
+    if (weatherP.length > want) weatherP.length = want;
+    // 粒子跟着世界走，而不是贴在屏幕上
+    const dcx = first ? 0 : R.cx - lastCX, dcy = first ? 0 : R.cy - lastCY;
+    for (const p of weatherP) {
+      p.x -= dcx * p.v; p.y -= dcy * p.v;
+      if (w === 'rain') {
+        p.y += 300 * p.v * dt; p.x -= 95 * p.v * dt;
+        g.fillStyle = p.v > 0.9 ? 'rgba(205,228,255,0.6)' : 'rgba(190,215,250,0.32)'; const X = p.x | 0, Y = p.y | 0, l = p.v > 0.9 ? 3 : 2;
+        g.fillRect(X, Y, 1, l); g.fillRect(X - 1, Y + l, 1, l);
+      } else if (w === 'snow') {
+        p.y += 24 * p.v * dt; p.x += Math.sin(clock * 1.2 + p.p) * 9 * dt;
+        g.fillStyle = p.v > 0.85 ? '#ffffff' : 'rgba(255,255,255,0.7)'; const sz = p.v > 0.95 ? 2 : 1; g.fillRect(p.x | 0, p.y | 0, sz, sz);
+      } else {
+        p.y += 13 * p.v * dt; p.x += (10 + Math.sin(clock * 2 + p.p) * 13) * dt;
+        g.fillStyle = s === 0 ? (p.v > 0.9 ? '#ffd0e0' : '#ffb0c8') : ['#e07a30', '#f0a848', '#c85028'][(p.p | 0) % 3];
+        const fw = Math.sin(clock * 6 + p.p * 3) > 0 ? 2 : 1; g.fillRect(p.x | 0, p.y | 0, fw, 3 - fw);
+      }
+      if (p.y > vh + 4) { p.y = -6; p.x = Math.random() * (vw + 60); } else if (p.y < -10) p.y = vh + 2;
+      if (p.x < -6) p.x = vw + 4; else if (p.x > vw + 64) p.x = -4;
+    }
+  }
+
+  /* ---------- 光照 ---------- */
+  function lighting(lights, halos, in_, fx, fy, amb, lightK, sun, room, dt) {
+    const fancy = R.fancy, dark = S.dark, h = S.t.hour, clear = Math.max(0, 1 - cloudK * 0.7 - rainK - snowK * 0.6);
+    // ① 光照贴图：天色
+    lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1;
+    lg.fillStyle = 'rgb(' + Math.round(amb[0] * 255) + ',' + Math.round(amb[1] * 255) + ',' + Math.round(amb[2] * 255) + ')'; lg.fillRect(0, 0, vw, vh);
+    lg.globalCompositeOperation = 'multiply';
+    // 云影：几团慢慢飘过地面的暗影
+    const ck = in_ || !fancy ? 0 : (0.5 * clear + 0.25 * cloudK) * (1 - dark * 0.9);
+    if (ck > 0.02) {
+      const cs = cloudSpr(), SX = room.W * T + 700, SY = room.H * T + 500; lg.globalAlpha = ck;
+      for (let i = 0; i < 6; i++) {
+        const X = ((i * 431 + clock * 7) % SX) - 350 - fx, Y = ((i * 277 + clock * 2.4 + i * i * 53) % SY) - 250 - fy, rx = 150 + (i % 3) * 40, ry = 80 + (i % 2) * 30;
+        if (X < -rx || X > vw + rx || Y < -ry || Y > vh + ry) continue;
+        lg.drawImage(cs, X - rx, Y - ry, rx * 2, ry * 2); lg.drawImage(cs, X - rx * 0.2, Y - ry * 1.3, rx * 1.3, ry * 1.5);
+      }
+    }
+    // 暗角
+    lg.globalAlpha = fancy ? 0.5 + 0.5 * dark : 0; if (fancy) lg.drawImage(vig, 0, 0);
+    // 灯光：把那一片从夜色"洗"回暖色
+    lg.globalCompositeOperation = 'source-over';
+    if (lightK > 0.01) for (const l of lights) {
+      const f = l[6] ? 1 + l[6] * (Math.sin(clock * 11 + l[0]) + Math.sin(clock * 23.7 + l[1])) : 1, r = l[2] * f, ry = r * l[5], X = l[0] - fx, Y = l[1] - fy;
+      if (X < -r || Y < -ry || X > vw + r || Y > vh + ry) continue;
+      lg.globalAlpha = Math.min(1, l[4] * lightK * (l[6] ? 0.94 + 0.06 * f : 1)); lg.drawImage(pool(l[3]), X - r, Y - ry, r * 2, ry * 2);
+    }
+    lg.globalAlpha = 1;
+
+    // ② 辉光层
+    hg.globalCompositeOperation = 'source-over'; hg.globalAlpha = 1; hg.clearRect(0, 0, vw, vh);
+    hg.globalCompositeOperation = 'lighter';
+    if (!in_) {
+      // 晨昏的暖雾
+      const eve = sstep(16.3, 17.8, h) * (1 - sstep(18.4, 19.4, h)), morn = sstep(5.0, 6.0, h) * (1 - sstep(6.6, 7.8, h)), hz = Math.max(eve, morn) * (0.35 + 0.65 * clear);
+      if (hz > 0.01) { hg.fillStyle = eve > morn ? 'rgba(255,128,56,' + (0.09 * hz).toFixed(3) + ')' : 'rgba(255,150,150,' + (0.06 * hz).toFixed(3) + ')'; hg.fillRect(0, 0, vw, vh); }
+      // 斜射的光柱
+      const rk = fancy ? Math.max(sstep(15.8, 17.3, h) * (1 - sstep(18.0, 18.9, h)), sstep(5.6, 6.5, h) * (1 - sstep(7.6, 9.2, h))) * clear : 0;
+      if (rk > 0.02) {
+        const R_ = vw * 0.62; hg.globalAlpha = 0.55 * rk; hg.drawImage(halo('255,196,120'), (sun.east ? vw : 0) - R_, -R_ * 0.95, R_ * 2, R_ * 2); hg.globalAlpha = 1; // 太阳那一侧的暖光
+        const sl = sun.east ? -0.6 : 0.6, span = vw + 0.6 * vh + 80;
+        hg.save(); hg.transform(1, 0, sl, 1, 0, 0);
+        for (let i = 0; i < 7; i++) {
+          const wd = 16 + (i * 13) % 30, X = (((i * 97 - fx * 0.55 + clock * 2.5 + i * i * 31) % span) + span) % span - 40 - (sl > 0 ? sl * vh : 0), a = rk * (0.055 + 0.045 * Math.sin(clock * 0.5 + i * 2.1));
+          const gr = hg.createLinearGradient(X, 0, X + wd, 0); gr.addColorStop(0, 'rgba(255,226,160,0)'); gr.addColorStop(0.5, 'rgba(255,226,160,' + Math.max(0, a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,226,160,0)');
+          hg.fillStyle = gr; hg.fillRect(X, 0, wd, vh);
+        }
+        hg.restore();
+      }
+      const moon = fancy ? sstep(0.6, 1, dark) * clear : 0; // 月光
+      if (moon > 0.02) { const R_ = vw * 0.5; hg.globalAlpha = 0.2 * moon; hg.drawImage(halo('150,180,255'), vw * 0.86 - R_, -vh * 0.12 - R_, R_ * 2, R_ * 2); hg.globalAlpha = 1; }
+      // 夜里飘着的萤光（春夏秋的晴夜）
+      const mk = fancy && R.season !== 3 ? sstep(0.55, 0.95, dark) * (1 - rainK) : 0;
+      if (mk > 0.02) {
+        while (motes.length < 16) motes.push({ x: fx + Math.random() * vw, y: fy + Math.random() * vh, p: Math.random() * 9, a: Math.random() * 6.3 });
+        for (const p of motes) {
+          p.a += (Math.sin(clock * 0.7 + p.p) * 0.9) * dt; p.x += Math.cos(p.a) * 7 * dt; p.y += Math.sin(p.a) * 4.5 * dt;
+          if (p.x < fx - 20) p.x += vw + 40; else if (p.x > fx + vw + 20) p.x -= vw + 40;
+          if (p.y < fy - 20) p.y += vh + 40; else if (p.y > fy + vh + 20) p.y -= vh + 40;
+          const pl = Math.max(0, Math.sin(clock * 1.9 + p.p * 3)); if (pl < 0.05) continue;
+          const X = p.x - fx, Y = p.y - fy; hg.globalAlpha = pl * mk * 0.9; hg.drawImage(halo('210,255,120'), X - 6, Y - 6, 12, 12);
+          hg.globalAlpha = pl * mk; hg.fillStyle = '#f0ffc0'; hg.fillRect(X - 0.5, Y - 0.5, 1, 1);
+        }
+      } else if (motes.length) motes.length = 0;
+    } else {
+      // 室内：从窗户斜照到地板上的光
+      const dayK = sun.day > 0 ? sstep(0, 0.3, sun.day) * (0.4 + 0.6 * clear) : 0, a = dayK > 0.02 ? 0.2 * dayK : 0.13 * dark * clear, col = dayK > 0.02 ? '255,236,190' : '160,185,255';
+      if (a > 0.01) for (const wx of [1, room.W - 2]) {
+        const X = wx * T + 2 - fx, Y = -2 - fy, sk = (dayK > 0.02 ? sun.ux : 0.5) * 16, len = 30;
+        const gr = hg.createLinearGradient(0, Y, 0, Y + len); gr.addColorStop(0, 'rgba(' + col + ',' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)');
+        hg.fillStyle = gr; hg.beginPath(); hg.moveTo(X, Y); hg.lineTo(X + 12, Y); hg.lineTo(X + 16 + sk, Y + len); hg.lineTo(X - 4 + sk, Y + len); hg.fill();
+      }
+    }
+    // 光晕
+    for (const l of halos) {
+      const k = l[5] === 1 ? 1 : lightK; if (k <= 0.01) continue;
+      const f = l[5] && l[5] !== 1 ? 1 + l[5] * 2 * (Math.sin(clock * 13 + l[0]) + Math.sin(clock * 29 + l[1])) : 1, r = l[2] * f, X = l[0] - fx, Y = l[1] - fy;
+      if (X < -r || Y < -r || X > vw + r || Y > vh + r) continue;
+      hg.globalAlpha = Math.min(1, l[4] * k); hg.drawImage(halo(l[3]), X - r, Y - r, r * 2, r * 2);
+    }
+    hg.globalAlpha = 1;
+    if (flash > 0.01) { hg.fillStyle = 'rgba(215,228,255,' + (flash * (in_ ? 0.12 : 0.3)).toFixed(3) + ')'; hg.fillRect(0, 0, vw, vh); }
+  }
+
+  /* 高清文字层：名字、飘字、感叹号、转场 */
+  function overlay(cx, cy) {
+    const z = R.zoom, m = S.me, WW = ov.width / dpr, HH = ov.height / dpr;
+    og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, WW, HH);
+    og.textAlign = 'center'; og.lineJoin = 'round';
+    const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+    const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = '800 ' + size + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
+    const fs = Math.max(12, Math.min(16, z * 4.2));
+    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 30) * z, '#fff8e0', fs, (5 - d) * 1.6); }
+    // 目标卡指着的地方离得远时，主角身边画一个小箭头
+    const tg = !S.room.interior && !BI.U.blocking() && BI.game.goalTarget && BI.game.goalTarget();
+    if (tg) {
+      const dx = tg[0] - m.x, dy = tg[1] - m.y, d = Math.hypot(dx, dy);
+      if (d > 6) {
+        const ux = dx / d, uy = dy / d, bob = Math.sin(clock * 5) * 2.5, R0 = 30 * z / 3 + 22 + bob, X = (m.x * T - cx) * z + ux * R0, Y = (m.y * T - 12 - cy) * z + uy * R0, k = Math.max(7, z * 3.2);
+        og.save(); og.translate(X, Y); og.rotate(Math.atan2(uy, ux)); og.globalAlpha = Math.min(1, (d - 6) / 2) * 0.92;
+        og.beginPath(); og.moveTo(k * 1.25, 0); og.lineTo(-k * 0.8, -k); og.lineTo(-k * 0.35, 0); og.lineTo(-k * 0.8, k); og.closePath();
+        og.lineWidth = 3; og.strokeStyle = 'rgba(50,34,30,0.9)'; og.stroke(); og.fillStyle = '#ffe070'; og.fill(); og.restore(); og.globalAlpha = 1;
+      }
+    }
+    for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + 0.35 * (1 - k); text(f.text, (f.x * T - cx) * z, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34, f.col, (fs + 1) * pop, Math.min(1, (1.4 - f.t) * 2.5)); }
+    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 32) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
+    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
+    if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }
+    // 转场：以主角为圆心张开的圆
+    if (S.fade > 0) {
+      const f = Math.min(1, S.fade), k = 1 - f;
+      og.fillStyle = '#17121f';
+      if (k < 0.004) og.fillRect(0, 0, WW, HH);
+      else { og.beginPath(); og.rect(0, 0, WW, HH); og.arc((m.x * T - cx) * z, (m.y * T - cy - 12) * z, Math.hypot(WW, HH) * k * k * (0.35 + 0.65 * k) + 2, 0, PI * 2, true); og.fill('evenodd'); }
+    }
+  }
+})();

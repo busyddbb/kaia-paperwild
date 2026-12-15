@@ -1,0 +1,7 @@
+{
+  "name": "berry-isle",
+  "version": "1.0.0",
+  "description": "莓果岛 Berry Isle — 像素风悠闲生活模拟游戏",
+  "scripts": { "build": "node build.js" },
+  "license": "MIT"
+}
