@@ -58,9 +58,9 @@
   }
   C.say = say;
   function posOf(who) {
-    if (who === 'me') return { x: S.me.x, y: S.me.y, h: 40 };
-    if (who === 'obi') { const o = obiAt(); return o ? { x: o.x, y: o.y, h: 30 } : null; }
-    return who.st ? { x: who.st.x, y: who.st.y, h: 37 } : null;
+    if (who === 'me') return { x: S.me.x, y: S.me.y, h: 50 };
+    if (who === 'obi') { const o = obiAt(); return o ? { x: o.x, y: o.y, h: 36 } : null; }
+    return who.st ? { x: who.st.x, y: who.st.y, h: 49 } : null;
   }
   const npc = (id) => S.npcs.find((n) => n.def.id === id && n.st);
 
@@ -101,7 +101,7 @@
   }
   function release(won) {
     let k = 0;
-    for (const c of crew) { const n = c.n; if (n.hold && n.hold.sg) n.hold = null; setTimeout(() => line(n, won ? 'win' : 'lose'), 300 + k++ * 700); if (won) n.hopT = 0.34; }
+    for (const c of crew) { const n = c.n; if (n.hold && n.hold.sg) n.hold = null; setTimeout(() => line(n, won ? 'win' : 'lose'), 300 + k++ * 700); if (won) { n.hopT = 0.34; n.cheerT = 2.4; } else n.sadT = 3.5; }
     crew = []; spits.length = 0;
     if (obi) obi.on = 0;
   }
@@ -110,7 +110,7 @@
     const core = sg.core, fight = sg.st === 'wave';
     for (const c of crew) {
       const n = c.n; if (S.talkNpc === n) continue;
-      c.cd -= dt; c.talk -= dt; if (c.sw > 0) c.sw -= dt;
+      c.cd -= dt; c.talk -= dt; if (c.sw > 0) c.sw -= dt; if (c.cast > 0) c.cast -= dt;
       switch (c.id) {
         case 'laoxiong': { // 老熊：抄起棍子冲上去
           const a = fight && nearestFoe(c.x, c.y, 6.5, (a) => Math.hypot(a.x - core.x, a.y - core.y) < 11);
@@ -145,7 +145,7 @@
           if (!walk(c, c.home.x, c.home.y, 2.2, dt)) break;
           if (fight && c.cd <= 0) {
             let best = null; for (const a of Z.foes()) { if (a.rise > 0 || a.cap || a.frz > 0 || Z.KIND[a.k].boss) continue; if (Math.hypot(a.x - c.x, a.y - c.y) > 5.5) continue; if (!best || a.hp > best.hp) best = a; }
-            if (best) { c.cd = 7; face(c, best.x, best.y); Z.freeze(best, 2.4); Z.fxs.push({ k: 'bolt', x: c.x, y: c.y - 0.9, x2: best.x, y2: best.y - 0.5, t: 0, life: 0.3, col: '190,235,255' }); game.fx('spark', c.x, c.y - 1, 6, '#d8f4ff'); if (c.talk <= 0) { c.talk = 6 + vr() * 5; line(n, 'act'); } }
+            if (best) { c.cd = 7; c.cast = 0.5; face(c, best.x, best.y); Z.freeze(best, 2.4); Z.fxs.push({ k: 'bolt', x: c.x, y: c.y - 0.9, x2: best.x, y2: best.y - 0.5, t: 0, life: 0.3, col: '190,235,255' }); game.fx('spark', c.x, c.y - 1, 6, '#d8f4ff'); if (c.talk <= 0) { c.talk = 6 + vr() * 5; line(n, 'act'); } }
             else c.cd = 0.5;
           }
           break;
@@ -170,14 +170,14 @@
   Z.obi = () => (obi ? { x: obi.x, y: obi.y, hop: obi.hop } : null);
   function obiTick(dt) {
     if (!obi) return;
-    const me = S.me, sg = Z.siege(); obi.t += dt; obi.cd -= dt;
-    const mv = (tx, ty, sp) => { const dx = tx - obi.x, dy = ty - obi.y, d = Math.hypot(dx, dy); if (d < 0.12) return true; if (d > 12) { obi.x = tx; obi.y = ty; return true; } const k = Math.min(d, sp * dt) / d; obi.x += dx * k; obi.y += dy * k; obi.hop = Math.round(Math.abs(Math.sin(obi.t * 12)) * 2); return false; };
+    const me = S.me, sg = Z.siege(); obi.t += dt; obi.cd -= dt; obi.mvg = false; if (obi.fix > 0) obi.fix -= dt; if (obi.cheer > 0) obi.cheer -= dt;
+    const mv = (tx, ty, sp) => { const dx = tx - obi.x, dy = ty - obi.y, d = Math.hypot(dx, dy); if (d < 0.12) return true; if (d > 12) { obi.x = tx; obi.y = ty; return true; } const k = Math.min(d, sp * dt) / d; obi.x += dx * k; obi.y += dy * k; obi.mvg = true; obi.dir = dx < -0.02 ? 1 : dx > 0.02 ? 2 : obi.dir; obi.hop = Math.round(Math.abs(Math.sin(obi.t * 12)) * 2); return false; };
     obi.hop = 0;
     if (!obi.on || !sg) { if (mv(obi.hx, obi.hy, 3)) obi = null; return; }
     const core = sg.core, hurt = core.hp < core.max * 0.85;
     if (hurt) {
       if (mv(core.x + 1, core.y + 0.5, 3.6) && obi.cd <= 0) { // 修基地
-        obi.cd = 1.6; core.hp = Math.min(core.max, core.hp + 1); A.play('fix', { em: 'subtle' }); game.fx('spark', core.x + 0.4, core.y - 0.5, 4, '#6af8e0'); obi.hop = 3;
+        obi.cd = 1.6; obi.fix = 0.5; core.hp = Math.min(core.max, core.hp + 1); A.play('fix', { em: 'subtle' }); game.fx('spark', core.x + 0.4, core.y - 0.5, 4, '#6af8e0'); obi.hop = 3;
         S.floats.push({ text: '+1', col: '#6af8e0', x: core.x + 0.3, y: core.y - 1.2, t: 0 });
         if (vr() < 0.12) say('obi', pick(LINES.obi.fix));
       }
@@ -187,7 +187,7 @@
   C.onKill = function (a, src) {
     if (src === 'npc' || src === 'tower') return;
     const n = performance.now(); streak.push(n); while (streak.length && n - streak[0] > 2500) streak.shift();
-    if (streak.length >= 4 && n > cheerT && obi && obi.on) { cheerT = n + 9000; streak.length = 0; say('obi', pick(LINES.obi.cheer)); obi.hop = 4; }
+    if (streak.length >= 4 && n > cheerT && obi && obi.on) { cheerT = n + 9000; streak.length = 0; say('obi', pick(LINES.obi.cheer)); obi.hop = 4; obi.cheer = 1.4; }
   };
 
   /* ================= 胜利 / 失败 ================= */
@@ -205,6 +205,30 @@
 
   /* ================= 平时的招牌小动作 ================= */
   // 每个人隔一阵做一次：团子蹦两下、阿墨打哈欠、栗子抛橡果、波波吐舌头抓虫、老熊哼歌、小雪原地转一圈
+  /* 居民这一帧的姿势（render.js 来问）：打架、躲、坐、吐泡泡、施法、欢呼、沮丧、招牌小动作 */
+  C.npcPose = function (n, clock) {
+    const id = n.def.id, ph = n.i * 0.37, run = () => ({ p: 'run', i: Math.floor((clock + ph) * 15) % 8 });
+    if (n.cheerT > 0) return { p: 'cheer', i: Math.floor((clock + ph) * 6) % 2 };
+    if (n.sadT > 0) return { p: 'sad', i: Math.floor(clock * 2) % 2 };
+    const c = n.hold && n.hold.sg ? crew.find((q) => q.n === n) : null;
+    if (c) switch (id) {
+      case 'laoxiong': if (c.sw > 0) return { p: 'swing', i: Math.min(2, Math.floor((1 - c.sw / 0.28) * 3)), d: c.swd < 0 ? 1 : 2 }; return c.mv ? run() : { p: 'angry', i: Math.floor(clock * 2.5) % 2 };
+      case 'tuanzi': return c.mv ? run() : { p: 'scared', i: Math.floor(clock * 12) % 2 };
+      case 'amo': return c.sw > 0 ? { p: 'swing', i: 1, d: c.swd < 0 ? 1 : 2 } : { p: 'sit', i: 0, f: Math.floor(clock * 0.7 + ph) % 4 === 0 ? 'b' : null };
+      case 'lizi': return c.mv ? run() : null;
+      case 'bobo': return c.tongue > 0 ? { p: 'shout', i: 1 } : c.mv ? run() : null;
+      case 'xiaoxue': return c.cast > 0 ? { p: 'shoot', i: c.cast > 0.38 ? 1 : 0 } : c.mv ? run() : null;
+    }
+    if (n.sgT > 0 && n.st && !n.st.moving) switch (id) {
+      case 'tuanzi': return { p: 'hop', i: n.hopT > 0 ? 1 : 0 };
+      case 'amo': return { p: 'sleep', i: Math.floor(clock * 1.5) % 2 };
+      case 'lizi': return { p: 'hold', i: Math.floor(clock * 5) % 2, d: 0 };
+      case 'bobo': return { p: 'shout', i: 0 };
+      case 'laoxiong': return { p: 'idle', i: Math.floor(clock * 4) % 4, f: 'h' };
+      case 'xiaoxue': return { p: 'cheer', i: 0, f: 'h' };
+    }
+    return null;
+  };
   const SIG = { tuanzi: 1, amo: 2.2, lizi: 1.6, bobo: 0.9, laoxiong: 2.4, xiaoxue: 1 };
   function sigTick(dt) {
     for (const n of S.npcs) {
@@ -236,6 +260,7 @@
     frame0.apply(this, arguments);
     if (!S.started || !S.save) return;
     if (vT > 0) vT -= dt;
+    for (const n of S.npcs) { if (n.cheerT > 0) n.cheerT -= dt; if (n.sadT > 0) n.sadT -= dt; }
     if (!isle()) return;
     sigTick(dt);
     for (const n of S.npcs) if (n.st && n.sgT > 0 && n.def.id === 'xiaoxue') n.st.dir = [0, 2, 3, 1][Math.floor((1 - n.sgT / n.sg0) * 8) % 4];
@@ -253,10 +278,10 @@
       const st = c.n.st; if (!st) continue; const X0 = st.x * T, Y0 = st.y * T;
       if (c.id === 'laoxiong') {
         const sw = c.sw > 0 ? 1 - c.sw / 0.28 : 0, side = c.swd || (st.dir === 1 ? -1 : 1), an = c.sw > 0 ? -PI / 2 - 0.6 * side + side * sw * 2.6 : -PI / 2 + side * 0.5 + Math.sin(clock * 3) * 0.08;
-        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 5 - cx), hy = Math.round(Y0 - 12 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
-        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 5 - cx), y = Math.round(Y0 - 12 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
+        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 7 - cx), hy = Math.round(Y0 - 17 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
+        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 7 - cx), y = Math.round(Y0 - 17 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
       }
-      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 4 - cx), Math.round(Y0 - 15 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
+      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 8 - cx), Math.round(Y0 - 19 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
     }
     for (const b of spits) { const X0 = b.x * T, Y0 = b.y * T; list.push({ z: Y0 + 40, fn: (g, cx, cy) => { const x = Math.round(X0 - cx), y = Math.round(Y0 - cy); g.strokeStyle = 'rgba(220,250,255,0.95)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 3, 0, PI * 2); g.stroke(); g.fillStyle = 'rgba(180,235,255,0.35)'; g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, 1, 1); } }); halos.push([X0, Y0, 6, '190,240,255', 0.6, 0]); }
     // 平时的小动作
@@ -264,9 +289,9 @@
       if (!n.st || !(n.sgT > 0)) continue;
       const st = n.st, X0 = st.x * T, Y0 = st.y * T, k = 1 - n.sgT / n.sg0;
       switch (n.def.id) {
-        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 30 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
-        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 3 - cx), y = Math.round(Y0 - 15 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
-        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 9 - cx), Math.round(Y0 - 12 + Math.sin(an) * 3 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
+        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 42 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
+        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 8 - cx), y = Math.round(Y0 - 19 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
+        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 12 - cx), Math.round(Y0 - 16 + Math.sin(an) * 4 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
       }
     }
   };
@@ -279,7 +304,7 @@
     if (!S.save || !isle()) return;
     for (const n of S.npcs) {
       if (!n.st || !(n.sgT > 0)) continue;
-      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 34 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
+      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 46 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
       if (n.def.id === 'amo') { text('Z', X0 + 6 * z / 3, Y0, '#d8e0ff', fs * 0.9, al); text('z', X0 + 14 * z / 3, Y0 - 8 * z / 3, '#d8e0ff', fs * 0.7, al * 0.8); }
       else if (n.def.id === 'laoxiong') { text('♪', X0 + Math.sin(k * 9) * 5 * z / 3, Y0, '#ffd080', fs, al); if (k > 0.35) text('♫', X0 + 10 * z / 3 + Math.sin(k * 9 + 2) * 4, Y0 + 6 * z / 3, '#ffb070', fs * 0.9, al); }
       else if (n.def.id === 'tuanzi') text('♥', X0 + 5 * z / 3, Y0, '#ff8aa8', fs, al);

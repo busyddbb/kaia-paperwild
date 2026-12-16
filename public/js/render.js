@@ -37,7 +37,7 @@
     const z = (R.zoom = Math.max(1, Math.round(want * dp)) / dp); R.dp = dp;
     vw = Math.ceil(w / z); vh = Math.ceil(h / z); R.vw = vw; R.vh = vh;
     for (const c of [cv, cf]) { c.width = vw + 1; c.height = vh + 1; c.style.width = (vw + 1) * z + 'px'; c.style.height = (vh + 1) * z + 'px'; }
-    shC.width = Math.ceil((vw + 1) / 2); shC.height = Math.ceil((vh + 1) / 2); /* 影子画在半分辨率上，放大时被抹柔 */ pv.style.width = pv.style.height = 64 * z + 'px';
+    shC.width = Math.ceil((vw + 1) / 2); shC.height = Math.ceil((vh + 1) / 2); /* 影子画在半分辨率上，放大时被抹柔 */ pv.style.width = 64 * z + 'px'; pv.style.height = 72 * z + 'px';
     for (const c of [lm, gl]) { c.width = vw; c.height = vh; c.style.width = vw * z + 'px'; c.style.height = vh * z + 'px'; }
     vig.width = vw; vig.height = vh;
     const vg = vig.getContext('2d'), gr = vg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.56);
@@ -230,6 +230,27 @@
   const halo = (c) => radial('h' + c, [[0, `rgba(${mixW(c, 0.75)},1)`], [0.22, `rgba(${c},0.5)`], [0.6, `rgba(${c},0.13)`], [1, `rgba(${c},0)`]]);
   const cloudSpr = () => radial('cloud', [[0, 'rgb(150,160,198)'], [0.5, 'rgb(186,194,222)'], [1, 'rgb(255,255,255)']]);
   const WARM = '255,206,138', WHITE = '255,238,205', BLOOM = '255,160,80';
+  // 居民这一帧摆什么姿势：走路 8 帧、站着呼吸、跳一下；战斗/招牌动作由 crew.js 决定
+  function npcFrame(n, st, sd) {
+    const rg = n.frames.rig, ov = BI.C && BI.C.npcPose ? BI.C.npcPose(n, clock) : null, ph = n.i * 0.37;
+    if (ov) return rg.fr(ov.d != null ? ov.d : st.dir, ov.p, ov.i || 0, ov.f);
+    if (n.hopT > 0) return rg.fr(st.dir, 'hop', 1);
+    if (st.moving) return rg.fr(st.dir, 'walk', Math.floor((clock + ph) * 13) % 8);
+    return rg.fr(st.dir, 'idle', Math.floor((clock + ph) * 2.6) % 4, blinkNow(n.i * 7 + sd) && st.dir !== 3 ? 'b' : null);
+  }
+  // 主角这一帧的姿势
+  function meFrame(m) {
+    const rg = S.meFrames.rig, Z = BI.Z, act = m.act, ps = Z && Z.pose && Z.pose(), shot = Z && Z.shot && Z.shot(), down = Z && Z.down && Z.down(), hurt = Z && Z.hurtT ? Z.hurtT() : 0;
+    if (ps) return rg.fr(ps.dir != null ? ps.dir : m.dir, 'cheer', Math.floor(clock * 8) % 2);
+    if (down) return rg.fr(m.dir === 3 ? 0 : m.dir, 'down', 0);
+    if (S.hold || S.carry) return m.moving ? rg.fr(m.dir, 'carry', Math.floor(m.walkT * 16) % 8) : rg.fr(m.dir, 'hold', Math.floor(clock * 2.5) % 2);
+    if (act && (act.k === 'swing' || act.k === 'cast')) { const k = act.t / act.dur; return rg.fr(m.dir, act.k, k < 0.2 ? 0 : k < 0.62 ? 1 : 2); }
+    if (hurt > 0.12) return rg.fr(m.dir, 'hurt', Math.floor(clock * 14) % 2);
+    if (S.fishing) return rg.fr(m.dir, 'fish', 0);
+    if (shot) return rg.fr(m.moving ? m.dir : shot.dir, 'shoot', shot.k < 0.4 ? 1 : 0);
+    if (m.moving) return rg.fr(m.dir, m.run > 1.1 ? 'run' : 'walk', Math.floor(m.walkT * 16) % 8);
+    return rg.fr(m.dir, 'idle', Math.floor(clock * 2.6) % 4, blinkNow(0) && m.dir !== 3 ? 'b' : null);
+  }
   const blinkNow = (seed) => { const per = 3100 + ((seed * 53) % 7) * 420; return (performance.now() + seed * 977) % per < 110; };
   const FLIGHT = { f_torch: ['255,160,70', 0.12], f_fire: ['255,160,70', 0.1], f_lantern: ['255,200,120', 0.03], f_lamp: [WARM, 0], f_mushlamp: ['255,150,190', 0.02], f_pumpkinlamp: ['255,150,50', 0.07], f_tank: ['110,205,255', 0.03], f_goldstatue: ['255,220,110', 0], f_trophy: ['255,220,110', 0], f_tv: ['140,180,255', 0.22] };
 
@@ -253,11 +274,11 @@
     const cx = Math.floor(fxc), cy = Math.floor(fyc);
     const snap = (v) => Math.round(v * R.dp) / R.dp; // 对齐到屏幕像素，画面才不会糊
     cv.style.transform = cf.style.transform = 'translate3d(' + snap(-(fxc - cx) * z) + 'px,' + snap(-(fyc - cy) * z) + 'px,0)';
-    pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 48 - fyc) * z) + 'px,0)';
+    pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 56 - fyc) * z) + 'px,0)';
     if (punchK > 0.002) { // 以主角为中心放大一点点
       const sc = ' scale(' + (1 + punchK).toFixed(4) + ')', PX = (m.x * T - fxc) * z, PY = ((m.y - 0.6) * T - fyc) * z, ox = snap(-(fxc - cx) * z), oy = snap(-(fyc - cy) * z);
       cv.style.transformOrigin = cf.style.transformOrigin = (PX - ox) + 'px ' + (PY - oy) + 'px'; cv.style.transform += sc;
-      pv.style.transformOrigin = 32 * z + 'px ' + 38 * z + 'px'; pv.style.transform += sc;
+      pv.style.transformOrigin = 32 * z + 'px ' + 46 * z + 'px'; pv.style.transform += sc;
       lm.style.transformOrigin = gl.style.transformOrigin = PX + 'px ' + PY + 'px'; lm.style.transform = gl.style.transform = sc;
       punchK *= Math.exp(-dt * 15); punchOn = true;
     } else if (punchOn) { punchOn = false; punchK = 0; lm.style.transform = gl.style.transform = ''; }
@@ -427,18 +448,18 @@
       }
       // 居民
       for (const n of S.npcs) if (n.st) {
-        const st = n.st, f = st.moving ? [1, 0, 2, 0][Math.floor(clock * 7) % 4] : blinkNow(n.i * 7 + 3) ? 3 : 0;
-        cast(st.x * T, st.y * T - 1, 4.5, 18);
+        const st = n.st;
+        cast(st.x * T, st.y * T - 1, 5, 24);
         push(G.misc.shadow, st.x * T - 8, st.y * T - 5, st.y * T - 1);
-        push(n.frames[st.dir][f], st.x * T - 8, st.y * T - 27 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 3) : 0), st.y * T);
+        push(npcFrame(n, st, 3), st.x * T - 16, st.y * T - 41 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 4) : 0), st.y * T);
       }
       // 来访的人（卡皮、刚上岛的团子、旅人……）和随剧情出现的船、小帐篷
       for (const sc of BI.game.scenery()) { const s2 = G.misc[sc.s]; if (!s2) continue; push(s2, sc.x * T - s2.width / 2, sc.y * T - s2.height, sc.y * T + (sc.z || 0)); if (sc.s === 'smalltent') cast(sc.x * T, sc.y * T - 1, 14, 14); }
       for (const n of S.guests) if (n.st) {
-        const st = n.st, f = st.moving ? [1, 0, 2, 0][Math.floor(clock * 7) % 4] : blinkNow(n.i * 7 + 5) ? 3 : 0;
-        cast(st.x * T, st.y * T - 1, 4.5, 18);
+        const st = n.st;
+        cast(st.x * T, st.y * T - 1, 5, 24);
         push(G.misc.shadow, st.x * T - 8, st.y * T - 5, st.y * T - 1);
-        push(n.frames[st.dir][f], st.x * T - 8, st.y * T - 27 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 3) : 0), st.y * T);
+        push(npcFrame(n, st, 5), st.x * T - 16, st.y * T - 41 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 4) : 0), st.y * T);
       }
       // 牧场动物 / 狗 / 狐狸 / 狼
       for (const m of S.mobs) {
@@ -477,18 +498,17 @@
     if (BI.P && !in_) BI.P.draw(push, list, halos, lights, clock);
     // 玩家
     {
-      const f = m.moving ? [1, 0, 2, 0][Math.floor(m.walkT * 8) % 4] : blinkNow(0) && !(m.act && m.act.k === 'swing') ? 3 : 0, px = m.x * T, py = m.y * T;
-      cast(px, py - 1, 4.5, 18);
-      // 主角画在自己的小画布上（脚在 32,48），由 CSS 定位
+      const px = m.x * T, py = m.y * T;
+      cast(px, py - 1, 5, 24);
+      // 主角画在自己的小画布上（64×72，脚在 32,56），由 CSS 定位
       const swing = !S.hold && m.act && m.act.k === 'swing', me = { sx: 'tool', x: px, y: py };
-      pg.clearRect(0, 0, 64, 64); g = pg;
-      pg.drawImage(G.misc.shadow, 24, 43);
-      if (swing && m.dir === 3) special(me, px - 32, py - 48, halos);
-      { const sk = swing ? m.act.t / m.act.dur : 0, lg = swing && sk > 0.2 && sk < 0.62 ? 1 : swing && sk <= 0.2 ? -1 : 0, ps = BI.Z && BI.Z.pose && BI.Z.pose(); // 胜利时跳起来转一圈
-        pg.drawImage(S.meFrames[S.hold ? 0 : ps && ps.dir != null ? ps.dir : m.dir][f], 24 + [0, -1, 1, 0][m.dir] * lg, 21 + [1, 0, 0, -1][m.dir] * lg - (ps ? ps.y : 0)); }
-      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 4 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 38, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
-      else if (swing && m.dir !== 3) special(me, px - 32, py - 48, halos);
-      else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 48, halos); }
+      pg.clearRect(0, 0, 64, 72); g = pg;
+      pg.drawImage(G.misc.shadow, 24, 51);
+      if (swing && m.dir === 3) special(me, px - 32, py - 56, halos);
+      { const ps = BI.Z && BI.Z.pose && BI.Z.pose(); pg.drawImage(meFrame(m), 16, 15 - (ps ? ps.y : 0)); }
+      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 11 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 44, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
+      else if (swing && m.dir !== 3) special(me, px - 32, py - 56, halos);
+      else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 56, halos); }
       g = ga;
       lights.push([px, py - 8, in_ ? 42 : 50, WHITE, 0.55, 0.86, 0]);
     }
@@ -581,7 +601,7 @@
     }
     // 钓鱼：线与浮标
     if (S.fishing) {
-      const F = S.fishing, px = m.x * T - cx + [0, -9, 9, 0][m.dir], py = m.y * T - cy - 22;
+      const F = S.fishing, px = m.x * T - cx + [0, -10, 10, 0][m.dir], py = m.y * T - cy - 26;
       let bx = F.x * T - cx, by = F.y * T - cy;
       if (F.state === 'fly') { const k = F.t / 0.3; bx = px + (bx - px) * k; by = py + (by - py) * k - Math.sin(k * 3.14) * 14; }
       else if (F.state === 'bite') by += 3; else if (F.dip > 0) by += 1; else by += Math.round(Math.sin(clock * 3) * 0.6);
@@ -601,11 +621,11 @@
     const m = S.me;
     if (d.sx === 'tool') {
       const k = m.act.t / m.act.dur, ic = G.icon(m.act.tool), r = TOOLROT[m.dir], kk = Math.min(1, Math.max(0, (k - 0.2) / 0.42)), e = k < 0.2 ? -0.28 * Math.sin((k / 0.2) * 1.5708) : -0.28 + 1.28 * (1 + 2.2 * Math.pow(kk - 1, 3) + 1.2 * Math.pow(kk - 1, 2)), ang = r[0] + (r[1] - r[0]) * e;
-      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 11));
+      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 15));
       if (m.dir === 1) { g.scale(-1, 1); const q = TOOLROT[2]; g.rotate(q[0] + (q[1] - q[0]) * e); } else g.rotate(ang);
       g.drawImage(ic, -3, -15); g.restore();
     } else if (d.sx === 'rod') {
-      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 10, tx = hx + [0, -9, 9, 0][m.dir], ty = hy - 12;
+      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 13, tx = hx + [0, -10, 10, 0][m.dir], ty = hy - 13;
       g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
     } else if (d.sx === 'wet') {
       g.fillStyle = 'rgba(120,200,255,0.9)'; const k = Math.floor(clock * 3) % 3; g.fillRect(d.x - cx - 6 + k * 4, d.y - cy - 5, 1, 1); g.fillRect(d.x - cx + 4 - k * 3, d.y - cy - 9, 1, 1);
@@ -804,7 +824,7 @@
     const FONT = 'BerryPixel,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
     const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = Math.round(size) + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
     const fs = Math.max(12, Math.min(16, z * 4.2));
-    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 30) * z, '#fff8e0', fs, (5 - d) * 1.6); }
+    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 44) * z, '#fff8e0', fs, (5 - d) * 1.6); }
     // 目标卡指着的地方离得远时，主角身边画一个小箭头
     const tg = !S.room.interior && !BI.U.blocking() && BI.game.goalTarget && BI.game.goalTarget();
     if (tg) {
@@ -817,8 +837,8 @@
       }
     }
     for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + (f.big ? 0.9 : 0.35) * (1 - k), bo = f.big ? Math.abs(Math.sin(f.t * 10)) * Math.max(0, 1 - f.t * 1.6) * 9 : 0; text(f.text, (f.x * T - cx) * z + (f.dx || 0) * f.t * z * 14, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34 - bo, f.col, (fs + 1) * pop * (f.big || 1), Math.min(1, (1.4 - f.t) * 2.5)); }
-    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 32) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
-    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
+    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 46) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
+    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 58) * z, '#fff8b0', fs + 2, S.hold.t * 6);
     if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }
     if (BI.P) BI.P.overlay(og, text, cx, cy, z, clock, fs);
     // 转场：以主角为圆心张开的圆

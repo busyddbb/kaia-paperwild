@@ -675,9 +675,11 @@
     const box = $('title'); titleOn = true; box.style.display = 'flex';
     const look = save ? save.look.slice() : [1, Math.floor(Math.random() * 6), Math.floor(Math.random() * 8), Math.floor(Math.random() * 8), 0, 0, 0];
     while (look.length < 7) look.push(0);
-    const pv = h('canvas', { class: 'preview', width: '16', height: '28' }), pg = pv.getContext('2d');
+    const pv = h('canvas', { class: 'preview', width: '32', height: '44' }), pg = pv.getContext('2d');
     let dir = 0;
-    const redraw = () => { pg.clearRect(0, 0, 16, 28); pg.drawImage(G.charFrames(G.lookToOpts(look))[dir][0], 0, 0); };
+    let rig = null, lk = '', fi = 0, seen = false;
+    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 32, 44); pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0); };
+    const tm = setInterval(() => { if (!pv.isConnected) { if (seen) clearInterval(tm); return; } seen = true; fi = (fi + 1) % 8; redraw(); }, 115); // 预览里的小人一直在原地走
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
     const name = h('input', { class: 'inp', maxlength: '8', placeholder: '给自己起个名字', value: save ? save.name : '' });

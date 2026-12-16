@@ -148,14 +148,14 @@ kbd{display:inline-block;background:#fff;border:2px solid #c9a468;border-bottom-
 h2{margin:0;text-align:center}
 .editor{display:flex;gap:14px;align-items:flex-start}
 .pvwrap{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--soft);border-radius:16px;padding:10px 14px}
-.preview{width:96px;height:168px;image-rendering:pixelated;cursor:pointer}
+.preview{width:96px;height:132px;image-rendering:pixelated;cursor:pointer}
 .looks{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .lookrow{display:flex;gap:8px;align-items:center}.lookrow>span{width:36px;font-weight:800;flex:none}
 .cont{display:flex;gap:12px;align-items:center;justify-content:center;background:var(--soft);border-radius:16px;padding:12px}
 @media (max-width:560px){
   html,body{font-size:14px}.slot{width:38px;height:38px}.ic{width:26px;height:26px}#hotbar{gap:3px;padding:4px}
   .btn.round{width:36px;height:36px;font-size:15px}.grid{grid-template-columns:repeat(6,1fr)}
-  .editor{flex-direction:column;align-items:center;gap:8px}.preview{width:48px;height:84px}.l1{font-size:30px}.pvwrap{flex-direction:row;padding:6px 14px}.sw{width:25px;height:25px}.tcard{padding:14px;gap:8px}.looks{gap:6px;width:100%}
+  .editor{flex-direction:column;align-items:center;gap:8px}.preview{width:64px;height:88px}.l1{font-size:30px}.pvwrap{flex-direction:row;padding:6px 14px}.sw{width:25px;height:25px}.tcard{padding:14px;gap:8px}.looks{gap:6px;width:100%}
   #guide{font-size:12px}.dtext{font-size:15.5px}#clock{font-size:12.5px}
 }
 @media (max-height:480px){body.touch #pad,body.touch #abtn{bottom:64px}#dialog{padding-bottom:70px}}
@@ -372,7 +372,7 @@ body.en #abtn #btnA small{font-size:10.5px}
 .tcard{width:min(440px,100%);gap:10px}
 .editor.quick{flex-direction:row;align-items:center;gap:12px}
 .editor.quick .pvwrap{flex-direction:column;padding:8px 14px 10px}
-.editor.quick .preview{width:64px;height:112px}
+.editor.quick .preview{width:64px;height:88px}
 .qcol{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .qcol .inp{width:100%;font-size:16px}
 .brow2{display:flex;gap:8px}.brow2 .btn{flex:1}

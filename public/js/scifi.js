@@ -32,18 +32,44 @@
   IC.ui_alien = (p) => { p.el(8, 9, 6, 6, '#7ae0a0').el(8, 7, 5.5, 5, '#8af0b0').el(5.8, 8, 1.6, 2.2, '#1a2a2a').el(10.2, 8, 1.6, 2.2, '#1a2a2a').p(5, 7, '#ffffff').p(9, 7, '#ffffff').ln(8, 2, 8, 0, '#5ab080').r(7, 0, 2, 1, '#ffe070'); };
 
   const M = G.misc;
-  // 外星小家伙：两帧（呼吸）
-  function alien(f) {
-    const p = new P(16, 20), y = f ? 1 : 0;
-    p.ln(8, 4 + y, 6, 0 + y, '#5ab080').el(5.5, 1 + y, 1.6, 1.6, '#ffe070');
-    p.ln(9, 4 + y, 12, 1 + y, '#5ab080').el(12.5, 1 + y, 1.4, 1.4, '#ffe070');
-    p.el(8, 11 + y * 0.5, 6.4, 6.6 - y * 0.4, '#7ae0a0').el(8, 9 + y, 5.5, 4.6, '#8af0b0');
-    p.el(5.6, 10 + y, 1.8, 2.4, '#1a2a2a').el(10.4, 10 + y, 1.8, 2.4, '#1a2a2a').p(5, 9 + y, '#ffffff').p(10, 9 + y, '#ffffff');
-    p.r(7, 13 + y, 2, 1, '#3a7a58').p(3, 12 + y, '#ff9ab0').p(12, 12 + y, '#ff9ab0');
-    p.r(4, 17, 3, 2, '#5ab080').r(9, 17, 3, 2, '#5ab080');
-    return p.outline().c;
+  // 外星小家伙奥比：22×28，逐部件光影（和岛民同一套画法）。站着 / 走路 / 修东西 / 欢呼
+  function obiSpr(st, f) {
+    const b = new G.Buf(22, 28), MINT = 0x8af0b0, DK = 0x3a8a68, SUIT = 0xc8d0dc, TEAL = 0x6af8e0;
+    const walk = st === 'walk', ph = (f / 4) * Math.PI * 2, by = st === 'idle' ? f : walk ? (f % 2 ? 0 : 1) : st === 'cheer' ? -f : 0;
+    const lf = walk ? -Math.round(Math.max(0, Math.sin(ph)) * 2) : 0, rf = walk ? -Math.round(Math.max(0, -Math.sin(ph)) * 2) : st === 'cheer' && f ? -1 : 0;
+    const sw = st === 'cheer' ? (f ? 3 : 2) : walk ? Math.round(Math.sin(ph)) : f ? 1 : 0;
+    // 触角（先画，头盖住根部）
+    for (const s2 of [-1, 1]) { const tx = 11 + s2 * (6 + (s2 < 0 ? sw : sw * 0.5)), ty = 2 + by + (st === 'fix' ? 1 : 0); b.cap(11 + s2 * 2.5, 7 + by, tx, ty, 0.7, DK); b.ell(tx, ty, 1.7, 1.7, 0xffe070); }
+    // 腿和靴子
+    for (const [x, fy] of [[8.6, lf], [13.4, rf]]) { b.cap(x, 22 + by, x, 24.5 + fy, 1.3, MINT); b.ell(x, 25.6 + fy, 2, 1.3, SUIT); }
+    // 身体：银色小太空服 + 胸口的灯
+    const bd = b.ell(11, 20 + by, 4.8, 4.3, SUIT);
+    for (let x = 6; x <= 16; x++) b.on(x, 22 + by, 0x6a7080, bd);
+    b.px(11, 19 + by, TEAL); b.px(10, 19 + by, 0xc8fff4); b.px(11, 18 + by, 0xc8fff4);
+    // 手臂
+    const arm = (s2, ex, ey) => { b.cap(11 + s2 * 3.6, 18.5 + by, ex, ey, 1.2, SUIT); b.ell(ex, ey, 1.4, 1.4, MINT, { grp: b.k }); };
+    if (st === 'cheer') { arm(-1, 4, 13 + by - f); arm(1, 18, 13 + by - f); }
+    else if (st === 'fix') { arm(-1, 6, 22 + by); const hy = f ? 15 : 19; arm(1, 18, hy + by); b.cap(18, hy - 1 + by, 20, hy - 6 + by, 0.8, 0x9aa4b4); b.ell(20.2, hy - 6.4 + by, 1.4, 1.2, 0x9aa4b4, { grp: b.k }); b.px(20, hy - 7 + by, 0xe0e8f0); }
+    else arm(-1, 6 - (walk ? sw * 0.6 : 0), 22.5 + by + (walk ? sw * 0.5 : 0)), arm(1, 16 - (walk ? sw * 0.6 : 0), 22.5 + by - (walk ? sw * 0.5 : 0));
+    // 头：大圆脑袋、黑亮的大眼睛
+    const hd = b.ell(11, 11 + by, 8.2, 6.9, MINT, { soft: 1 });
+    const blink = st === 'idle' && f === 1 && false;
+    for (const s2 of [-1, 1]) {
+      const ex = 11 + s2 * 3.4, ey = 12 + by;
+      if (st === 'cheer') { for (let k = -2; k <= 1; k++) b.px(Math.round(ex + k), ey + (k === -2 || k === 1 ? 1 : 0), 0x1a2a2a); continue; }
+      if (st === 'fix') { b.ell(ex, ey + 0.8, 2.3, 1.6, 0x1a2a2a, { flat: 1, line: 0, grp: hd }); b.px(Math.round(ex - 1.5), ey, 0xffffff); continue; }
+      b.ell(ex, ey, 2.4, 3, 0x1a2a2a, { flat: 1, line: 0, grp: hd });
+      b.px(Math.round(ex - 1.6), ey - 2, 0xffffff); b.px(Math.round(ex - 0.6), ey - 2, 0xffffff); b.px(Math.round(ex - 1.6), ey - 1, 0xffffff); b.px(Math.round(ex + 0.4), ey + 1, 0x4a8a9a);
+      void blink;
+    }
+    b.px(3, 14 + by, 0xff9ab0); b.px(4, 14 + by, 0xffb8c8); b.px(18, 14 + by, 0xff9ab0); b.px(17, 14 + by, 0xffb8c8);
+    if (st === 'cheer') { b.px(10, 15 + by, 0x2a3a3a); b.px(11, 15 + by, 0x2a3a3a); b.px(10, 16 + by, 0xff7a9a); b.px(11, 16 + by, 0x2a3a3a); }
+    else { b.px(10, 15 + by, 0x3a7a58); b.px(11, 15 + by, 0x3a7a58); }
+    for (let x = 7; x <= 10; x++) b.on(x, 6 + by + (x === 7 ? 1 : 0), 0xc8ffe0, hd);
+    return b.done();
   }
-  M.alien = [alien(0), alien(1)];
+  M.obi = { idle: [obiSpr('idle', 0), obiSpr('idle', 1)], walk: [0, 1, 2, 3].map((f) => obiSpr('walk', f)), fix: [obiSpr('fix', 0), obiSpr('fix', 1)], cheer: [obiSpr('cheer', 0), obiSpr('cheer', 1)] };
+  M.alien = M.obi.idle;
   // 飞船舱：关着（刚掉下来）/ 打开 / 修好（亮灯）
   function pod(kind) {
     const p = new P(34, 30);
@@ -73,7 +99,7 @@
   // 光柱
   { const c = G.mk(12, 120), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, 'rgba(110,248,224,0)'); gr.addColorStop(0.7, 'rgba(110,248,224,0.35)'); gr.addColorStop(1, 'rgba(160,255,240,0.75)'); g.fillStyle = gr; g.fillRect(2, 0, 8, 120); g.fillStyle = 'rgba(230,255,250,0.5)'; g.fillRect(5, 0, 2, 120); M.beam = c; }
   // 对话头像
-  const portrait = () => { const c = G.mk(48, 48), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#20304a'; g.fillRect(0, 0, 48, 48); g.drawImage(M.alien[0], 0, 0, 16, 20, 4, 2, 40, 50); return c.toDataURL(); };
+  const portrait = () => { const c = G.mk(48, 48), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#20304a'; g.fillRect(0, 0, 48, 48); g.drawImage(M.alien[0], 0, 0, 22, 24, 2, 2, 44, 48); return c.toDataURL(); };
 
   /* ================= 小工具 ================= */
   const ufo = () => S.save && S.save.ufo;
@@ -517,9 +543,10 @@
       if (lit) lights.push([bx, by - 8, 70, glow, 0.85, 0.75, 0.01]);
       if (u.met) {
         const ob = BI.Z && BI.Z.obi && BI.Z.obi(); // 围城时奥比会跑出去修基地、跟着你
-        const ax = ob ? Math.round(ob.x * T) : bx + 16, ay = ob ? Math.round(ob.y * T) : by, fr = Math.floor(clock * (ob ? 6 : 2.2)) % 2, hop = ob ? ob.hop : u.have ? Math.round(Math.abs(Math.sin(clock * 7)) * 3) : 0;
+        const ax = ob ? Math.round(ob.x * T) : bx + 16, ay = ob ? Math.round(ob.y * T) : by, hop = ob ? ob.hop : u.have ? Math.round(Math.abs(Math.sin(clock * 7)) * 3) : 0;
+        const st = ob ? (ob.fix > 0 ? 'fix' : ob.cheer > 0 ? 'cheer' : ob.mvg ? 'walk' : 'idle') : u.have ? 'cheer' : 'idle', set = M.obi[st], fr = set[Math.floor(clock * (st === 'walk' ? 11 : st === 'idle' ? 2.2 : st === 'fix' ? 8 : 5)) % set.length];
         push(G.misc.shadow, ax - 8, ay - 5, ay - 1);
-        push(M.alien[fr], ax - 8, ay - 20 - hop, ay);
+        push(fr, ax - 11, ay - 27 - hop, ay);
       }
       for (const p of u.parts) {
         const px = p[0] * T + 8, py = p[1] * T + 16, bob = Math.round(Math.sin(clock * 3 + p[0]) * 2);
@@ -539,9 +566,9 @@
     }
     if (S.carry) {
       const c = S.carry, s = c.sp, k = Math.min(1, c.t / 0.22), px = m.x * T, py = m.y * T;
-      const sc = c.o.g ? 1.6 : 1, top = py - 27 - s.height * (sc + 1) / 2, hx = c.x0 * T + (px - c.x0 * T) * k, hy = (c.y0 * T - s.height) + (top - (c.y0 * T - s.height)) * k + Math.sin(clock * 4) * 1.5;
+      const sc = c.o.g ? 1.6 : 1, top = py - 37 - s.height * (sc + 1) / 2, hx = c.x0 * T + (px - c.x0 * T) * k, hy = (c.y0 * T - s.height) + (top - (c.y0 * T - s.height)) * k + Math.sin(clock * 4) * 1.5;
       list.push({ s, x: hx - s.width / 2, y: hy, z: py + 3, rc: Math.sin(clock * 3) * 0.08, sc });
-      halos.push([px, py - 30, 14, '110,248,224', 0.5, 1]);
+      halos.push([px, py - 40, 14, '110,248,224', 0.5, 1]);
     }
     for (const fl of flying) {
       const s = fl.sp;

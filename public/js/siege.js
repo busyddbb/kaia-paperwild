@@ -39,65 +39,94 @@
   IC.cd_leaf = (p) => { p.el(8, 8, 5, 6, '#5ac84a').ln(4, 13, 11, 3, '#2a7a2a').p(6, 6, '#b8f0a0').r(11, 10, 3, 1, '#f0506a').r(12, 9, 1, 3, '#f0506a'); };
 
   function blob(w, h, fn) { const p = new P_(w, h); fn(p); return p.outline().c; }
-  // 绿豆仔：一只大眼睛的小绿团，成群冲过来
-  SPR.grub = [0, 1].map((f) => blob(14, 13, (p) => {
-    const y = f ? 1 : 0;
-    p.ln(7, 3 + y, 4, 0 + y, '#3e9a32').p(4, 0 + y, '#ff6af0');
-    p.r(3, 11, 2, 2 - f, '#3e9a32').r(9, 11, 2, 1 + f, '#3e9a32');
-    p.el(7, 7.5 + y * 0.4, 6, 4.2 - y * 0.4, '#5cc84a').el(7, 6.4 + y * 0.4, 5, 3, '#8ae870');
-    p.el(7, 6.5 + y * 0.3, 2.8, 2.6, '#ffffff');
-    p.r(5, 10 + y, 4, 1, '#2a6a22');
-  }));
-  // 果冻怪：半透明的粉紫果冻，被打爆会分成两只绿豆仔
-  SPR.jelly = [0, 1].map((f) => blob(18, 16, (p) => {
-    const y = f ? 1 : 0;
-    p.r(2, 4 + y, 14, 11 - y, '#c870e0').r(3, 3 + y, 12, 1, '#c870e0').r(3, 4 + y, 12, 9 - y, '#e090f0').r(4, 5 + y, 3, 2, '#fff0ff');
-    p.el(9, 10, 3, 2.4, '#8a3ab0').el(9, 10, 1.5, 1.2, '#ffb0f0');
-    p.r(2, 14, 3, 1, '#a050c0').r(13, 14, 3, 1, '#a050c0');
-  }));
-  // 铁皮机甲：慢、硬，手环的子弹只算一半
-  SPR.mech = [0, 1].map((f) => blob(20, 22, (p) => {
-    const y = f ? 1 : 0, M1 = '#8a94a4', M2 = '#6a7080', M3 = '#c8d0dc';
-    p.r(4, 15, 4, 6 + (f ? -1 : 0), M2).r(12, 15, 4, 6 + (f ? 0 : -1), M2).r(3, 20, 6, 2, '#4a5060').r(11, 20, 6, 2, '#4a5060');
-    p.r(2, 5 + y, 16, 11, M1).r(3, 5 + y, 14, 2, M3).r(2, 14 + y, 16, 2, M2);
-    p.r(5, 8 + y, 10, 4, '#1a2a3a').r(6, 9 + y, 8, 2, '#2a8a90');
-    p.r(0, 7 + y, 2, 6, M2).r(18, 7 + y, 2, 6, M2).r(8, 1 + y, 4, 4, M2).r(9, 0 + y, 2, 1, '#ff6a6a');
-  }));
-  // 飞眼：会飞、会远程射光球
-  SPR.eye = [0, 1].map((f) => blob(18, 14, (p) => {
-    const w = f ? 2 : 0;
-    p.r(0, 4 - w, 4, 3 + w, '#8a6ad8').r(14, 4 - w, 4, 3 + w, '#8a6ad8').r(1, 5 - w, 2, 1, '#c8b0ff').r(15, 5 - w, 2, 1, '#c8b0ff');
-    p.el(9, 7, 5.5, 5.5, '#b080f0').el(9, 7, 4.2, 4.2, '#fff8ff');
-    p.r(8, 12, 1, 2, '#8a6ad8').r(10, 12, 1, 2, '#8a6ad8');
-  }));
-  // 大眼王：围城最后一波的首领
-  SPR.boss = [0, 1].map((f) => blob(40, 34, (p) => {
-    const y = f ? 1 : 0;
-    for (let i = 0; i < 6; i++) { const x = 6 + i * 5.6, sw = (i + f) % 2 ? 1 : -1; p.ln(x, 24, x + sw * 2, 32, '#7a4ab8').ln(x + 1, 24, x + 1 + sw * 2, 32, '#9a6ad8'); }
-    p.el(20, 17 + y, 17, 10, '#8a5ad0').el(20, 14 + y, 15, 9, '#a87af0').el(14, 10 + y, 5, 2.5, '#d8c0ff');
-    p.el(20, 15 + y, 8, 7, '#fff8ff');
-    p.r(5, 19 + y, 3, 2, '#6af8e0').r(32, 19 + y, 3, 2, '#6af8e0').r(17, 2 + y, 6, 3, '#6a3aa8').r(19, 0 + y, 2, 2, '#ffe070');
-  }));
+  // 外星人：逐部件光影 + 彩色描边（和岛民同一套画法），每种 4 帧
+  const B_ = (w, h) => new G.Buf(w, h);
+  // 每帧身体（和眼睛）上下挪多少
+  const DY = { grub: [0, 1, 1, 2], jelly: [0, 1, 1, 0], mech: [0, 1, 0, 1], eye: [0, 0, 1, 1], boss: [0, 1, 1, 0] };
+  // 绿豆仔：一只大眼睛的小绿团，成群蹦过来（起跳拉长 / 空中收脚 / 空中 / 落地压扁）
+  SPR.grub = [0, 1, 2, 3].map((f) => {
+    const b = B_(16, 16), y = DY.grub[f], G1 = 0x5cc84a, G2 = 0x3e9a32, sq = [-0.6, 0, 0.2, 0.9][f];
+    const ft = f === 1 || f === 2 ? -1 : 0;
+    b.ell(4.6 - sq * 0.5, 14 + ft, 1.9, 1.2, G2); b.ell(11.4 + sq * 0.5, 14 + ft, 1.9, 1.2, G2);
+    b.cap(9, 6 + y, 6.5 + (f % 2), 1.6 + y, 0.6, G2); b.ell(6.5 + (f % 2), 1.6 + y, 1.3, 1.3, 0xff6af0);
+    const bd = b.ell(8, 9.2 + y + sq * 0.5, 6.4 + sq, 4.8 - sq, G1);
+    b.ell(8, 11.2 + y + sq * 0.6, 4 + sq * 0.6, 1.7, 0x9af080, { line: 0, grp: bd, flat: 1 });
+    b.on(11, 6 + y, 0x3e9a32, bd); b.on(12, 7 + y, 0x3e9a32, bd); b.on(4, 7 + y, 0x3e9a32, bd);
+    b.ell(8, 8 + y, 3.1, 2.9, 0xffffff, { line: 1, grp: bd, flat: 1 });
+    b.px(7, 12 + y, 0x2a6a22); b.px(8, 12 + y, 0x2a6a22); b.px(9, 12 + y, 0x2a6a22);
+    return b.done();
+  });
+  // 果冻怪：半透明的粉紫果冻，肚子里有泡泡，被打爆会分成两只绿豆仔
+  SPR.jelly = [0, 1, 2, 3].map((f) => {
+    const b = B_(22, 19), y = DY.jelly[f], w = [0, 0.6, 0.3, -0.3][f], C1 = 0xe090f0, C2 = 0xb060d0;
+    const bd = b.ell(11, 11 + y * 0.5, 9.4 + w, 7.6 - w * 0.6 - y * 0.3, C1, { clip: (x, yy) => yy <= 16 });
+    for (let x = 3; x <= 19; x++) if ((x + f) % 4 === 0) b.px(x, 17, C2);
+    b.ell(11, 13 + y * 0.5, 3.4, 2.6, 0x9a4ac0, { line: 0, grp: bd }); b.ell(11, 13 + y * 0.5, 1.6, 1.2, 0xffb0f0, { line: 0, grp: bd, flat: 1 });
+    for (const [bx, by2] of [[5, 13 - (f % 2)], [16, 12 + (f % 2)], [14, 15]]) { b.px(bx, by2 + y, 0xfff0ff); b.px(bx + 1, by2 + y, 0xf8c8ff); }
+    for (let x = 6; x <= 9; x++) b.on(x, 5 + y + (x === 6 ? 1 : 0), 0xfff0ff, bd);
+    b.on(5, 7 + y, 0xfff0ff, bd);
+    for (const ex of [7.5, 14.5]) b.ell(ex, 9 + y, 1.9, 2.3, 0xffffff, { grp: bd, flat: 1 });
+    return b.done();
+  });
+  // 铁皮机甲：慢、硬，手环的子弹只算一半（一步一步踩过来）
+  SPR.mech = [0, 1, 2, 3].map((f) => {
+    const b = B_(24, 26), y = DY.mech[f], M1 = 0x8a94a4, M2 = 0x6a7080, M3 = 0xc8d0dc, M4 = 0x4a5060;
+    const ll = f === 1 ? -2 : 0, rl = f === 3 ? -2 : 0;
+    for (const [x, l] of [[8, ll], [16, rl]]) { b.box(x - 2, 17 + y, 4, 5 + l - y, M2, { rr: 0 }); b.box(x - 3, 22 + l, 6, 3, M4, { rr: 1 }); b.px(x - 1, 19 + y, M3); }
+    b.cap(12, 4 + y, 12, 1 + y, 0.6, M4); b.ell(12, 1 + y, 1.2, 1.2, 0xff6a6a);
+    for (const s2 of [-1, 1]) { b.box(s2 < 0 ? 0 : 20, 8 + y + (f % 2 ? s2 : 0), 4, 8, M2, { rr: 1 }); b.px(s2 < 0 ? 1 : 22, 15 + y + (f % 2 ? s2 : 0), 0xffb040); }
+    const bd = b.box(3, 4 + y, 18, 14, M1, { rr: 1 });
+    for (const s2 of [3, 17]) b.ell(s2 + 2, 6 + y, 3, 2.4, M3, {});
+    b.box(7, 9 + y, 10, 4, 0x1a2a3a, { rr: 1, flat: 1, grp: bd });
+    for (let x = 4; x <= 19; x++) b.on(x, 14 + y, M2, bd);
+    for (const [x, yy] of [[5, 16], [18, 16], [11, 16], [12, 16]]) b.on(x, yy + y, M3, bd);
+    b.on(11, 15 + y, 0x6af8e0, bd); b.on(12, 15 + y, 0x6af8e0, bd);
+    return b.done();
+  });
+  // 飞眼：会飞、会远程射光球（翅膀扇四下）
+  SPR.eye = [0, 1, 2, 3].map((f) => {
+    const b = B_(22, 17), y = DY.eye[f], wy = [-3, 0, 3, 0][f], C1 = 0xb080f0, C2 = 0x8a6ad8;
+    for (const s2 of [-1, 1]) { const x0 = 11 + s2 * 5, x1 = 11 + s2 * 10.5; b.tri(x0, 4 + y, x1, 2 + wy + y, x0 + s2 * 0.5, 12 + y, C2); b.tri(x1 - s2 * 1.5, 4 + wy + y, x1, 2 + wy + y, x1 - s2 * 0.5, 7 + wy * 0.5 + y, C2, { grp: b.k }); b.ln(Math.round(x0 + s2 * 2), 6 + y, Math.round(x1 - s2 * 1.5), 3 + wy + y, 0xc8b0ff); }
+    b.cap(9.5, 13 + y, 8.5 + (f % 2), 16, 0.6, C2); b.cap(12.5, 13 + y, 13.5 - (f % 2), 16, 0.6, C2);
+    const bd = b.ell(11, 8.5 + y, 6.6, 6.6, C1);
+    b.ell(11, 8.5 + y, 5.1, 5.1, 0xfff8ff, { grp: bd, flat: 1 });
+    for (let x = 0; x < 3; x++) b.px(8 + x, 6 + y, 0xffffff);
+    return b.done();
+  });
+  // 大眼王：围城最后一波的首领（触手一甩一甩）
+  SPR.boss = [0, 1, 2, 3].map((f) => {
+    const b = B_(48, 40), y = DY.boss[f], C1 = 0xa87af0, C2 = 0x8a5ad0, C3 = 0x6a3aa8;
+    for (let i = 0; i < 7; i++) { const x = 7 + i * 5.6, ph = (f + i) % 4, sw = [-2, -0.5, 2, 0.5][ph]; b.cap(x, 26 + y, x + sw, 33, 1.7, C2); b.cap(x + sw, 33, x + sw * 1.6 + (i < 3 ? -1.5 : 1.5), 37.5, 1.2, C2, { grp: b.k }); b.px(Math.round(x + sw - 0.5), 34, 0xd8c0ff); }
+    for (const s2 of [-1, 1]) { const x = 24 + s2 * 9; b.tri(x - 2.5, 8 + y, x + 2.5, 8 + y, x + s2 * 1.5, 1 + y, C3); }
+    b.tri(21, 7 + y, 27, 7 + y, 24, -0.5 + y, C3); b.ell(24, 3 + y, 1.6, 1.6, 0xffe070);
+    const bd = b.ell(24, 20 + y, 21, 12, C2);
+    b.ell(24, 16.5 + y, 18, 10, C1, { grp: bd });
+    for (let x = 12; x <= 19; x++) b.on(x, 9 + y + Math.round(Math.abs(x - 15.5) * 0.3), 0xd8c0ff, b.k);
+    b.ell(24, 17 + y, 10, 8.8, 0xfff8ff, { flat: 1 });
+    for (const s2 of [-1, 1]) { b.ell(24 + s2 * 16, 22 + y, 1.8, 1.3, 0x6af8e0, { flat: 1, line: 0, grp: bd }); b.px(24 + s2 * 16, 22 + y, 0xe8fffc); }
+    for (let x = 18; x <= 30; x += 3) b.on(x, 28 + y, 0x6af8e0, bd);
+    return b.done();
+  });
   // 眼睛单独画：会盯着你看、会眨眼、挨打时眯成 ><，发怒时皱眉
   // [x, y, 第二帧下移, 眼白半径 x, y, 眼珠半径, 眼珠颜色, 瞳孔半径, 能转多远, 眼皮颜色]
   const EYES = {
-    grub: [[7, 6.5, 0.3, 2.8, 2.6, 1.2, '#1a1a2a', 0, 1.2, '#8ae870']],
-    jelly: [[5.5, 8, 1, 1.4, 1.9, 1.1, '#2a1a3a', 0, 0.8, '#e090f0'], [11.5, 8, 1, 1.4, 1.9, 1.1, '#2a1a3a', 0, 0.8, '#e090f0']],
-    eye: [[9, 7, 0, 4.2, 4.2, 2.4, '#e84a8a', 1.2, 1.6, '#b080f0']],
-    boss: [[20, 15, 1, 8, 7, 5, '#ff4a7a', 2.6, 2.4, '#a87af0']],
+    grub: [[8, 8, 1, 3.1, 2.9, 1.3, '#1a1a2a', 0, 1.3, '#8ae870']],
+    jelly: [[7.5, 9, 1, 1.9, 2.3, 1.1, '#2a1a3a', 0, 0.8, '#e090f0'], [14.5, 9, 1, 1.9, 2.3, 1.1, '#2a1a3a', 0, 0.8, '#e090f0']],
+    eye: [[11, 8.5, 1, 5.1, 5.1, 2.9, '#e84a8a', 1.4, 1.8, '#b080f0']],
+    boss: [[24, 17, 1, 10, 8.8, 6, '#ff4a7a', 3, 2.8, '#a87af0']],
   };
   const eyeC = new Map(), DK = '#2a1e2a';
   function eyeSpr(k, f, lx, ly, st) {
     const key = k + f + lx + ',' + ly + st; let c = eyeC.get(key); if (c) return c;
     const K = KIND[k], p = new P_(K.w, K.h);
     if (k === 'mech') { // 机甲：面罩里一个亮点扫来扫去
-      const y = 9 + f;
-      if (st === 'h') p.r(6, y, 8, 2, '#ff6a6a').r(7, y, 1, 1, '#ffffff').r(12, y + 1, 1, 1, '#ffffff');
-      else if (st === 'a') p.r(6, y, 8, 2, '#d83a3a').r(9 + lx * 2, y, 2, 2, '#fff0c0');
-      else if (st === 'b') p.r(6, y + 1, 8, 1, '#3ab8c0');
-      else p.r(6, y + 1, 8, 1, '#4ad8d0').r(9 + lx * 3, y, 2, 2, '#e8ffff');
+      const y = 10 + DY.mech[f];
+      if (st === 'h') p.r(8, y, 8, 2, '#ff6a6a').r(9, y, 1, 1, '#ffffff').r(14, y + 1, 1, 1, '#ffffff');
+      else if (st === 'a') p.r(8, y, 8, 2, '#d83a3a').r(11 + lx * 2, y, 2, 2, '#fff0c0');
+      else if (st === 'b') p.r(8, y + 1, 8, 1, '#3ab8c0');
+      else p.r(8, y + 1, 8, 1, '#4ad8d0').r(11 + lx * 3, y, 2, 2, '#e8ffff').r(10 + lx * 3, y + 1, 4, 1, '#8af0e8');
     } else for (const e of EYES[k]) {
-      const x = e[0], y = e[1] + e[2] * f;
+      const x = e[0], y = e[1] + e[2] * DY[k][f];
       if (st === 'b' || st === 'h') {
         p.el(x, y, e[3] + 0.5, e[4] + 0.5, e[9]);
         if (st === 'b') p.r(Math.round(x - e[3]), Math.round(y), Math.max(2, Math.round(e[3] * 2)), 1, DK);
@@ -282,11 +311,11 @@
 
   /* ================= 外星人 ================= */
   const KIND = {
-    grub: { n: '绿豆仔', hp: 3, sp: 2.3, dmg: 1, xp: 3, r: 0.36, w: 14, h: 13, cap: 'f_cgrub', score: 30, crys: 0.35 },
-    jelly: { n: '果冻怪', hp: 9, sp: 1.5, dmg: 1, xp: 6, r: 0.48, w: 18, h: 16, cap: 'f_cjelly', score: 60, crys: 0.6, split: 1 },
-    mech: { n: '铁皮机甲', hp: 24, sp: 1.05, dmg: 2, xp: 14, r: 0.55, w: 20, h: 22, cap: 'f_cmech', score: 150, crys: 1, armor: 0.5 },
-    eye: { n: '飞眼', hp: 7, sp: 1.9, dmg: 1, xp: 8, r: 0.42, w: 18, h: 14, cap: 'f_ceye', score: 80, crys: 0.6, fly: 1, ranged: 1 },
-    boss: { n: '大眼王', hp: 220, sp: 0.75, dmg: 2, xp: 120, r: 1.1, w: 40, h: 34, score: 2000, crys: 6, fly: 1, boss: 1 },
+    grub: { n: '绿豆仔', hp: 3, sp: 2.3, dmg: 1, xp: 3, r: 0.36, w: 16, h: 16, cap: 'f_cgrub', score: 30, crys: 0.35 },
+    jelly: { n: '果冻怪', hp: 9, sp: 1.5, dmg: 1, xp: 6, r: 0.48, w: 22, h: 19, cap: 'f_cjelly', score: 60, crys: 0.6, split: 1 },
+    mech: { n: '铁皮机甲', hp: 24, sp: 1.05, dmg: 2, xp: 14, r: 0.55, w: 24, h: 26, cap: 'f_cmech', score: 150, crys: 1, armor: 0.5 },
+    eye: { n: '飞眼', hp: 7, sp: 1.9, dmg: 1, xp: 8, r: 0.42, w: 22, h: 17, cap: 'f_ceye', score: 80, crys: 0.6, fly: 1, ranged: 1 },
+    boss: { n: '大眼王', hp: 220, sp: 0.75, dmg: 2, xp: 120, r: 1.1, w: 48, h: 40, score: 2000, crys: 6, fly: 1, boss: 1 },
   };
   const foes = [], bolts = [], orbs = [], gems = [], fxs = [], chunks = [], decals = [];
   const vr = Math.random; // 只影响画面的随机数（不打乱每日挑战的种子）
@@ -442,10 +471,10 @@
     return n + k;
   };
   // 主角挨打
-  let iT = 0, downT = 0;
+  let iT = 0, downT = 0, shotT = 0, shotD = 0, hurtT = 0;
   function hurtMe(n, from) {
     const h = hero(); if (!h || iT > 0 || downT > 0 || cardOpen) return;
-    h.hp -= n; iT = 1; hudKey = '';
+    h.hp -= n; iT = 1; hurtT = 0.4; hudKey = '';
     A.play('hurt'); A.play('thump'); R().shake(2.5); S.freeze = 0.07; game.fx('spark', S.me.x, S.me.y - 0.8, 10, '#ff6a8a'); hurtFlash(n >= 2 || h.hp <= 1); buzz(n >= 2 ? 120 : 70); R().punch(0.025);
     if (from) { const d = Math.hypot(S.me.x - from.x, S.me.y - from.y) || 1, ux = (S.me.x - from.x) / d, uy = (S.me.y - from.y) / d; S.me.vx += ux * 7; S.me.vy += uy * 7; R().kick(ux * 4, uy * 3); }
     if (P() && P().breakCombo) P().breakCombo();
@@ -466,6 +495,7 @@
     const h = hero(); if (!h || !armed()) return;
     applyPerks();
     if (iT > 0) iT -= dt;
+    if (shotT > 0) shotT -= dt; if (hurtT > 0) hurtT -= dt;
     if (downT > 0) { downT -= dt; if (downT <= 0) { const c = sg ? sg.core : coreAt(); S.me.x = c.x; S.me.y = c.y + 1.2; h.hp = maxHp(); iT = 2; hudKey = ''; game.fx('spark', S.me.x, S.me.y - 1, 16, '#6af8e0'); A.play('warp'); } }
     if (pk('regen') && h.hp < maxHp() && (regenT += dt) > 20) { regenT = 0; heal(1); }
     for (const [i, t] of bigs) { if (t - dt <= 0) bigs.delete(i); else bigs.set(i, t - dt); }
@@ -622,7 +652,7 @@
       const an = a0 + (k - (n - 1) / 2) * 0.17, [dm, crit] = dmgOf(1.5 + 0.75 * pk('power'));
       bolts.push({ x: sx, y: sy, vx: Math.cos(an) * 14, vy: Math.sin(an) * 14, t: 0, dmg: dm, crit, pierce: pk('pierce'), hit: [], col: crit ? '#ffd34a' : '#6af8e0', mob: best.mob, drone: best.drone });
     }
-    A.play('pew');
+    A.play('pew'); shotT = 0.22; shotD = Math.abs(Math.cos(a0)) > Math.abs(Math.sin(a0)) * 0.8 ? (Math.cos(a0) < 0 ? 1 : 2) : Math.sin(a0) < 0 ? 3 : 0;
     fxs.push({ k: 'muz', x: sx + Math.cos(a0) * 0.45, y: sy + Math.sin(a0) * 0.45, t: 0, life: 0.07 }); // 枪口火光 + 一点点后坐
     R().kick(-Math.cos(a0) * 0.5, -Math.sin(a0) * 0.4);
   }
@@ -861,7 +891,7 @@
     }
     // 外星人：会眨眼、眼珠跟着你转；挨打压扁再弹回来；各有各的走路样子
     for (const a of foes) {
-      const K = KIND[a.k], f = Math.floor(a.ph) % 2, s0 = SPR[a.k][f], fl = a.flash > 0, s = fl ? G.white(s0) : s0;
+      const K = KIND[a.k], f = a.k === 'grub' ? Math.floor((((a.ph % 1) + 1) % 1) * 4) : ((Math.floor(a.ph * 2) % 4) + 4) % 4, s0 = SPR[a.k][f], fl = a.flash > 0, s = fl ? G.white(s0) : s0;
       const X0 = a.x * T, Y0 = a.y * T, rise = a.rise > 0 ? a.rise / 0.5 : 0, capK = a.cap ? a.cap / 0.6 : 1;
       let hov = K.fly ? 6 + Math.sin(a.t * 4 + a.x) * 2 : 0, sx = 1, sy = 1, ox = 0, oy = 0;
       if (a.k === 'grub' && a.frz <= 0 && !a.rise) { const hp_ = Math.abs(Math.sin(a.ph * PI)); hov += Math.round(hp_ * (a.fear > 0 ? 4 : 3)); if (hp_ < 0.25) { sx += 0.14; sy -= 0.14; } } // 一蹦一蹦
@@ -1052,6 +1082,6 @@
   // 读档 / 换存档时把场上的清掉
   const start0 = game.start;
   game.start = function () { foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; cd = 100; downT = 0; iT = 0; const r = start0.apply(this, arguments); applyPerks(); hudKey = ''; return r; };
-  Z.KIND = KIND; Z.emote = emote; Z.burst = burst; Z.decal = decal; Z.buzz = buzz; Z.coreAt = coreAt; Z.isle = isle; Z.armed = armed; Z.down = () => downT > 0; Z.fxs = fxs; Z.arc = arc; Z.cardOpen = () => cardOpen;
+  Z.KIND = KIND; Z.SPR = SPR; Z.eyeSpr = (k, f, lx, ly, st) => eyeSpr(k, f, lx, ly, st); Z.emote = emote; Z.burst = burst; Z.decal = decal; Z.buzz = buzz; Z.coreAt = coreAt; Z.isle = isle; Z.armed = armed; Z.down = () => downT > 0; Z.shot = () => (shotT > 0 && downT <= 0 ? { k: 1 - shotT / 0.22, dir: shotD } : null); Z.hurtT = () => hurtT; Z.fxs = fxs; Z.arc = arc; Z.cardOpen = () => cardOpen;
   Z.debug = { calm: () => { foes.length = orbs.length = bolts.length = 0; iT = 0; downT = 0; Z.hold = true; }, state: () => ({ iT, downT, cardOpen, pend, blocking: U.blocking(), b0: blk0(), freeze: S.freeze, lock: S.me.lock }), spawn: (k, dx, dy) => spawn(k || 'grub', S.me.x + (dx == null ? 3 : dx), S.me.y + (dy || 0)), clear: () => { foes.length = 0; }, cards: () => { pend++; }, choose, endNow: (won) => sg && endSiege(won), offer };
 })();

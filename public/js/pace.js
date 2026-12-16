@@ -233,7 +233,7 @@
   P.overlay = function (og, text, cx, cy, z, clock, fs) {
     const m = S.me;
     if (combo >= 2 && comboT > 0 && !S.room.interior) {
-      const X = (m.x * T - cx) * z + 18 * z, Y = (m.y * T - cy - 30) * z, k = 1 + 0.45 * pop;
+      const X = (m.x * T - cx) * z + 18 * z, Y = (m.y * T - cy - 40) * z, k = 1 + 0.45 * pop;
       const col = combo >= 20 ? '#ff6f92' : combo >= 10 ? '#ff9a5a' : combo >= 5 ? '#ffd34a' : '#fff8d0';
       text('×' + combo, X, Y, col, fs * 1.7 * k, 1);
       const w = 30 * Math.max(1, z / 3), h = Math.max(3, z);

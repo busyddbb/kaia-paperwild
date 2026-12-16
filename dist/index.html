@@ -161,14 +161,14 @@ kbd{display:inline-block;background:#fff;border:2px solid #c9a468;border-bottom-
 h2{margin:0;text-align:center}
 .editor{display:flex;gap:14px;align-items:flex-start}
 .pvwrap{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--soft);border-radius:16px;padding:10px 14px}
-.preview{width:96px;height:168px;image-rendering:pixelated;cursor:pointer}
+.preview{width:96px;height:132px;image-rendering:pixelated;cursor:pointer}
 .looks{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .lookrow{display:flex;gap:8px;align-items:center}.lookrow>span{width:36px;font-weight:800;flex:none}
 .cont{display:flex;gap:12px;align-items:center;justify-content:center;background:var(--soft);border-radius:16px;padding:12px}
 @media (max-width:560px){
   html,body{font-size:14px}.slot{width:38px;height:38px}.ic{width:26px;height:26px}#hotbar{gap:3px;padding:4px}
   .btn.round{width:36px;height:36px;font-size:15px}.grid{grid-template-columns:repeat(6,1fr)}
-  .editor{flex-direction:column;align-items:center;gap:8px}.preview{width:48px;height:84px}.l1{font-size:30px}.pvwrap{flex-direction:row;padding:6px 14px}.sw{width:25px;height:25px}.tcard{padding:14px;gap:8px}.looks{gap:6px;width:100%}
+  .editor{flex-direction:column;align-items:center;gap:8px}.preview{width:64px;height:88px}.l1{font-size:30px}.pvwrap{flex-direction:row;padding:6px 14px}.sw{width:25px;height:25px}.tcard{padding:14px;gap:8px}.looks{gap:6px;width:100%}
   #guide{font-size:12px}.dtext{font-size:15.5px}#clock{font-size:12.5px}
 }
 @media (max-height:480px){body.touch #pad,body.touch #abtn{bottom:64px}#dialog{padding-bottom:70px}}
@@ -385,7 +385,7 @@ body.en #abtn #btnA small{font-size:10.5px}
 .tcard{width:min(440px,100%);gap:10px}
 .editor.quick{flex-direction:row;align-items:center;gap:12px}
 .editor.quick .pvwrap{flex-direction:column;padding:8px 14px 10px}
-.editor.quick .preview{width:64px;height:112px}
+.editor.quick .preview{width:64px;height:88px}
 .qcol{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .qcol .inp{width:100%;font-size:16px}
 .brow2{display:flex;gap:8px}.brow2 .btn{flex:1}
@@ -815,7 +815,7 @@ body.touch .card .ckey{display:none}
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <canvas id="pv" width="64" height="64"></canvas>
+  <canvas id="pv" width="64" height="72"></canvas>
   <canvas id="cf"></canvas>
   <canvas id="lm"></canvas>
   <canvas id="gl"></canvas>
@@ -3647,6 +3647,616 @@ body.touch .card .ckey{display:none}
 })();
 </script>
 <script>
+/* 莓果岛 — 角色骨架：24×36 精细角色
+   每个角色由几十个部件（头、发、耳、躯干、上臂、前臂、手、腿、鞋、尾巴、饰品）拼成，
+   每个部件自带三色光影（光从左上来），部件之间自动画一道柔和的分界线，最外圈是带颜色的描边。
+   姿势是一组参数（身体起伏、前倾、两只脚、两条手臂的角度、表情……），
+   要哪一帧才画哪一帧，画好就缓存。 */
+(function () {
+  const BI = window.BI, G = BI.G;
+  const W = 32, H = 44, RAD = Math.PI / 180;
+  G.RIG = { w: W, h: H, foot: 41 }; // 脚底在第 41 行，水平中心 x=16
+
+  /* —— 颜色 —— */
+  const hx = (s) => parseInt(s.slice(1, 7), 16);
+  const mix = (a, b, t) => {
+    const r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t), g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t), bl = (a & 255) + (((b & 255) - (a & 255)) * t);
+    return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl);
+  };
+  const LIT = 0xfff4dc, SHD = 0x5a2f5e, INK = 0x22141e;
+  const toneC = new Map();
+  const tones = (c) => { let t = toneC.get(c); if (!t) { t = [mix(c, LIT, 0.3), c, mix(c, SHD, 0.26), mix(c, SHD, 0.46)]; toneC.set(c, t); } return t; };
+  const col = (c) => (typeof c === 'number' ? c : hx(c));
+
+  /* —— 缓冲画板：颜色 + 部件编号 —— */
+  class Buf {
+    constructor(w, h) { this.w = w || W; this.h = h || H; this.c = new Int32Array(this.w * this.h).fill(-1); this.id = new Uint8Array(this.w * this.h); this.lf = [0]; this.gp = [0]; this.k = 0; this.ox = 0; this.dim = 0; }
+    part(o) { this.k++; this.lf[this.k] = o && o.line === 0 ? 0 : 1; this.gp[this.k] = o && o.grp != null ? o.grp : this.k; return this.k; }
+    put(x, y, c) { x += this.ox; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; this.c[i] = c; this.id[i] = this.k; }
+    // 着色：s 是朝向光的程度（<0 亮面，>0 暗面），r2 是离中心多远（只有边缘才明显受光/背光）
+    tone(c, s, r2, o) {
+      const t = tones(c), d = this.dim || (o && o.dim);
+      if (o && o.flat) return d ? t[2] : t[1];
+      let k = 1;
+      if (s < -0.42 && r2 > 0.28 && !(o && o.nohi)) k = 0;
+      else if (s > 0.3 && r2 > (o && o.soft ? 0.8 : 0.5)) k = s > 0.78 && r2 > 0.72 && !(o && o.soft) ? 3 : 2;
+      if (d) k = Math.min(3, k + 1);
+      return t[k];
+    }
+    ell(cx, cy, rx, ry, c0, o) {
+      const c = col(c0); this.part(o); const clip = o && o.clip;
+      for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx); x++) {
+        const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, r2 = dx * dx + dy * dy;
+        if (r2 > 1 || (clip && !clip(x, y))) continue;
+        this.put(x, y, this.tone(c, dx * 0.6 + dy * 0.8, r2, o));
+      }
+      return this.k;
+    }
+    cap(x0, y0, x1, y1, r, c0, o) {
+      const c = col(c0); this.part(o); const vx = x1 - x0, vy = y1 - y0, L2 = vx * vx + vy * vy || 1e-6, clip = o && o.clip;
+      for (let y = Math.floor(Math.min(y0, y1) - r - 1); y <= Math.ceil(Math.max(y0, y1) + r); y++) for (let x = Math.floor(Math.min(x0, x1) - r - 1); x <= Math.ceil(Math.max(x0, x1) + r); x++) {
+        const px = x + 0.5, py = y + 0.5, t = Math.max(0, Math.min(1, ((px - x0) * vx + (py - y0) * vy) / L2)), nx = (px - x0 - vx * t) / r, ny = (py - y0 - vy * t) / r, r2 = nx * nx + ny * ny;
+        if (r2 > 1 || (clip && !clip(x, y))) continue;
+        this.put(x, y, this.tone(c, nx * 0.6 + ny * 0.8, r2, o));
+      }
+      return this.k;
+    }
+    // 圆角方块：顶上一行亮，底下和右边暗
+    box(x, y, w, h, c0, o) {
+      const c = col(c0), t = tones(c), d = this.dim || (o && o.dim), rr = o && o.rr != null ? o.rr : 1, flat = o && o.flat, clip = o && o.clip; this.part(o);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        if (rr && (j === 0 || (o && o.rb && j === h - 1)) && (i === 0 || i === w - 1)) continue;
+        if (clip && !clip(x + i, y + j)) continue;
+        let k = 1;
+        if (!flat) { if (j === 0 && i < w - 2 && !(o && o.nohi)) k = 0; else if (j >= h - 1 || i === w - 1) k = 2; }
+        if (d) k = Math.min(3, k + 1);
+        this.put(x + i, y + j, t[k]);
+      }
+      return this.k;
+    }
+    tri(ax, ay, bx, by, cx, cy, c0, o) {
+      const c = col(c0); this.part(o); const mx = (ax + bx + cx) / 3, my = (ay + by + cy) / 3, rr = Math.max(Math.abs(ax - mx), Math.abs(bx - mx), Math.abs(cx - mx), Math.abs(ay - my), Math.abs(by - my), Math.abs(cy - my)) || 1;
+      const s = (x1, y1, x2, y2, x3, y3) => (x1 - x3) * (y2 - y3) - (x2 - x3) * (y1 - y3);
+      for (let y = Math.floor(Math.min(ay, by, cy)) - 1; y <= Math.ceil(Math.max(ay, by, cy)); y++) for (let x = Math.floor(Math.min(ax, bx, cx)) - 1; x <= Math.ceil(Math.max(ax, bx, cx)); x++) {
+        const px = x + 0.5, py = y + 0.5, d1 = s(px, py, ax, ay, bx, by), d2 = s(px, py, bx, by, cx, cy), d3 = s(px, py, cx, cy, ax, ay);
+        if ((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)) continue;
+        const nx = (px - mx) / rr, ny = (py - my) / rr;
+        this.put(x, y, this.tone(c, nx * 0.6 + ny * 0.8, Math.min(1, nx * nx + ny * ny + 0.3), o));
+      }
+      return this.k;
+    }
+    // 细节点：只改颜色，不新开部件（落在空白处则归到当前部件）
+    px(x, y, c0) { x += this.ox; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; this.c[i] = col(c0); if (!this.id[i]) this.id[i] = this.k; }
+    // 只画在某个部件上
+    on(x, y, c0, pid) { x += this.ox; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; if (this.id[i] === pid) this.c[i] = col(c0); }
+    has(x, y, pid) { x += this.ox; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return false; return this.id[y * this.w + x] === pid; }
+    ln(x0, y0, x1, y1, c0, o) { const c = col(c0); this.part(o || { line: 0 }); const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) this.put(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c); return this.k; }
+    // 收尾：部件分界线 + 外描边，然后写进画布
+    done() {
+      const { c, id, lf, gp } = this, o = new Int32Array(c);
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+        const i = y * this.w + x; if (c[i] < 0) continue;
+        const a = id[i];
+        const fr = (j) => { const b = id[j]; return c[j] >= 0 && b > a && lf[b] && gp[b] !== gp[a]; };
+        if ((x > 0 && fr(i - 1)) || (x < this.w - 1 && fr(i + 1)) || (y > 0 && fr(i - this.w)) || (y < this.h - 1 && fr(i + this.w))) o[i] = mix(c[i], INK, 0.5);
+      }
+      const out = new Int32Array(o);
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+        const i = y * this.w + x; if (o[i] >= 0) continue;
+        let n = -1;
+        if (y < this.h - 1 && o[i + this.w] >= 0) n = o[i + this.w]; else if (x > 0 && o[i - 1] >= 0) n = o[i - 1]; else if (x < this.w - 1 && o[i + 1] >= 0) n = o[i + 1]; else if (y > 0 && o[i - this.w] >= 0) n = o[i - this.w];
+        if (n >= 0) out[i] = mix(n, INK, 0.74);
+      }
+      const cv = G.mk(this.w, this.h), g = cv.getContext('2d'), im = g.createImageData(this.w, this.h), d = new Uint32Array(im.data.buffer);
+      for (let i = 0; i < this.w * this.h; i++) { const v = out[i]; if (v >= 0) d[i] = 0xff000000 | ((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255); }
+      g.putImageData(im, 0, 0);
+      return cv;
+    }
+  }
+
+  G.Buf = Buf; G.tones = tones; G.mixc = mix;
+  /* —— 姿势 —— 角度单位是度。手臂：o 向外张开（0 垂下，90 平举，180 举过头顶），f 向前（侧面看向前伸） */
+  const AR = (o1, f1, o2, f2) => ({ o1, f1, o2: o2 == null ? o1 : o2, f2: f2 == null ? f1 : f2 });
+  const N = { idle: 4, walk: 8, run: 8, swing: 3, cast: 3, shoot: 2, hurt: 2, down: 1, hop: 2, scared: 2, angry: 2, cheer: 2, sit: 1, sleep: 2, carry: 8, hold: 2, fish: 1, shout: 2, sad: 2 };
+  G.RIG.n = N;
+  function poseOf(name, i, view) {
+    const P = { by: 0, hy: 0, hx: 0, lean: 0, sx: 0, lf: { x: 0, y: 0 }, rf: { x: 0, y: 0 }, A: [AR(8, 0, 6, 8), AR(8, 0, 6, 8)], face: 'n', ear: 0, tail: 0, sit: 0, hair: 0 };
+    const side = view === 1, t = (i / 8) * Math.PI * 2, sn = Math.sin(t), cs = Math.cos(t);
+    const legs = (amp, lift, bob) => {
+      if (side) { P.lf = { x: -sn * amp, y: -Math.round(Math.max(0, cs) * lift) }; P.rf = { x: sn * amp, y: -Math.round(Math.max(0, -cs) * lift) }; P.by = Math.abs(sn) > 0.7 ? bob : 0; }
+      else { P.lf = { x: 0, y: -Math.round(Math.max(0, sn) * lift) }; P.rf = { x: 0, y: -Math.round(Math.max(0, -sn) * lift) }; P.by = Math.abs(sn) < 0.5 ? bob : 0; }
+    };
+    switch (name) {
+      case 'idle': P.by = [0, 0, 1, 1][i]; P.ear = [0, 0, 1, 1][i]; P.tail = [0, 1, 1, 0][i]; P.hair = [0, 0, 1, 1][i]; break;
+      case 'walk': case 'carry':
+        legs(3.2, 2, 1); P.ear = Math.round(-sn); P.tail = Math.round(sn); P.hair = Math.abs(sn) > 0.7 ? 1 : 0;
+        if (name === 'carry') P.A = side ? [AR(0, 168, 0, 175), AR(0, 160, 0, 170)] : [AR(135, 0, 165, 0), AR(135, 0, 165, 0)];
+        else P.A = side ? [AR(0, -sn * 32, 0, -sn * 32 + 18), AR(0, sn * 32, 0, sn * 32 + 18)] : [AR(9, -sn * 34, 6, -sn * 34 + 10), AR(9, sn * 34, 6, sn * 34 + 10)];
+        break;
+      case 'run':
+        legs(4.6, 3, 1); if (side ? Math.abs(sn) < 0.3 : Math.abs(sn) > 0.8) P.by = -1;
+        P.lean = side ? -1 : 0; P.hx = side ? -1 : 0; P.ear = Math.round(-sn * 1.5) + 1; P.tail = Math.round(sn * 1.5); P.hair = 1;
+        P.A = side ? [AR(0, -sn * 58, 0, -sn * 58 + 85), AR(0, sn * 58, 0, sn * 58 + 85)] : [AR(16, -sn * 55, 2, -sn * 55 + 85), AR(16, sn * 55, 2, sn * 55 + 85)];
+        break;
+      case 'swing': case 'cast':
+        if (side) { P.A = [[AR(0, 205, 0, 215), AR(0, 80, 0, 95), AR(0, 28, 0, 42)][i], [AR(0, 195, 0, 205), AR(0, 70, 0, 88), AR(0, 22, 0, 35)][i]]; P.lean = [1, -2, -1][i]; }
+        else P.A = [[AR(155, 0, 175, 0), AR(15, 75, 8, 85), AR(12, 30, 8, 40)][i], [AR(140, 0, 165, 0), AR(15, 70, 8, 80), AR(10, 25, 8, 35)][i]];
+        P.by = [0, 1, 1][i]; P.hy = [-1, 0, 0][i]; P.face = ['n', 'a', 'n'][i]; P.lf = side ? { x: [1, -2, -2][i], y: 0 } : P.lf; P.rf = side ? { x: [2, 2, 2][i], y: 0 } : P.rf;
+        break;
+      case 'shoot':
+        P.A = side ? [AR(0, 90 + i * 14, 0, 90 + i * 8), AR(0, 78 + i * 12, 0, 96)] : [AR(12, 88 + i * 12, 10, 90), AR(14, 80, 6, 90)];
+        P.lean = i; P.face = 'a'; P.by = i ? 0 : 1; break;
+      case 'hurt': P.lean = side ? 2 : 0; P.hy = -1; P.sx = [1, -1][i]; P.face = 'x'; P.A = [AR(70 - i * 20, -25), AR(60 + i * 20, -25)]; P.ear = 2; P.by = [-1, 0][i]; break;
+      case 'down': P.sit = 1; P.by = 6; P.face = 'd'; P.A = [AR(55, 0, 70, 0), AR(55, 0, 70, 0)]; P.ear = 3; break;
+      case 'hop': if (i) { P.by = -1; P.lf = { x: 0, y: -2 }; P.rf = { x: 0, y: -2 }; P.A = side ? [AR(0, 160), AR(0, 150)] : [AR(122, 0, 145, 0), AR(122, 0, 145, 0)]; P.face = 'o'; P.ear = -1; } else { P.by = 2; P.A = [AR(30, 0), AR(30, 0)]; P.face = 'h'; P.ear = 2; } break;
+      case 'scared': P.by = 2; P.hy = 1; P.face = 's'; P.sx = [0, 1][i]; P.ear = 3; P.A = side ? [AR(0, 45, 0, 125), AR(0, 40, 0, 120)] : [AR(28, 35, -40, 70), AR(28, 35, -40, 70)]; break;
+      case 'angry': P.face = 'a'; P.A = [AR(28, 0, 18, 10), AR(28, 0, 18, 10)]; if (i) { P.by = 1; P.sx = 1; } else { P.lf = { x: 0, y: -2 }; } break;
+      case 'cheer': P.face = i ? 'o' : 'h'; P.by = i ? -1 : 0; P.A = side ? [AR(0, 135 + i * 15, 0, 150 + i * 15), AR(0, 150 + i * 10)] : [AR(118 + i * 10, 0, 138 + i * 10, 0), AR(128 - i * 10, 0, 148 - i * 10, 0)]; P.ear = -1; break;
+      case 'sit': P.sit = 1; P.by = 6; P.A = [AR(22, 30, 8, 60), AR(22, 30, 8, 60)]; break;
+      case 'sleep': P.sit = 1; P.by = 6 + i; P.hy = 1; P.face = 'z'; P.A = [AR(18, 20, 6, 50), AR(18, 20, 6, 50)]; P.ear = 3; break;
+      case 'hold': P.by = i; P.A = side ? [AR(0, 168, 0, 175), AR(0, 160, 0, 170)] : [AR(135, 0, 165, 0), AR(135, 0, 165, 0)]; P.face = 'h'; break;
+      case 'fish': P.A = side ? [AR(0, 62, 0, 80), AR(0, 55, 0, 75)] : [AR(10, 62, 6, 80), AR(10, 55, 6, 75)]; break;
+      case 'shout': P.lean = side ? -1 : 0; P.hx = side ? -1 : 0; P.face = 'sh'; P.by = i; P.A = side ? [AR(0, -30, 0, -10), AR(0, -25, 0, -5)] : [AR(32, -20), AR(32, -20)]; break;
+      case 'sad': P.hy = 1; P.by = i; P.face = 'sad'; P.A = [AR(4, 0), AR(4, 0)]; P.ear = 3; break;
+    }
+    return P;
+  }
+
+  /* —— 画一个角色 —— view: 0 正面 1 侧面（朝左）3 背面 */
+  const PINK = 0xf6a6b8, BLUSH = 0xf4949c, EYE = 0x2a1826, WHITE = 0xffffff;
+  function pal(o) {
+    const an = o.sp;
+    return {
+      an, S: col(o.skin), L: col(o.light || '#ffffff'), T: col(o.shirt), Pn: col(o.pants), Hr: col(o.hair || '#3a2a26'),
+      Sh: an === 'penguin' ? 0xf0a030 : an ? mix(col(o.skin), INK, 0.3) : 0x5a3a28,
+      iris: an ? 0x4a3040 : 0x5a3a8a, mouth: 0x9a3a46,
+    };
+  }
+  function draw(o, view, P) {
+    const b = new Buf(), C = pal(o), an = C.an, side = view === 1, back = view === 3, front = view === 0, id = o.id || '';
+    b.ox = P.sx;
+    const by = P.by, lean = side ? P.lean : 0;
+    const cx = 16 + (side ? lean + P.hx : 0), cy = 17 + by + P.hy;   // 头中心
+    const ty = 25 + by;                                                // 躯干顶
+    const hcx = Math.round(cx - 0.5), hcy = Math.round(cy);
+    const fur = an ? C.S : 0;
+    const R = {};                                                      // 记录部件编号
+    // —— 身后的东西 ——
+    if (!back) tailFn(b, o, C, view, P, cx, ty, 'behind');
+    if (!an) hairBack(b, o, C, view, P, cx, cy);
+    // 耳朵（动物）画在头之前，头盖住耳根
+    if (an) ears(b, o, C, view, P, cx, cy);
+    // 侧面：远侧的手和脚先画
+    const arms = armGeo(view, P, cx, ty);
+    if (side) { b.dim = 1; leg(b, C, view, P, 1); arm(b, C, arms[1], an); b.dim = 0; }
+    if (back) for (const k of [0, 1]) if (arms[k].depth < -0.3) arm(b, C, arms[k], an);
+    // —— 腿 ——
+    if (side) leg(b, C, view, P, 0); else { leg(b, C, view, P, 0); leg(b, C, view, P, 1); }
+    // —— 躯干 ——
+    const tw = side ? 9 : 12, tx = side ? 12 + lean : 10;
+    R.pants = b.box(tx, ty + 6, tw, 3, C.Pn, { rr: 0 });
+    R.body = b.box(tx, ty, tw, 7, C.T, { rr: 1 });
+    if (an === 'penguin' && !back) { if (front) b.ell(16, ty + 4.5, 3.6, 4.2, 0xffffff, { grp: R.body }); else b.ell(tx + 2.5, ty + 4.5, 2.4, 3.8, 0xffffff, { grp: R.body }); }
+    outfit(b, o, C, view, P, tx, ty, tw, R);
+    if (back) tailFn(b, o, C, view, P, cx, ty, 'front');
+    if (side) tailFn(b, o, C, view, P, cx, ty, 'side');
+    acc(b, o, C, view, P, cx, ty, R, 'body');
+    // —— 手臂 ——
+    const late = (k) => (side ? k === 0 && arms[0].hy < ty - 1 : arms[k].hy < cy + 3 && !(back && arms[k].depth < -0.3));
+    if (side) { if (!late(0)) arm(b, C, arms[0], an); }
+    else for (const k of [0, 1]) if (!(back && arms[k].depth < -0.3) && !late(k)) arm(b, C, arms[k], an);
+    // —— 头 ——
+    const frog = an === 'frog', hrx = frog ? 10 : an === 'bear' || an === 'capy' ? 9.4 : 9, hry = frog ? 7.2 : 8;
+    R.head = b.ell(cx, cy + (frog ? 0.8 : 0), hrx, hry, C.S, { soft: 1 });
+    if (an) muzzle(b, o, C, view, P, cx, cy, hcx, hcy, R);
+    if (!back) face(b, o, C, view, P, cx, cy, hcx, hcy, R);
+    if (!an) hairFront(b, o, C, view, P, cx, cy, R);
+    if (an === 'frog' || (an && back)) ears(b, o, C, view, P, cx, cy, 'after');
+    if (!an) hat(b, o, C, view, P, cx, cy, hcx, hcy, R);
+    acc(b, o, C, view, P, cx, ty, R, 'head', cy, hcx, hcy);
+    for (const k of side ? [0] : [0, 1]) if (late(k)) arm(b, C, arms[k], an);
+    return b.done();
+  }
+
+  /* 手臂几何：两段（上臂、前臂）+ 手 */
+  function armGeo(view, P, cx, ty) {
+    const side = view === 1, out = [];
+    for (let k = 0; k < 2; k++) {
+      const a = P.A[k], s = k === 0 ? -1 : 1;
+      const vec = (o, f, L) => {
+        const so = Math.sin(o * RAD), co = Math.cos(o * RAD), sf = Math.sin(f * RAD), cf = Math.cos(f * RAD);
+        const vx = s * so, vy = co * cf, vz = co * sf;
+        if (side) return [-vz * L, vy * L, k === 0 ? 1 : -1];
+        return [vx * L, vy * L, view === 3 ? -vz : vz];
+      };
+      const sx = side ? 16.5 + P.lean + (k ? 1.5 : 0) : 16 + s * 5.4, sy = ty + 1.6;
+      const u = vec(a.o1, a.f1, 3.9), l = vec(a.o2, a.f2, 3.4);
+      out.push({ sx, sy, ex: sx + u[0], ey: sy + u[1], hx: sx + u[0] + l[0], hy: sy + u[1] + l[1], depth: side ? u[2] : (u[2] + l[2]) / 2 });
+    }
+    return out;
+  }
+  function arm(b, C, g, an) {
+    const sleeve = an === 'penguin' ? C.S : C.T, skin = C.S;
+    const grp = b.k + 1;
+    b.cap(g.sx, g.sy, g.ex, g.ey, 1.75, sleeve, { grp });
+    b.cap(g.ex, g.ey, g.hx, g.hy, 1.4, an === 'penguin' ? C.S : skin, {});
+    b.ell(g.hx, g.hy, 1.75, 1.75, skin, { grp: b.k });
+  }
+  function leg(b, C, view, P, k) {
+    const side = view === 1, f = k === 0 ? P.lf : P.rf, hipY = 34 + P.by;
+    if (P.sit) {
+      if (side) { const hx = 17 + P.lean, kx = 11.5 - k * 1.5; b.cap(hx, hipY - 1, kx, 38.2 - k * 0.4, 1.9, C.Pn); b.ell(kx - 1.2, 38.6 - k * 0.6, 1.8, 2.4, C.Sh); }
+      else { const s = k === 0 ? -1 : 1; b.cap(16 + s * 2.6, hipY - 1, 16 + s * 4.1, 38.6, 1.9, C.Pn); b.ell(16 + s * 4.4, 39.6, 2.3, 2, C.Sh); }
+      return;
+    }
+    if (side) {
+      const hx = 16 + P.lean * 0.5, ax = 16 + f.x, ay = 38 + f.y;
+      b.cap(hx, hipY, ax, ay, 1.8, C.Pn);
+      b.ell(ax - 0.9, ay + 2, C.an === 'penguin' ? 2.6 : 2.7, 1.55, C.Sh);
+    } else {
+      const s = k === 0 ? -1 : 1, hx = 16 + s * 2.5, ax = hx + f.x, ay = 38 + f.y;
+      b.cap(hx, hipY, ax, ay, 1.8, C.Pn);
+      b.ell(ax + s * 0.3, ay + 2, 2.35, 1.55, C.Sh);
+    }
+  }
+
+  /* —— 脸 —— 每只眼睛 2×3，(ex,ey) 是左上角 */
+  function eyePos(o, C, view, hcx, hcy) {
+    const an = C.an;
+    if (view === 1) { if (an === 'frog') return [[hcx - 5, hcy - 8]]; return [[hcx - 7, hcy - (an ? 1 : 0)]]; }
+    if (an === 'frog') return [[hcx - 6, hcy - 8], [hcx + 5, hcy - 8]];
+    const up = an && an !== 'penguin' ? 1 : 0;
+    return [[hcx - 5, hcy - up], [hcx + 4, hcy - up]];
+  }
+  function eye(b, x, y, k, C, mirror, o) {
+    const D = EYE, I = C.iris, Sk = C.an === 'penguin' ? C.L : C.an === 'frog' ? 0xffffff : C.S, d = mirror ? -1 : 1, X = (i) => (d > 0 ? x + i : x + 1 - i);
+    switch (k) {
+      case 'b': b.px(x, y + 2, D); b.px(x + 1, y + 2, D); break;
+      case 'h': b.px(X(-1), y + 2, D); b.px(X(0), y + 1, D); b.px(X(1), y + 1, D); b.px(X(2), y + 2, D); break;
+      case 'x': if (d > 0) { b.px(x, y, D); b.px(x + 1, y + 1, D); b.px(x, y + 2, D); } else { b.px(x + 1, y, D); b.px(x, y + 1, D); b.px(x + 1, y + 2, D); } break;
+      case 'z': b.px(X(-1), y + 1, D); b.px(X(0), y + 2, D); b.px(X(1), y + 2, D); b.px(X(2), y + 1, D); break;
+      case 'd': b.px(x, y, D); b.px(x + 1, y, D); b.px(x + 1, y + 1, D); b.px(x, y + 2, D); b.px(x + 1, y + 2, D); b.px(x - 1, y + 1, D); break;
+      case 's': b.px(x, y, WHITE); b.px(x + 1, y, WHITE); b.px(x, y + 1, WHITE); b.px(x + 1, y + 1, D); b.px(x, y + 2, WHITE); b.px(x + 1, y + 2, WHITE); break;
+      case 'half': b.px(x, y + 1, D); b.px(x + 1, y + 1, D); b.px(x, y + 2, I); b.px(x + 1, y + 2, I); b.px(X(-1), y + 1, D); break;
+      default:
+        b.px(x, y, D); b.px(x + 1, y, D); b.px(X(0), y + 1, WHITE); b.px(X(1), y + 1, D); b.px(x, y + 2, I); b.px(x + 1, y + 2, I);
+        if (C.an !== 'frog') { b.px(X(-1), y, D); }
+    }
+    void Sk;
+  }
+  function face(b, o, C, view, P, cx, cy, hcx, hcy, R) {
+    const an = C.an, side = view === 1, fk = P.face;
+    let ek = { n: 'n', b: 'b', h: 'h', o: 'h', x: 'x', z: 'z', d: 'd', s: 's', a: 'n', sh: 'x', sad: 'n' }[fk] || 'n';
+    if (o.id === 'amo' && ek === 'n' && fk !== 'a') ek = 'half';
+    if (an === 'penguin' && !side) { b.ell(cx - 3, cy + 0.6, 4, 4.8, C.L, { line: 0, grp: R.head }); b.ell(cx + 3, cy + 0.6, 4, 4.8, C.L, { line: 0, grp: R.head }); b.ell(cx, cy + 3.4, 5.2, 3, C.L, { line: 0, grp: R.head }); }
+    if (an === 'penguin' && side) b.ell(cx - 4.5, cy + 1, 4, 4.6, C.L, { line: 0, grp: R.head });
+    const E = eyePos(o, C, view, hcx, hcy);
+    if (an === 'frog') for (const [ex, ey] of E) { b.ell(ex + 1, ey + 1.5, 3.4, 3.1, C.S, {}); b.ell(ex + 1, ey + 1.6, 2.2, 2.1, WHITE, { line: 0, flat: 1 }); }
+    E.forEach(([ex, ey], i) => eye(b, ex, ey, ek, C, !side && i === 1, o));
+    // 眉毛
+    const brow = fk === 'a' || fk === 'sad' || o.id === 'laoxiong';
+    if (brow && an !== 'frog') E.forEach(([ex, ey], i) => {
+      const inner = side ? 0 : i === 0 ? 1 : 0, mir = !side && i === 1, X = (k) => (mir ? ex + 1 - k : ex + k), D = o.id === 'laoxiong' ? mix(C.S, INK, 0.65) : EYE;
+      if (fk === 'a') { b.px(X(-1), ey - 2, D); b.px(X(0), ey - 2, D); b.px(X(1), ey - 1, D); }
+      else if (fk === 'sad') { b.px(X(-1), ey - 1, D); b.px(X(0), ey - 2, D); b.px(X(1), ey - 2, D); }
+      else { b.px(X(-1), ey - 2, D); b.px(X(0), ey - 2, D); b.px(X(1), ey - 2, D); b.px(X(0), ey - 3, D); }
+      void inner;
+    });
+    // 腮红
+    if (an !== 'frog' || true) {
+      const bl = an === 'penguin' ? 0xf6a0b0 : BLUSH;
+      if (side) { b.px(hcx - 4, hcy + 3, bl); b.px(hcx - 3, hcy + 3, mix(bl, C.S, 0.5)); }
+      else { b.px(hcx - 7, hcy + 3, bl); b.px(hcx - 6, hcy + 3, mix(bl, C.S, 0.4)); b.px(hcx + 6, hcy + 3, bl); b.px(hcx + 5, hcy + 3, mix(bl, C.S, 0.4)); }
+    }
+    // 嘴
+    mouth(b, C, view, fk, hcx, hcy);
+    if (fk === 's') { const x = side ? hcx + 2 : hcx + 7; b.px(x, hcy - 4, 0xa8e0ff); b.px(x, hcy - 3, 0x88c8f8); b.px(x - 1, hcy - 3, 0xd8f4ff); b.px(x, hcy - 2, 0x68a8e8); }
+  }
+  function mouth(b, C, view, fk, hcx, hcy) {
+    const an = C.an, side = view === 1, M = C.mouth, D = EYE, PK = 0xf07a8a;
+    if (an === 'penguin') {
+      const bk = 0xf0a030;
+      if (side) { b.tri(hcx - 7, hcy + 2, hcx - 7, hcy + 4.6, hcx - 11, hcy + 3.4, bk); if ('ohshsx'.includes(fk) && fk !== 'n') b.px(hcx - 9, hcy + 4, D); }
+      else { b.tri(hcx - 1.5, hcy + 2, hcx + 2.5, hcy + 2, hcx + 0.5, hcy + 5, bk); if (fk === 'o' || fk === 'sh' || fk === 'x') { b.px(hcx, hcy + 5, D); b.px(hcx + 1, hcy + 5, D); } }
+      return;
+    }
+    if (an === 'frog') {
+      const y = hcy + 3;
+      if (side) { for (let x = hcx - 9; x <= hcx - 4; x++) b.px(x, y + (x > hcx - 6 ? -1 : 0), mix(C.S, INK, 0.6)); if (fk === 'o' || fk === 'sh') { b.px(hcx - 8, y + 1, D); b.px(hcx - 7, y + 1, PK); } return; }
+      if (fk === 'o' || fk === 'sh' || fk === 'x') { for (let x = hcx - 3; x <= hcx + 4; x++) { b.px(x, y, D); b.px(x, y + 1, x > hcx - 2 && x < hcx + 3 ? PK : D); } return; }
+      for (let x = hcx - 5; x <= hcx + 6; x++) b.px(x, y + (x === hcx - 5 || x === hcx + 6 ? -1 : 0), mix(C.S, INK, 0.6));
+      return;
+    }
+    const mx = side ? hcx - 8 : hcx, my = hcy + 4 + (an ? 1 : 0);
+    const Ms = an ? mix(C.L, INK, 0.62) : M;
+    if (side) {
+      if (fk === 'o' || fk === 'sh' || fk === 'x' || fk === 's') { b.px(mx + 1, my, D); b.px(mx + 1, my + 1, PK); }
+      else if (fk === 'h') { b.px(mx + 1, my, Ms); b.px(mx + 2, my - 1, Ms); }
+      else if (fk === 'sad' || fk === 'a') b.px(mx + 1, my, Ms);
+      else b.px(mx + 1, my, Ms);
+      return;
+    }
+    switch (fk) {
+      case 'h': b.px(mx - 2, my - 1, Ms); b.px(mx - 1, my, D); b.px(mx, my, D); b.px(mx + 1, my - 1, Ms); b.px(mx - 1, my + 1, PK); b.px(mx, my + 1, PK); break;
+      case 'o': case 'sh': b.px(mx - 1, my, D); b.px(mx, my, D); b.px(mx - 1, my + 1, D); b.px(mx, my + 1, PK); if (fk === 'sh') { b.px(mx - 2, my, D); b.px(mx + 1, my, D); b.px(mx - 2, my + 1, PK); b.px(mx + 1, my + 1, D); b.px(mx - 1, my + 2, D); b.px(mx, my + 2, D); } break;
+      case 's': b.px(mx - 2, my + 1, Ms); b.px(mx - 1, my, Ms); b.px(mx, my + 1, Ms); b.px(mx + 1, my, Ms); break;
+      case 'a': b.px(mx - 2, my, D); b.px(mx - 1, my, D); b.px(mx, my, D); b.px(mx + 1, my, D); b.px(mx - 1, my + 1, 0xfff4f0); b.px(mx, my + 1, 0xfff4f0); break;
+      case 'x': b.px(mx - 1, my, D); b.px(mx, my, D); b.px(mx - 1, my + 1, D); b.px(mx, my + 1, D); break;
+      case 'sad': b.px(mx - 2, my + 1, Ms); b.px(mx - 1, my, Ms); b.px(mx, my, Ms); b.px(mx + 1, my + 1, Ms); break;
+      case 'z': b.px(mx, my, Ms); break;
+      case 'd': b.px(mx - 1, my, D); b.px(mx, my + 1, D); b.px(mx + 1, my, D); break;
+      default: if (an) { b.px(mx - 1, my, Ms); b.px(mx, my, Ms); } else { b.px(mx - 1, my, Ms); b.px(mx, my, Ms); b.px(mx - 2, my - 1, mix(Ms, C.S, 0.5)); b.px(mx + 1, my - 1, mix(Ms, C.S, 0.5)); }
+    }
+  }
+
+  /* —— 动物：耳朵、口鼻、尾巴 —— */
+  function ears(b, o, C, view, P, cx, cy, when) {
+    const an = C.an, F = C.S, Lt = C.L, side = view === 1, back = view === 3, e = P.ear;
+    if (when === 'after') { if (an === 'frog' && back) for (const s of [-1, 1]) b.ell(cx + s * 5, cy - 6.5, 3.4, 3.1, F); return; }
+    const SS = side ? [1] : [-1, 1];
+    for (const s of SS) {
+      const bx = side ? cx + 2 : cx + s * 4, dim = side ? 0 : 0;
+      if (an === 'rabbit') {
+        const droop = e >= 3 ? 2.6 : e === 2 ? 1.3 : 0, tipx = side ? cx + 4 + e * 0.5 + droop * 1.4 : cx + s * (4.6 + Math.max(0, e) * 0.4 + droop), tipy = cy - 15 + droop * 1.5 + (e < 0 ? -1 : 0);
+        if (side) b.cap(cx + 3.6, cy - 6, tipx + 2, tipy + 0.8, 2, F, { dim: 1 });
+        b.cap(bx, cy - 6, tipx, tipy, 2.2, F, { dim });
+        if (!back) b.cap(bx + (side ? -0.3 : 0), cy - 7, tipx + (side ? -0.3 : 0), tipy + 2, 0.75, PINK, { line: 0, flat: 1 });
+      } else if (an === 'cat') {
+        const x0 = side ? cx - 1 : cx + s * 2.6, x1 = side ? cx + 6 : cx + s * 8.8, tx = side ? cx + 3 + e * 0.3 : cx + s * (7.4 + e * 0.3), ty2 = cy - 12.5 + (e >= 2 ? 2 : 0);
+        b.tri(x0, cy - 5, x1, cy - 3, tx, ty2, F);
+        if (!back) b.tri(x0 + (side ? 1.6 : s * 1.6), cy - 5, x1 - (side ? 1.8 : s * 1.8), cy - 4, tx, ty2 + 2.6, PINK, { line: 0, flat: 1 });
+      } else if (an === 'bear' || an === 'capy') {
+        const r = an === 'capy' ? 2.1 : 3, ex = side ? cx + 3 : cx + s * (an === 'capy' ? 6 : 6.6), ey = cy - (an === 'capy' ? 6.6 : 6.4);
+        b.ell(ex, ey, r, r, F);
+        if (!back) b.ell(ex, ey + 0.3, r * 0.5, r * 0.5, an === 'capy' ? mix(F, INK, 0.35) : Lt, { line: 0, flat: 1 });
+      } else if (an === 'squirrel') {
+        const ex = side ? cx + 2 : cx + s * 5.6;
+        b.cap(ex, cy - 6, ex + (side ? 1 : s * 1.2), cy - 10.6 + (e >= 2 ? 1 : 0), 1.8, F);
+        b.px(Math.round(ex + (side ? 1 : s * 1.2) - 0.5), Math.round(cy - 13 + (e >= 2 ? 1 : 0)), mix(F, INK, 0.2));
+        if (!back) b.px(Math.round(ex - 0.5), Math.round(cy - 8), PINK);
+      } else if (an === 'deer') {
+        const A = 0xeadcb4, ax = side ? cx + 1 : cx + s * 4;
+        b.cap(ax, cy - 6, ax + (side ? 0.6 : s * 1.2), cy - 13, 0.9, A);
+        b.cap(ax + (side ? 0.4 : s * 0.8), cy - 10, ax + (side ? 3.4 : s * 3.8), cy - 12.4, 0.8, A, { grp: b.k });
+        const ex = side ? cx + 4 : cx + s * 9.4;
+        b.ell(ex, cy - 3 + (e >= 2 ? 1.5 : 0), 3, 1.5, F);
+        if (!back) b.ell(ex - (side ? 0 : s * 0.5), cy - 3 + (e >= 2 ? 1.5 : 0), 1.6, 0.6, PINK, { line: 0, flat: 1 });
+      }
+    }
+  }
+  function muzzle(b, o, C, view, P, cx, cy, hcx, hcy, R) {
+    const an = C.an, side = view === 1, back = view === 3, Lt = C.L, F = C.S, NOSE = 0x3a2228;
+    if (back || an === 'penguin') return;
+    const g = { grp: R.head };
+    if (an === 'frog') { if (!side) b.ell(cx, cy + 4.6, 6.4, 2.6, Lt, { line: 0, grp: R.head }); else b.ell(cx - 5, cy + 4.5, 4.4, 2.4, Lt, { line: 0, grp: R.head }); return; }
+    if (side) {
+      const big = an === 'capy' ? 1.4 : 1;
+      b.ell(cx - 6.4 - (big - 1) * 2, cy + 3.2, 3.2 * big, 2.3 * big, an === 'capy' ? mix(F, LIT, 0.12) : Lt, { line: 1 });
+      b.px(hcx - 9 - (an === 'capy' ? 2 : 0), hcy + 2, an === 'rabbit' ? PINK : NOSE);
+      if (an === 'cat') { b.ln(hcx - 9, hcy + 4, hcx - 12, hcy + 4, mix(Lt, INK, 0.4)); }
+      return;
+    }
+    if (an === 'capy') { b.ell(cx, cy + 3.6, 5.4, 3.4, mix(F, LIT, 0.14), g); b.px(hcx - 2, hcy + 2, NOSE); b.px(hcx + 1, hcy + 2, NOSE); return; }
+    const rx = an === 'bear' ? 4.2 : 3.5, ry = an === 'bear' ? 2.7 : 2.3;
+    b.ell(cx, cy + 3.7, rx, ry, Lt, g);
+    if (an === 'rabbit' || an === 'cat') { b.px(hcx - 1, hcy + 2, PINK); b.px(hcx, hcy + 2, PINK); }
+    else { b.px(hcx - 1, hcy + 2, NOSE); b.px(hcx, hcy + 2, NOSE); b.px(hcx - 1, hcy + 1, mix(NOSE, LIT, 0.2)); b.px(hcx, hcy + 1, mix(NOSE, LIT, 0.2)); }
+    if (an === 'cat') { const wc = mix(Lt, INK, 0.45); b.ln(hcx - 9, hcy + 2, hcx - 12, hcy + 1, wc); b.ln(hcx - 9, hcy + 4, hcx - 12, hcy + 4, wc); b.ln(hcx + 8, hcy + 2, hcx + 11, hcy + 1, wc); b.ln(hcx + 8, hcy + 4, hcx + 11, hcy + 4, wc); }
+  }
+  function tailFn(b, o, C, view, P, cx, ty, when) {
+    const an = C.an, F = C.S, Lt = C.L, t = P.tail;
+    if (an === 'cat') {
+      if (when === 'behind' && view === 0) { b.cap(20, ty + 8, 24, ty + 5, 1.15, F); b.cap(24, ty + 5, 25 + t, ty - 1, 1.15, F, { grp: b.k }); }
+      if (when === 'side') { b.cap(20 + P.lean, ty + 7, 24, ty + 5, 1.15, F); b.cap(24, ty + 5, 25 + t, ty - 1, 1.15, F, { grp: b.k }); b.px(25 + t, ty - 2, mix(F, INK, 0.25)); }
+      if (when === 'front') { b.cap(16, ty + 8, 20, ty + 6, 1.15, F); b.cap(20, ty + 6, 21 + t, ty, 1.15, F, { grp: b.k }); }
+    } else if (an === 'squirrel') {
+      if (when === 'behind' && view === 0) { b.ell(23 + t * 0.5, ty + 3, 4.6, 7.2, F); b.ell(24 + t * 0.5, ty - 4, 3.8, 3.6, F, { grp: b.k }); b.cap(23, ty + 6, 24, ty - 3, 1.2, Lt, { line: 0, flat: 1 }); }
+      if (when === 'side') { b.dim = 0; b.ell(23 + t * 0.5, ty + 3, 4.6, 7.4, F); b.ell(25 + t * 0.5, ty - 4, 3.8, 3.6, F, { grp: b.k }); b.cap(24, ty + 6, 25, ty - 3, 1.2, Lt, { line: 0, flat: 1 }); }
+      if (when === 'front') { b.ell(16 + t * 0.4, ty + 2, 6, 7.5, F); b.ell(17 + t * 0.5, ty - 5.5, 4.6, 3.8, F, { grp: b.k }); b.cap(16, ty + 6, 16.5, ty - 3, 1.4, Lt, { line: 0, flat: 1 }); }
+    } else if (an === 'rabbit' || an === 'bear' || an === 'deer' || an === 'capy') {
+      const r = an === 'rabbit' ? 2.3 : 1.5, c = an === 'rabbit' ? 0xffffff : an === 'deer' ? Lt : F;
+      if (when === 'front') b.ell(16, ty + 8, r, r * 0.9, c);
+      if (when === 'side') b.ell(21 + P.lean, ty + 7.5, r * 0.85, r * 0.85, c);
+    } else if (an === 'penguin' && when === 'front') b.tri(14, ty + 8, 18, ty + 8, 16, ty + 11, F);
+  }
+
+  /* —— 人类：头发 —— */
+  function hairBack(b, o, C, view, P, cx, cy) {
+    const Hr = C.Hr, st = o.style || 0, side = view === 1, back = view === 3, sw = P.hair;
+    if (st === 1) { // 长发
+      if (side) b.cap(cx + 4, cy - 1, cx + 4.6 + sw * 0.5, cy + 12, 4, Hr);
+      else b.ell(cx, cy + 4, 9.6, 12.4, Hr, { clip: (x, y) => y >= cy - 2 });
+    } else if (st === 3) b.ell(cx + (side ? 2 : 0), cy - 9, 3.6, 3.2, Hr); // 丸子
+    else if (st === 4) { // 双马尾
+      if (side) b.cap(cx + 4, cy - 3, cx + 6 + sw * 0.5, cy + 9, 2.3, Hr);
+      else for (const s of [-1, 1]) b.cap(cx + s * 8.6, cy - 4, cx + s * (10.6 + sw * 0.4), cy + 8, 2.4, Hr);
+    } else if (st === 5) { if (!side) b.ell(cx, cy + 0.5, 10.2, 8.6, Hr, { clip: (x, y) => y >= cy - 2 && y <= cy + 6 }); else b.ell(cx + 2, cy + 0.5, 8, 8.4, Hr, { clip: (x, y) => y <= cy + 6 }); }
+    else if (st === 6) { // 马尾
+      if (side) b.cap(cx + 8, cy - 4, cx + 11 + sw * 0.6, cy + 6, 2.3, Hr);
+      else if (!back) b.cap(cx + 7.5, cy - 4, cx + 10 + sw * 0.4, cy + 5, 2, Hr);
+    } else if (st === 7) { // 卷卷头：一圈小卷
+      const pts = side ? [[1, -9], [6, -7], [9, -3], [9, 2], [7, 6]] : [[-8, -6], [-9, 0], [-8, 5], [8, -6], [9, 0], [8, 5], [-4, -9], [4, -9], [0, -10]];
+      for (const [dx, dy] of pts) b.ell(cx + dx, cy + dy, 3, 3, Hr, { grp: b.k + 1 });
+    }
+  }
+  function hairFront(b, o, C, view, P, cx, cy, R) {
+    const Hr = C.Hr, st = o.style || 0, side = view === 1, back = view === 3, hi = mix(Hr, LIT, 0.45);
+    const g0 = b.k + 1;
+    if (back) {
+      b.ell(cx, cy - 0.6, 9.5, 8.6, Hr, { clip: (x, y) => y <= cy + (st === 0 || st === 2 || st === 7 ? 4 : 6) });
+      if (st === 1) b.box(Math.round(cx - 9), Math.round(cy + 3), 18, 9, Hr, { rr: 1, rb: 1, grp: g0 });
+      if (st === 5) b.box(Math.round(cx - 9), Math.round(cy + 2), 18, 5, Hr, { rr: 0, grp: g0 });
+      if (st === 6) { b.cap(cx, cy - 3, cx + 1 + P.hair * 0.5, cy + 10, 2.3, Hr); b.px(Math.round(cx - 1), Math.round(cy - 2), 0xe85a8a); b.px(Math.round(cx), Math.round(cy - 2), 0xe85a8a); }
+      if (st === 4) for (const s of [-1, 1]) { b.cap(cx + s * 8.6, cy - 4, cx + s * 10.6, cy + 8, 2.4, Hr); b.px(Math.round(cx + s * 8.6 - 0.5), Math.round(cy - 4), 0xe85a8a); }
+      if (st === 3) b.ell(cx, cy - 9, 3.6, 3.2, Hr);
+      if (st === 2) spikes(b, cx, cy, Hr, 0);
+      if (st === 7) for (const [dx, dy] of [[-8, -4], [-8, 2], [8, -4], [8, 2], [-4, 5], [4, 5], [0, 5]]) b.ell(cx + dx, cy + dy, 3, 3, Hr, { grp: g0 });
+      for (let x = -3; x <= 2; x++) b.on(Math.round(cx + x), Math.round(cy - 6 + Math.abs(x) * 0.3), hi, g0);
+      return;
+    }
+    let cap;
+    if (side) {
+      cap = b.ell(cx + 0.8, cy - 1.6, 9.2, 7.8, Hr, { clip: (x, y) => y <= cy - 3 || (x >= cx - 0.5 && y <= cy + (st === 0 || st === 2 ? 3 : 5)) });
+      b.cap(cx - 6, cy - 5, cx - 7.8, cy - 1.5, 1.4, Hr, { grp: cap });
+      b.cap(cx - 3, cy - 5, cx - 3.4, cy - 1.8, 1.3, Hr, { grp: cap });
+      // 耳朵
+      b.ell(cx + 1, cy + 1, 1.5, 2, C.S); b.px(Math.round(cx + 0.5), Math.round(cy + 1), mix(C.S, INK, 0.3));
+      if (st === 5) b.box(Math.round(cx + 1), Math.round(cy - 1), 8, 7, Hr, { rr: 1, rb: 1, grp: cap });
+      if (st === 6) { b.px(Math.round(cx + 7), Math.round(cy - 4), 0xe85a8a); b.px(Math.round(cx + 7), Math.round(cy - 3), 0xe85a8a); }
+      if (st === 4) b.px(Math.round(cx + 4), Math.round(cy - 3), 0xe85a8a);
+    } else {
+      cap = b.ell(cx, cy - 2.4, 9.7, 7.2, Hr, { clip: (x, y) => y <= cy - 3 });
+      const sideTo = st === 1 ? 8 : st === 5 ? 5 : st === 0 || st === 2 ? 1 : 3;
+      for (const s of [-1, 1]) b.cap(cx + s * 8.2, cy - 5, cx + s * 8.4, cy + sideTo, 1.5, Hr, { grp: cap });
+      // 刘海：几簇往下垂
+      const bangs = st === 4 ? [[-5, -1], [-2, -0.5], [2.5, -0.5], [5.5, -1]] : st === 2 ? [[-5, -2], [-1, -1], [3, -1.5], [6, -2]] : [[-6, -1.5], [-3, -0.4], [0.5, -0.8], [4, -0.2], [6.5, -1.5]];
+      for (const [dx, dy] of bangs) b.cap(cx + dx, cy - 5, cx + dx - 0.6, cy + dy, 1.35, Hr, { grp: cap });
+      if (st === 4) for (const s of [-1, 1]) { b.px(Math.round(cx + s * 8.6 - 0.5), Math.round(cy - 4), 0xe85a8a); b.px(Math.round(cx + s * 8.6 - 0.5), Math.round(cy - 3), 0xe85a8a); }
+      if (st === 6) { b.px(Math.round(cx + 8), Math.round(cy - 4), 0xe85a8a); }
+    }
+    if (st === 2) spikes(b, cx + (side ? 1 : 0), cy, Hr, side);
+    if (st === 7) { const pts = side ? [[-6, -6], [-2, -8], [3, -8]] : [[-6, -6], [-2, -8], [2, -8], [6, -6]]; for (const [dx, dy] of pts) b.ell(cx + dx, cy + dy, 2.6, 2.4, Hr, { grp: cap }); }
+    // 头发高光（一道弧）
+    for (let x = -4; x <= 1; x++) b.on(Math.round(cx + x + (side ? 1 : 0)), Math.round(cy - 7 + Math.abs(x + 1.5) * 0.35), hi, cap);
+    for (let x = -3; x <= 0; x++) b.on(Math.round(cx + x + (side ? 1 : 0)), Math.round(cy - 6 + Math.abs(x + 1.5) * 0.35), mix(Hr, LIT, 0.22), cap);
+    R.hair = cap;
+  }
+  function spikes(b, cx, cy, Hr, side) {
+    const xs = side ? [-5, -1, 3, 7] : [-7, -3, 1, 5, 8];
+    for (const x of xs) b.tri(cx + x - 2.4, cy - 6, cx + x + 2.4, cy - 6, cx + x + (side ? 1.5 : x * 0.15), cy - 12 + Math.abs(x) * 0.25, Hr, { grp: b.k });
+  }
+
+  /* —— 衣服款式 —— */
+  function outfit(b, o, C, view, P, tx, ty, tw, R) {
+    const k = o.outfit || 0, side = view === 1, back = view === 3, CR = 0xfff8ea, T = C.T;
+    const SC = (T >> 16) > 0xc8 && ((T >> 8) & 255) < 0xa0 ? 0xf0c840 : 0xe85a5a;
+    if (!C.an && !back && k !== 4) { // 领口
+      if (side) { b.on(tx + 1, ty, C.S, R.body); }
+      else { b.on(15, ty, C.S, R.body); b.on(16, ty, C.S, R.body); b.on(15, ty + 1, mix(C.S, T, 0.4), R.body); b.on(16, ty + 1, mix(C.S, T, 0.4), R.body); b.on(14, ty, mix(T, LIT, 0.4), R.body); b.on(17, ty, mix(T, LIT, 0.4), R.body); }
+    }
+    if (k === 1) { // 背带裤
+      const bib = side ? b.box(tx + 1, ty + 3, tw - 3, 4, C.Pn, { rr: 0 }) : b.box(tx + 2, ty + 3, tw - 4, 4, C.Pn, { rr: 0 });
+      if (side) b.ln(tx + 2, ty, tx + 2, ty + 3, C.Pn);
+      else { b.ln(tx + 2, ty, tx + 2, ty + 3, C.Pn); b.ln(tx + tw - 3, ty, tx + tw - 3, ty + 3, C.Pn); if (!back) { b.px(tx + 2, ty + 3, 0xf8d040); b.px(tx + tw - 3, ty + 3, 0xf8d040); b.on(15, ty + 5, mix(C.Pn, INK, 0.3), bib); b.on(16, ty + 5, mix(C.Pn, INK, 0.3), bib); } }
+    } else if (k === 2) { // 条纹衫
+      for (const y of [ty + 2, ty + 4]) for (let x = tx; x < tx + tw; x++) b.on(x, y, mix(CR, T, 0.15), R.body);
+    } else if (k === 3) { // 连衣裙：裙摆盖住裤子，往下张开
+      const top = ty + 5, bot = ty + 11;
+      b.part({});
+      for (let y = top; y <= bot; y++) { const sp = (y - top) * 0.5, x0 = Math.round(tx - sp), x1 = Math.round(tx + tw - 1 + sp); for (let x = x0; x <= x1; x++) b.put(x, y, tones(T)[y === bot ? 2 : x >= x1 - 1 ? 2 : x <= x0 + 1 && y < bot - 1 ? 0 : 1]); }
+      for (let x = Math.round(tx - 3); x <= tx + tw + 2; x += 2) b.on(x, bot, CR, b.k);
+      if (!side && !back) b.on(16, ty, CR, R.body);
+    } else if (k === 4) { // 围巾
+      const sc = b.box(side ? tx : tx + 1, ty - 1, side ? tw : tw - 2, 3, SC, { rr: 1 });
+      if (!back) b.cap(side ? tx + tw - 2 : 18.5, ty + 2, side ? tx + tw - 1 : 19, ty + 6, 1.3, SC, { grp: sc });
+      for (let x = tx; x < tx + tw; x += 3) b.on(x, ty, mix(SC, LIT, 0.4), sc);
+    }
+  }
+  /* —— 帽子与饰品（玩家） —— */
+  function hat(b, o, C, view, P, cx, cy, hcx, hcy, R) {
+    const h = o.hat || 0, side = view === 1, back = view === 3;
+    if (!h) return;
+    if (h === 1) { // 草帽
+      const A = 0xf0d880, Bd = 0xc84a40;
+      const cr = b.ell(cx + (side ? 1 : 0), cy - 8, 6.6, 3.8, A);
+      b.ell(cx + (side ? 0.5 : 0), cy - 5.2, side ? 11.5 : 12.6, 2.3, A);
+      for (let x = -6; x <= 6; x++) b.on(Math.round(cx + x + (side ? 1 : 0)), Math.round(cy - 6), Bd, cr);
+      for (let x = -11; x <= 11; x += 3) b.px(Math.round(cx + x), Math.round(cy - 5), mix(A, INK, 0.2));
+    } else if (h === 2) { // 鸭舌帽
+      const Cc = (C.T & 0xff) > 0x90 && (C.T >> 16) < 0x90 ? 0xe85a5a : 0x4a8fd8;
+      const d = b.ell(cx + (side ? 0.6 : 0), cy - 4.2, 9.9, 6.6, Cc, { clip: (x, y) => y <= cy - 4 });
+      b.on(hcx, Math.round(cy - 10), mix(Cc, INK, 0.3), d); b.px(hcx, Math.round(cy - 11), mix(Cc, LIT, 0.4));
+      if (side) b.ell(cx - 9, cy - 4.2, 5, 1.5, mix(Cc, INK, 0.2), { clip: (x) => x <= cx - 6 });
+      else if (!back) b.ell(cx, cy - 3.6, 7.4, 1.9, mix(Cc, INK, 0.18), { clip: (x, y) => y >= cy - 4 });
+      else { b.px(hcx - 1, Math.round(cy - 4), 0xfff8ea); b.px(hcx, Math.round(cy - 4), 0xfff8ea); }
+    } else if (h === 3) { // 蝴蝶结
+      const Cc = 0xe85a8a, x0 = cx + (side ? 2 : 5), y0 = cy - 8.5;
+      b.tri(x0, y0, x0 - 3.6, y0 - 3, x0 - 3.6, y0 + 2.6, Cc); b.tri(x0, y0, x0 + 3.6, y0 - 3, x0 + 3.6, y0 + 2.6, Cc, { grp: b.k }); b.ell(x0, y0, 1.3, 1.3, mix(Cc, INK, 0.15), {});
+    } else if (h === 4) { // 花环
+      const g = b.cap(cx - (side ? 7 : 8.5), cy - 5.6, cx + (side ? 6 : 8.5), cy - 5.6, 0.95, 0x58a848);
+      const cs = [0xf090b0, 0xfff8ea, 0xf8d040, 0xf090b0, 0xfff8ea], xs = side ? [-6, -2, 2, 5.5] : [-7.5, -3.8, 0, 3.8, 7.5];
+      xs.forEach((x, i) => { b.ell(cx + x, cy - 6.2 - (i % 2) * 0.6, 1.6, 1.5, cs[i], { grp: g }); b.px(Math.round(cx + x - 0.5), Math.round(cy - 6.6 - (i % 2) * 0.6), 0xf8c030); });
+    } else if (h === 5) glasses(b, o, C, view, hcx, hcy);
+    else if (h === 6) { // 头巾
+      const Cc = 0xe85a5a;
+      const bd = b.box(Math.round(cx - 9.5), Math.round(cy - 6), 20, 3, Cc, { rr: 0, clip: (x, y) => { const dx = (x + 0.5 - cx) / 10, dy = (y + 0.5 - cy + 1) / 9.2; return dx * dx + dy * dy <= 1; } });
+      b.on(hcx - 4, Math.round(cy - 5), 0xfff8ea, bd); b.on(hcx + 2, Math.round(cy - 6), 0xfff8ea, bd); b.on(hcx + 6, Math.round(cy - 5), 0xfff8ea, bd);
+      if (side) { b.cap(cx + 8, cy - 4, cx + 11, cy - 1, 1.1, Cc); }
+      else if (back) { b.cap(hcx, cy - 3, hcx - 2, cy + 2, 1.1, Cc); b.cap(hcx + 1, cy - 3, hcx + 3, cy + 2, 1.1, Cc, { grp: b.k }); }
+    }
+  }
+  function glasses(b, o, C, view, hcx, hcy) {
+    const F = 0x3a2a36, G1 = 0xcfeeff, side = view === 1, back = view === 3;
+    if (back) return;
+    const E = side ? [[hcx - 7, hcy]] : [[hcx - 5, hcy], [hcx + 4, hcy]];
+    for (const [ex, ey] of E) { for (let x = ex - 1; x <= ex + 2; x++) { b.px(x, ey - 1, F); b.px(x, ey + 3, F); } for (let y = ey; y <= ey + 2; y++) { b.px(ex - 1, y, F); b.px(ex + 2, y, F); } b.px(ex + 1, ey, G1); }
+    if (!side) for (let x = hcx - 2; x <= hcx + 2; x++) b.px(x, hcy, F); else for (let x = hcx - 4; x <= hcx; x++) b.px(x, hcy, F);
+  }
+  /* —— 每位居民的招牌小物 —— */
+  function acc(b, o, C, view, P, cx, ty, R, when, cy, hcx, hcy) {
+    const id = o.id, side = view === 1, back = view === 3;
+    if (!id && C.an === 'deer' && when === 'head') return glasses(b, o, C, view, hcx, hcy);
+    if (!id) return;
+    if (when === 'body') {
+      if (id === 'amo') { const c0 = b.box(side ? 12 + P.lean : 11, ty, side ? 9 : 10, 1, 0xd84a4a, { rr: 0 }); if (!back) { b.ell(side ? 13 + P.lean : 16, ty + 1.8, 1.4, 1.4, 0xf8d040, { grp: c0 }); b.px(side ? 13 + P.lean : 16, ty + 2, 0x8a6a20); } }
+      if (id === 'lizi') {
+        if (!side) { const a = back ? [21, 10] : [11, 21]; b.ln(a[0], ty, a[1], ty + 6, 0x7a4a24); b.box(back ? 8 : 19, ty + 5, 5, 4, 0xb07a3a, { rr: 1 }); b.px(back ? 10 : 21, ty + 6, 0xf0c840); }
+        else { b.ln(14 + P.lean, ty, 18 + P.lean, ty + 6, 0x7a4a24); b.box(15 + P.lean, ty + 5, 5, 4, 0xb07a3a, { rr: 1 }); b.px(16 + P.lean, ty + 6, 0xf0c840); }
+      }
+      if (id === 'xiaoxue') {
+        const sc = b.box(side ? 12 + P.lean : 11, ty - 1, side ? 9 : 10, 3, 0xf07898, { rr: 1 });
+        for (let x = 10; x < 23; x += 2) { b.on(x, ty - 1, 0xffffff, sc); b.on(x, ty, 0xffffff, sc); b.on(x, ty + 1, 0xffffff, sc); }
+        const tl = side ? [19 + P.lean, ty + 1, 21 + P.lean, ty + 5] : back ? [13, ty + 1, 12.5, ty + 6] : [18.5, ty + 1, 19, ty + 6];
+        b.cap(tl[0], tl[1], tl[2], tl[3], 1.25, 0xf07898, { grp: sc }); b.px(Math.round(tl[2] - 0.5), Math.round(tl[3] - 1), 0xffffff);
+      }
+      return;
+    }
+    if (id === 'tuanzi') { const x = side ? cx + 1.5 : cx + 4.5, y = cy - 6.5; b.ell(x, y, 1.9, 1.9, 0xff9ec4); b.px(Math.round(x - 0.5), Math.round(y - 0.5), 0xffe066); b.px(Math.round(x - 1.5), Math.round(y - 1.5), 0xffd0e4); }
+    if (id === 'bobo') { const x = cx + (side ? 1 : 1.5); b.ell(x, cy - 8.4, 3.2, 1.5, 0x7ad06a); b.ln(Math.round(x - 3), Math.round(cy - 8), Math.round(x + 2), Math.round(cy - 9), 0x4a9a3a); }
+    if (id === 'laoxiong') {
+      const Cc = 0x3a5a9a, bd = b.box(Math.round(cx - 9.5), Math.round(cy - 5), 20, 2, Cc, { rr: 0, clip: (x, y) => { const dx = (x + 0.5 - cx) / 9.5, dy = (y + 0.5 - cy) / 8; return dx * dx + dy * dy <= 1; } });
+      b.on(Math.round(cx - 3), Math.round(cy - 5), mix(Cc, LIT, 0.4), bd);
+      if (side) b.cap(cx + 8.5, cy - 4, cx + 11.5, cy - 1, 1, Cc); else if (!back) b.cap(cx + 8.8, cy - 4, cx + 11, cy - 1.5, 1, Cc); else { b.cap(cx, cy - 4, cx - 2, cy + 1, 1, Cc); b.cap(cx + 1, cy - 4, cx + 3, cy + 1, 1, Cc, { grp: b.k }); }
+    }
+  }
+
+  /* —— 帧缓存 —— */
+  const flip = (c) => { const f = G.mk(c.width, c.height), g = f.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return f; };
+  function makeRig(o) {
+    const cache = new Map();
+    const rig = {
+      o,
+      n: (pose) => N[pose] || 1,
+      // dir: 0 下 1 左 2 右 3 上
+      fr(dir, pose, i, face) {
+        pose = N[pose] ? pose : 'idle'; i = ((i | 0) % N[pose] + N[pose]) % N[pose];
+        const key = dir + pose + i + (face || '');
+        let c = cache.get(key); if (c) return c;
+        if (dir === 2) c = flip(rig.fr(1, pose, i, face));
+        else { const P = poseOf(pose, i, dir); if (face) P.face = face; c = draw(o, dir, P); }
+        cache.set(key, c); return c;
+      },
+    };
+    return rig;
+  }
+  // 兼容旧接口：f[dir][k]，k = 0 站 / 1、2 走 / 3 眨眼；另外挂一个 .rig 用于全套动作
+  G.charFrames = function (o) {
+    const rig = makeRig(o), f = [];
+    for (let d = 0; d < 4; d++) f[d] = [rig.fr(d, 'idle', 0), rig.fr(d, 'walk', 1), rig.fr(d, 'walk', 5), rig.fr(d, 'idle', 0, d === 3 ? null : 'b')];
+    f.rig = rig;
+    return f;
+  };
+  G.makeRig = makeRig;
+  G.npcOpts = (n) => ({ id: n.id, sp: n.sp, skin: n.fur, light: n.light, shirt: n.shirt, pants: n.sp === 'penguin' ? n.fur : '#' + mix(hx(n.fur), INK, 0.18).toString(16).padStart(6, '0') });
+  G.portrait = function (opts) {
+    const f = makeRig(opts).fr(0, 'idle', 0, 'h'), c = G.mk(24, 27), g = c.getContext('2d');
+    g.drawImage(f, 4, 1, 24, 27, 0, 0, 24, 27);
+    return c.toDataURL();
+  };
+  G.rigPose = poseOf;
+})();
+</script>
+<script>
 /* 莓果岛 — 声音：全部用 WebAudio 合成
    音效按“材质”分家，听到材质就知道是哪一类事：
    木头/按键 = 输入（点按、选择、开关）  空气 = 移动（开窗、关窗、翻页、数字滚动）
@@ -6394,18 +7004,44 @@ body.touch .card .ckey{display:none}
   IC.ui_alien = (p) => { p.el(8, 9, 6, 6, '#7ae0a0').el(8, 7, 5.5, 5, '#8af0b0').el(5.8, 8, 1.6, 2.2, '#1a2a2a').el(10.2, 8, 1.6, 2.2, '#1a2a2a').p(5, 7, '#ffffff').p(9, 7, '#ffffff').ln(8, 2, 8, 0, '#5ab080').r(7, 0, 2, 1, '#ffe070'); };
 
   const M = G.misc;
-  // 外星小家伙：两帧（呼吸）
-  function alien(f) {
-    const p = new P(16, 20), y = f ? 1 : 0;
-    p.ln(8, 4 + y, 6, 0 + y, '#5ab080').el(5.5, 1 + y, 1.6, 1.6, '#ffe070');
-    p.ln(9, 4 + y, 12, 1 + y, '#5ab080').el(12.5, 1 + y, 1.4, 1.4, '#ffe070');
-    p.el(8, 11 + y * 0.5, 6.4, 6.6 - y * 0.4, '#7ae0a0').el(8, 9 + y, 5.5, 4.6, '#8af0b0');
-    p.el(5.6, 10 + y, 1.8, 2.4, '#1a2a2a').el(10.4, 10 + y, 1.8, 2.4, '#1a2a2a').p(5, 9 + y, '#ffffff').p(10, 9 + y, '#ffffff');
-    p.r(7, 13 + y, 2, 1, '#3a7a58').p(3, 12 + y, '#ff9ab0').p(12, 12 + y, '#ff9ab0');
-    p.r(4, 17, 3, 2, '#5ab080').r(9, 17, 3, 2, '#5ab080');
-    return p.outline().c;
+  // 外星小家伙奥比：22×28，逐部件光影（和岛民同一套画法）。站着 / 走路 / 修东西 / 欢呼
+  function obiSpr(st, f) {
+    const b = new G.Buf(22, 28), MINT = 0x8af0b0, DK = 0x3a8a68, SUIT = 0xc8d0dc, TEAL = 0x6af8e0;
+    const walk = st === 'walk', ph = (f / 4) * Math.PI * 2, by = st === 'idle' ? f : walk ? (f % 2 ? 0 : 1) : st === 'cheer' ? -f : 0;
+    const lf = walk ? -Math.round(Math.max(0, Math.sin(ph)) * 2) : 0, rf = walk ? -Math.round(Math.max(0, -Math.sin(ph)) * 2) : st === 'cheer' && f ? -1 : 0;
+    const sw = st === 'cheer' ? (f ? 3 : 2) : walk ? Math.round(Math.sin(ph)) : f ? 1 : 0;
+    // 触角（先画，头盖住根部）
+    for (const s2 of [-1, 1]) { const tx = 11 + s2 * (6 + (s2 < 0 ? sw : sw * 0.5)), ty = 2 + by + (st === 'fix' ? 1 : 0); b.cap(11 + s2 * 2.5, 7 + by, tx, ty, 0.7, DK); b.ell(tx, ty, 1.7, 1.7, 0xffe070); }
+    // 腿和靴子
+    for (const [x, fy] of [[8.6, lf], [13.4, rf]]) { b.cap(x, 22 + by, x, 24.5 + fy, 1.3, MINT); b.ell(x, 25.6 + fy, 2, 1.3, SUIT); }
+    // 身体：银色小太空服 + 胸口的灯
+    const bd = b.ell(11, 20 + by, 4.8, 4.3, SUIT);
+    for (let x = 6; x <= 16; x++) b.on(x, 22 + by, 0x6a7080, bd);
+    b.px(11, 19 + by, TEAL); b.px(10, 19 + by, 0xc8fff4); b.px(11, 18 + by, 0xc8fff4);
+    // 手臂
+    const arm = (s2, ex, ey) => { b.cap(11 + s2 * 3.6, 18.5 + by, ex, ey, 1.2, SUIT); b.ell(ex, ey, 1.4, 1.4, MINT, { grp: b.k }); };
+    if (st === 'cheer') { arm(-1, 4, 13 + by - f); arm(1, 18, 13 + by - f); }
+    else if (st === 'fix') { arm(-1, 6, 22 + by); const hy = f ? 15 : 19; arm(1, 18, hy + by); b.cap(18, hy - 1 + by, 20, hy - 6 + by, 0.8, 0x9aa4b4); b.ell(20.2, hy - 6.4 + by, 1.4, 1.2, 0x9aa4b4, { grp: b.k }); b.px(20, hy - 7 + by, 0xe0e8f0); }
+    else arm(-1, 6 - (walk ? sw * 0.6 : 0), 22.5 + by + (walk ? sw * 0.5 : 0)), arm(1, 16 - (walk ? sw * 0.6 : 0), 22.5 + by - (walk ? sw * 0.5 : 0));
+    // 头：大圆脑袋、黑亮的大眼睛
+    const hd = b.ell(11, 11 + by, 8.2, 6.9, MINT, { soft: 1 });
+    const blink = st === 'idle' && f === 1 && false;
+    for (const s2 of [-1, 1]) {
+      const ex = 11 + s2 * 3.4, ey = 12 + by;
+      if (st === 'cheer') { for (let k = -2; k <= 1; k++) b.px(Math.round(ex + k), ey + (k === -2 || k === 1 ? 1 : 0), 0x1a2a2a); continue; }
+      if (st === 'fix') { b.ell(ex, ey + 0.8, 2.3, 1.6, 0x1a2a2a, { flat: 1, line: 0, grp: hd }); b.px(Math.round(ex - 1.5), ey, 0xffffff); continue; }
+      b.ell(ex, ey, 2.4, 3, 0x1a2a2a, { flat: 1, line: 0, grp: hd });
+      b.px(Math.round(ex - 1.6), ey - 2, 0xffffff); b.px(Math.round(ex - 0.6), ey - 2, 0xffffff); b.px(Math.round(ex - 1.6), ey - 1, 0xffffff); b.px(Math.round(ex + 0.4), ey + 1, 0x4a8a9a);
+      void blink;
+    }
+    b.px(3, 14 + by, 0xff9ab0); b.px(4, 14 + by, 0xffb8c8); b.px(18, 14 + by, 0xff9ab0); b.px(17, 14 + by, 0xffb8c8);
+    if (st === 'cheer') { b.px(10, 15 + by, 0x2a3a3a); b.px(11, 15 + by, 0x2a3a3a); b.px(10, 16 + by, 0xff7a9a); b.px(11, 16 + by, 0x2a3a3a); }
+    else { b.px(10, 15 + by, 0x3a7a58); b.px(11, 15 + by, 0x3a7a58); }
+    for (let x = 7; x <= 10; x++) b.on(x, 6 + by + (x === 7 ? 1 : 0), 0xc8ffe0, hd);
+    return b.done();
   }
-  M.alien = [alien(0), alien(1)];
+  M.obi = { idle: [obiSpr('idle', 0), obiSpr('idle', 1)], walk: [0, 1, 2, 3].map((f) => obiSpr('walk', f)), fix: [obiSpr('fix', 0), obiSpr('fix', 1)], cheer: [obiSpr('cheer', 0), obiSpr('cheer', 1)] };
+  M.alien = M.obi.idle;
   // 飞船舱：关着（刚掉下来）/ 打开 / 修好（亮灯）
   function pod(kind) {
     const p = new P(34, 30);
@@ -6435,7 +7071,7 @@ body.touch .card .ckey{display:none}
   // 光柱
   { const c = G.mk(12, 120), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, 'rgba(110,248,224,0)'); gr.addColorStop(0.7, 'rgba(110,248,224,0.35)'); gr.addColorStop(1, 'rgba(160,255,240,0.75)'); g.fillStyle = gr; g.fillRect(2, 0, 8, 120); g.fillStyle = 'rgba(230,255,250,0.5)'; g.fillRect(5, 0, 2, 120); M.beam = c; }
   // 对话头像
-  const portrait = () => { const c = G.mk(48, 48), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#20304a'; g.fillRect(0, 0, 48, 48); g.drawImage(M.alien[0], 0, 0, 16, 20, 4, 2, 40, 50); return c.toDataURL(); };
+  const portrait = () => { const c = G.mk(48, 48), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#20304a'; g.fillRect(0, 0, 48, 48); g.drawImage(M.alien[0], 0, 0, 22, 24, 2, 2, 44, 48); return c.toDataURL(); };
 
   /* ================= 小工具 ================= */
   const ufo = () => S.save && S.save.ufo;
@@ -6879,9 +7515,10 @@ body.touch .card .ckey{display:none}
       if (lit) lights.push([bx, by - 8, 70, glow, 0.85, 0.75, 0.01]);
       if (u.met) {
         const ob = BI.Z && BI.Z.obi && BI.Z.obi(); // 围城时奥比会跑出去修基地、跟着你
-        const ax = ob ? Math.round(ob.x * T) : bx + 16, ay = ob ? Math.round(ob.y * T) : by, fr = Math.floor(clock * (ob ? 6 : 2.2)) % 2, hop = ob ? ob.hop : u.have ? Math.round(Math.abs(Math.sin(clock * 7)) * 3) : 0;
+        const ax = ob ? Math.round(ob.x * T) : bx + 16, ay = ob ? Math.round(ob.y * T) : by, hop = ob ? ob.hop : u.have ? Math.round(Math.abs(Math.sin(clock * 7)) * 3) : 0;
+        const st = ob ? (ob.fix > 0 ? 'fix' : ob.cheer > 0 ? 'cheer' : ob.mvg ? 'walk' : 'idle') : u.have ? 'cheer' : 'idle', set = M.obi[st], fr = set[Math.floor(clock * (st === 'walk' ? 11 : st === 'idle' ? 2.2 : st === 'fix' ? 8 : 5)) % set.length];
         push(G.misc.shadow, ax - 8, ay - 5, ay - 1);
-        push(M.alien[fr], ax - 8, ay - 20 - hop, ay);
+        push(fr, ax - 11, ay - 27 - hop, ay);
       }
       for (const p of u.parts) {
         const px = p[0] * T + 8, py = p[1] * T + 16, bob = Math.round(Math.sin(clock * 3 + p[0]) * 2);
@@ -6901,9 +7538,9 @@ body.touch .card .ckey{display:none}
     }
     if (S.carry) {
       const c = S.carry, s = c.sp, k = Math.min(1, c.t / 0.22), px = m.x * T, py = m.y * T;
-      const sc = c.o.g ? 1.6 : 1, top = py - 27 - s.height * (sc + 1) / 2, hx = c.x0 * T + (px - c.x0 * T) * k, hy = (c.y0 * T - s.height) + (top - (c.y0 * T - s.height)) * k + Math.sin(clock * 4) * 1.5;
+      const sc = c.o.g ? 1.6 : 1, top = py - 37 - s.height * (sc + 1) / 2, hx = c.x0 * T + (px - c.x0 * T) * k, hy = (c.y0 * T - s.height) + (top - (c.y0 * T - s.height)) * k + Math.sin(clock * 4) * 1.5;
       list.push({ s, x: hx - s.width / 2, y: hy, z: py + 3, rc: Math.sin(clock * 3) * 0.08, sc });
-      halos.push([px, py - 30, 14, '110,248,224', 0.5, 1]);
+      halos.push([px, py - 40, 14, '110,248,224', 0.5, 1]);
     }
     for (const fl of flying) {
       const s = fl.sp;
@@ -7412,7 +8049,7 @@ body.touch .card .ckey{display:none}
     const z = (R.zoom = Math.max(1, Math.round(want * dp)) / dp); R.dp = dp;
     vw = Math.ceil(w / z); vh = Math.ceil(h / z); R.vw = vw; R.vh = vh;
     for (const c of [cv, cf]) { c.width = vw + 1; c.height = vh + 1; c.style.width = (vw + 1) * z + 'px'; c.style.height = (vh + 1) * z + 'px'; }
-    shC.width = Math.ceil((vw + 1) / 2); shC.height = Math.ceil((vh + 1) / 2); /* 影子画在半分辨率上，放大时被抹柔 */ pv.style.width = pv.style.height = 64 * z + 'px';
+    shC.width = Math.ceil((vw + 1) / 2); shC.height = Math.ceil((vh + 1) / 2); /* 影子画在半分辨率上，放大时被抹柔 */ pv.style.width = 64 * z + 'px'; pv.style.height = 72 * z + 'px';
     for (const c of [lm, gl]) { c.width = vw; c.height = vh; c.style.width = vw * z + 'px'; c.style.height = vh * z + 'px'; }
     vig.width = vw; vig.height = vh;
     const vg = vig.getContext('2d'), gr = vg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.56);
@@ -7605,6 +8242,27 @@ body.touch .card .ckey{display:none}
   const halo = (c) => radial('h' + c, [[0, `rgba(${mixW(c, 0.75)},1)`], [0.22, `rgba(${c},0.5)`], [0.6, `rgba(${c},0.13)`], [1, `rgba(${c},0)`]]);
   const cloudSpr = () => radial('cloud', [[0, 'rgb(150,160,198)'], [0.5, 'rgb(186,194,222)'], [1, 'rgb(255,255,255)']]);
   const WARM = '255,206,138', WHITE = '255,238,205', BLOOM = '255,160,80';
+  // 居民这一帧摆什么姿势：走路 8 帧、站着呼吸、跳一下；战斗/招牌动作由 crew.js 决定
+  function npcFrame(n, st, sd) {
+    const rg = n.frames.rig, ov = BI.C && BI.C.npcPose ? BI.C.npcPose(n, clock) : null, ph = n.i * 0.37;
+    if (ov) return rg.fr(ov.d != null ? ov.d : st.dir, ov.p, ov.i || 0, ov.f);
+    if (n.hopT > 0) return rg.fr(st.dir, 'hop', 1);
+    if (st.moving) return rg.fr(st.dir, 'walk', Math.floor((clock + ph) * 13) % 8);
+    return rg.fr(st.dir, 'idle', Math.floor((clock + ph) * 2.6) % 4, blinkNow(n.i * 7 + sd) && st.dir !== 3 ? 'b' : null);
+  }
+  // 主角这一帧的姿势
+  function meFrame(m) {
+    const rg = S.meFrames.rig, Z = BI.Z, act = m.act, ps = Z && Z.pose && Z.pose(), shot = Z && Z.shot && Z.shot(), down = Z && Z.down && Z.down(), hurt = Z && Z.hurtT ? Z.hurtT() : 0;
+    if (ps) return rg.fr(ps.dir != null ? ps.dir : m.dir, 'cheer', Math.floor(clock * 8) % 2);
+    if (down) return rg.fr(m.dir === 3 ? 0 : m.dir, 'down', 0);
+    if (S.hold || S.carry) return m.moving ? rg.fr(m.dir, 'carry', Math.floor(m.walkT * 16) % 8) : rg.fr(m.dir, 'hold', Math.floor(clock * 2.5) % 2);
+    if (act && (act.k === 'swing' || act.k === 'cast')) { const k = act.t / act.dur; return rg.fr(m.dir, act.k, k < 0.2 ? 0 : k < 0.62 ? 1 : 2); }
+    if (hurt > 0.12) return rg.fr(m.dir, 'hurt', Math.floor(clock * 14) % 2);
+    if (S.fishing) return rg.fr(m.dir, 'fish', 0);
+    if (shot) return rg.fr(m.moving ? m.dir : shot.dir, 'shoot', shot.k < 0.4 ? 1 : 0);
+    if (m.moving) return rg.fr(m.dir, m.run > 1.1 ? 'run' : 'walk', Math.floor(m.walkT * 16) % 8);
+    return rg.fr(m.dir, 'idle', Math.floor(clock * 2.6) % 4, blinkNow(0) && m.dir !== 3 ? 'b' : null);
+  }
   const blinkNow = (seed) => { const per = 3100 + ((seed * 53) % 7) * 420; return (performance.now() + seed * 977) % per < 110; };
   const FLIGHT = { f_torch: ['255,160,70', 0.12], f_fire: ['255,160,70', 0.1], f_lantern: ['255,200,120', 0.03], f_lamp: [WARM, 0], f_mushlamp: ['255,150,190', 0.02], f_pumpkinlamp: ['255,150,50', 0.07], f_tank: ['110,205,255', 0.03], f_goldstatue: ['255,220,110', 0], f_trophy: ['255,220,110', 0], f_tv: ['140,180,255', 0.22] };
 
@@ -7628,11 +8286,11 @@ body.touch .card .ckey{display:none}
     const cx = Math.floor(fxc), cy = Math.floor(fyc);
     const snap = (v) => Math.round(v * R.dp) / R.dp; // 对齐到屏幕像素，画面才不会糊
     cv.style.transform = cf.style.transform = 'translate3d(' + snap(-(fxc - cx) * z) + 'px,' + snap(-(fyc - cy) * z) + 'px,0)';
-    pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 48 - fyc) * z) + 'px,0)';
+    pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 56 - fyc) * z) + 'px,0)';
     if (punchK > 0.002) { // 以主角为中心放大一点点
       const sc = ' scale(' + (1 + punchK).toFixed(4) + ')', PX = (m.x * T - fxc) * z, PY = ((m.y - 0.6) * T - fyc) * z, ox = snap(-(fxc - cx) * z), oy = snap(-(fyc - cy) * z);
       cv.style.transformOrigin = cf.style.transformOrigin = (PX - ox) + 'px ' + (PY - oy) + 'px'; cv.style.transform += sc;
-      pv.style.transformOrigin = 32 * z + 'px ' + 38 * z + 'px'; pv.style.transform += sc;
+      pv.style.transformOrigin = 32 * z + 'px ' + 46 * z + 'px'; pv.style.transform += sc;
       lm.style.transformOrigin = gl.style.transformOrigin = PX + 'px ' + PY + 'px'; lm.style.transform = gl.style.transform = sc;
       punchK *= Math.exp(-dt * 15); punchOn = true;
     } else if (punchOn) { punchOn = false; punchK = 0; lm.style.transform = gl.style.transform = ''; }
@@ -7802,18 +8460,18 @@ body.touch .card .ckey{display:none}
       }
       // 居民
       for (const n of S.npcs) if (n.st) {
-        const st = n.st, f = st.moving ? [1, 0, 2, 0][Math.floor(clock * 7) % 4] : blinkNow(n.i * 7 + 3) ? 3 : 0;
-        cast(st.x * T, st.y * T - 1, 4.5, 18);
+        const st = n.st;
+        cast(st.x * T, st.y * T - 1, 5, 24);
         push(G.misc.shadow, st.x * T - 8, st.y * T - 5, st.y * T - 1);
-        push(n.frames[st.dir][f], st.x * T - 8, st.y * T - 27 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 3) : 0), st.y * T);
+        push(npcFrame(n, st, 3), st.x * T - 16, st.y * T - 41 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 4) : 0), st.y * T);
       }
       // 来访的人（卡皮、刚上岛的团子、旅人……）和随剧情出现的船、小帐篷
       for (const sc of BI.game.scenery()) { const s2 = G.misc[sc.s]; if (!s2) continue; push(s2, sc.x * T - s2.width / 2, sc.y * T - s2.height, sc.y * T + (sc.z || 0)); if (sc.s === 'smalltent') cast(sc.x * T, sc.y * T - 1, 14, 14); }
       for (const n of S.guests) if (n.st) {
-        const st = n.st, f = st.moving ? [1, 0, 2, 0][Math.floor(clock * 7) % 4] : blinkNow(n.i * 7 + 5) ? 3 : 0;
-        cast(st.x * T, st.y * T - 1, 4.5, 18);
+        const st = n.st;
+        cast(st.x * T, st.y * T - 1, 5, 24);
         push(G.misc.shadow, st.x * T - 8, st.y * T - 5, st.y * T - 1);
-        push(n.frames[st.dir][f], st.x * T - 8, st.y * T - 27 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 3) : 0), st.y * T);
+        push(npcFrame(n, st, 5), st.x * T - 16, st.y * T - 41 - (n.hopT > 0 ? Math.round(Math.sin((n.hopT / 0.34) * PI) * 4) : 0), st.y * T);
       }
       // 牧场动物 / 狗 / 狐狸 / 狼
       for (const m of S.mobs) {
@@ -7852,18 +8510,17 @@ body.touch .card .ckey{display:none}
     if (BI.P && !in_) BI.P.draw(push, list, halos, lights, clock);
     // 玩家
     {
-      const f = m.moving ? [1, 0, 2, 0][Math.floor(m.walkT * 8) % 4] : blinkNow(0) && !(m.act && m.act.k === 'swing') ? 3 : 0, px = m.x * T, py = m.y * T;
-      cast(px, py - 1, 4.5, 18);
-      // 主角画在自己的小画布上（脚在 32,48），由 CSS 定位
+      const px = m.x * T, py = m.y * T;
+      cast(px, py - 1, 5, 24);
+      // 主角画在自己的小画布上（64×72，脚在 32,56），由 CSS 定位
       const swing = !S.hold && m.act && m.act.k === 'swing', me = { sx: 'tool', x: px, y: py };
-      pg.clearRect(0, 0, 64, 64); g = pg;
-      pg.drawImage(G.misc.shadow, 24, 43);
-      if (swing && m.dir === 3) special(me, px - 32, py - 48, halos);
-      { const sk = swing ? m.act.t / m.act.dur : 0, lg = swing && sk > 0.2 && sk < 0.62 ? 1 : swing && sk <= 0.2 ? -1 : 0, ps = BI.Z && BI.Z.pose && BI.Z.pose(); // 胜利时跳起来转一圈
-        pg.drawImage(S.meFrames[S.hold ? 0 : ps && ps.dir != null ? ps.dir : m.dir][f], 24 + [0, -1, 1, 0][m.dir] * lg, 21 + [1, 0, 0, -1][m.dir] * lg - (ps ? ps.y : 0)); }
-      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 4 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 38, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
-      else if (swing && m.dir !== 3) special(me, px - 32, py - 48, halos);
-      else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 48, halos); }
+      pg.clearRect(0, 0, 64, 72); g = pg;
+      pg.drawImage(G.misc.shadow, 24, 51);
+      if (swing && m.dir === 3) special(me, px - 32, py - 56, halos);
+      { const ps = BI.Z && BI.Z.pose && BI.Z.pose(); pg.drawImage(meFrame(m), 16, 15 - (ps ? ps.y : 0)); }
+      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 11 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 44, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
+      else if (swing && m.dir !== 3) special(me, px - 32, py - 56, halos);
+      else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 56, halos); }
       g = ga;
       lights.push([px, py - 8, in_ ? 42 : 50, WHITE, 0.55, 0.86, 0]);
     }
@@ -7956,7 +8613,7 @@ body.touch .card .ckey{display:none}
     }
     // 钓鱼：线与浮标
     if (S.fishing) {
-      const F = S.fishing, px = m.x * T - cx + [0, -9, 9, 0][m.dir], py = m.y * T - cy - 22;
+      const F = S.fishing, px = m.x * T - cx + [0, -10, 10, 0][m.dir], py = m.y * T - cy - 26;
       let bx = F.x * T - cx, by = F.y * T - cy;
       if (F.state === 'fly') { const k = F.t / 0.3; bx = px + (bx - px) * k; by = py + (by - py) * k - Math.sin(k * 3.14) * 14; }
       else if (F.state === 'bite') by += 3; else if (F.dip > 0) by += 1; else by += Math.round(Math.sin(clock * 3) * 0.6);
@@ -7976,11 +8633,11 @@ body.touch .card .ckey{display:none}
     const m = S.me;
     if (d.sx === 'tool') {
       const k = m.act.t / m.act.dur, ic = G.icon(m.act.tool), r = TOOLROT[m.dir], kk = Math.min(1, Math.max(0, (k - 0.2) / 0.42)), e = k < 0.2 ? -0.28 * Math.sin((k / 0.2) * 1.5708) : -0.28 + 1.28 * (1 + 2.2 * Math.pow(kk - 1, 3) + 1.2 * Math.pow(kk - 1, 2)), ang = r[0] + (r[1] - r[0]) * e;
-      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 11));
+      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 15));
       if (m.dir === 1) { g.scale(-1, 1); const q = TOOLROT[2]; g.rotate(q[0] + (q[1] - q[0]) * e); } else g.rotate(ang);
       g.drawImage(ic, -3, -15); g.restore();
     } else if (d.sx === 'rod') {
-      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 10, tx = hx + [0, -9, 9, 0][m.dir], ty = hy - 12;
+      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 13, tx = hx + [0, -10, 10, 0][m.dir], ty = hy - 13;
       g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
     } else if (d.sx === 'wet') {
       g.fillStyle = 'rgba(120,200,255,0.9)'; const k = Math.floor(clock * 3) % 3; g.fillRect(d.x - cx - 6 + k * 4, d.y - cy - 5, 1, 1); g.fillRect(d.x - cx + 4 - k * 3, d.y - cy - 9, 1, 1);
@@ -8179,7 +8836,7 @@ body.touch .card .ckey{display:none}
     const FONT = 'BerryPixel,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
     const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = Math.round(size) + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
     const fs = Math.max(12, Math.min(16, z * 4.2));
-    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 30) * z, '#fff8e0', fs, (5 - d) * 1.6); }
+    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 44) * z, '#fff8e0', fs, (5 - d) * 1.6); }
     // 目标卡指着的地方离得远时，主角身边画一个小箭头
     const tg = !S.room.interior && !BI.U.blocking() && BI.game.goalTarget && BI.game.goalTarget();
     if (tg) {
@@ -8192,8 +8849,8 @@ body.touch .card .ckey{display:none}
       }
     }
     for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + (f.big ? 0.9 : 0.35) * (1 - k), bo = f.big ? Math.abs(Math.sin(f.t * 10)) * Math.max(0, 1 - f.t * 1.6) * 9 : 0; text(f.text, (f.x * T - cx) * z + (f.dx || 0) * f.t * z * 14, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34 - bo, f.col, (fs + 1) * pop * (f.big || 1), Math.min(1, (1.4 - f.t) * 2.5)); }
-    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 32) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
-    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
+    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 46) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
+    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 58) * z, '#fff8b0', fs + 2, S.hold.t * 6);
     if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }
     if (BI.P) BI.P.overlay(og, text, cx, cy, z, clock, fs);
     // 转场：以主角为圆心张开的圆
@@ -8884,9 +9541,11 @@ body.touch .card .ckey{display:none}
     const box = $('title'); titleOn = true; box.style.display = 'flex';
     const look = save ? save.look.slice() : [1, Math.floor(Math.random() * 6), Math.floor(Math.random() * 8), Math.floor(Math.random() * 8), 0, 0, 0];
     while (look.length < 7) look.push(0);
-    const pv = h('canvas', { class: 'preview', width: '16', height: '28' }), pg = pv.getContext('2d');
+    const pv = h('canvas', { class: 'preview', width: '32', height: '44' }), pg = pv.getContext('2d');
     let dir = 0;
-    const redraw = () => { pg.clearRect(0, 0, 16, 28); pg.drawImage(G.charFrames(G.lookToOpts(look))[dir][0], 0, 0); };
+    let rig = null, lk = '', fi = 0, seen = false;
+    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 32, 44); pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0); };
+    const tm = setInterval(() => { if (!pv.isConnected) { if (seen) clearInterval(tm); return; } seen = true; fi = (fi + 1) % 8; redraw(); }, 115); // 预览里的小人一直在原地走
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
     const name = h('input', { class: 'inp', maxlength: '8', placeholder: '给自己起个名字', value: save ? save.name : '' });
@@ -9199,7 +9858,7 @@ body.touch .card .ckey{display:none}
   P.overlay = function (og, text, cx, cy, z, clock, fs) {
     const m = S.me;
     if (combo >= 2 && comboT > 0 && !S.room.interior) {
-      const X = (m.x * T - cx) * z + 18 * z, Y = (m.y * T - cy - 30) * z, k = 1 + 0.45 * pop;
+      const X = (m.x * T - cx) * z + 18 * z, Y = (m.y * T - cy - 40) * z, k = 1 + 0.45 * pop;
       const col = combo >= 20 ? '#ff6f92' : combo >= 10 ? '#ff9a5a' : combo >= 5 ? '#ffd34a' : '#fff8d0';
       text('×' + combo, X, Y, col, fs * 1.7 * k, 1);
       const w = 30 * Math.max(1, z / 3), h = Math.max(3, z);
@@ -9351,65 +10010,94 @@ body.touch .card .ckey{display:none}
   IC.cd_leaf = (p) => { p.el(8, 8, 5, 6, '#5ac84a').ln(4, 13, 11, 3, '#2a7a2a').p(6, 6, '#b8f0a0').r(11, 10, 3, 1, '#f0506a').r(12, 9, 1, 3, '#f0506a'); };
 
   function blob(w, h, fn) { const p = new P_(w, h); fn(p); return p.outline().c; }
-  // 绿豆仔：一只大眼睛的小绿团，成群冲过来
-  SPR.grub = [0, 1].map((f) => blob(14, 13, (p) => {
-    const y = f ? 1 : 0;
-    p.ln(7, 3 + y, 4, 0 + y, '#3e9a32').p(4, 0 + y, '#ff6af0');
-    p.r(3, 11, 2, 2 - f, '#3e9a32').r(9, 11, 2, 1 + f, '#3e9a32');
-    p.el(7, 7.5 + y * 0.4, 6, 4.2 - y * 0.4, '#5cc84a').el(7, 6.4 + y * 0.4, 5, 3, '#8ae870');
-    p.el(7, 6.5 + y * 0.3, 2.8, 2.6, '#ffffff');
-    p.r(5, 10 + y, 4, 1, '#2a6a22');
-  }));
-  // 果冻怪：半透明的粉紫果冻，被打爆会分成两只绿豆仔
-  SPR.jelly = [0, 1].map((f) => blob(18, 16, (p) => {
-    const y = f ? 1 : 0;
-    p.r(2, 4 + y, 14, 11 - y, '#c870e0').r(3, 3 + y, 12, 1, '#c870e0').r(3, 4 + y, 12, 9 - y, '#e090f0').r(4, 5 + y, 3, 2, '#fff0ff');
-    p.el(9, 10, 3, 2.4, '#8a3ab0').el(9, 10, 1.5, 1.2, '#ffb0f0');
-    p.r(2, 14, 3, 1, '#a050c0').r(13, 14, 3, 1, '#a050c0');
-  }));
-  // 铁皮机甲：慢、硬，手环的子弹只算一半
-  SPR.mech = [0, 1].map((f) => blob(20, 22, (p) => {
-    const y = f ? 1 : 0, M1 = '#8a94a4', M2 = '#6a7080', M3 = '#c8d0dc';
-    p.r(4, 15, 4, 6 + (f ? -1 : 0), M2).r(12, 15, 4, 6 + (f ? 0 : -1), M2).r(3, 20, 6, 2, '#4a5060').r(11, 20, 6, 2, '#4a5060');
-    p.r(2, 5 + y, 16, 11, M1).r(3, 5 + y, 14, 2, M3).r(2, 14 + y, 16, 2, M2);
-    p.r(5, 8 + y, 10, 4, '#1a2a3a').r(6, 9 + y, 8, 2, '#2a8a90');
-    p.r(0, 7 + y, 2, 6, M2).r(18, 7 + y, 2, 6, M2).r(8, 1 + y, 4, 4, M2).r(9, 0 + y, 2, 1, '#ff6a6a');
-  }));
-  // 飞眼：会飞、会远程射光球
-  SPR.eye = [0, 1].map((f) => blob(18, 14, (p) => {
-    const w = f ? 2 : 0;
-    p.r(0, 4 - w, 4, 3 + w, '#8a6ad8').r(14, 4 - w, 4, 3 + w, '#8a6ad8').r(1, 5 - w, 2, 1, '#c8b0ff').r(15, 5 - w, 2, 1, '#c8b0ff');
-    p.el(9, 7, 5.5, 5.5, '#b080f0').el(9, 7, 4.2, 4.2, '#fff8ff');
-    p.r(8, 12, 1, 2, '#8a6ad8').r(10, 12, 1, 2, '#8a6ad8');
-  }));
-  // 大眼王：围城最后一波的首领
-  SPR.boss = [0, 1].map((f) => blob(40, 34, (p) => {
-    const y = f ? 1 : 0;
-    for (let i = 0; i < 6; i++) { const x = 6 + i * 5.6, sw = (i + f) % 2 ? 1 : -1; p.ln(x, 24, x + sw * 2, 32, '#7a4ab8').ln(x + 1, 24, x + 1 + sw * 2, 32, '#9a6ad8'); }
-    p.el(20, 17 + y, 17, 10, '#8a5ad0').el(20, 14 + y, 15, 9, '#a87af0').el(14, 10 + y, 5, 2.5, '#d8c0ff');
-    p.el(20, 15 + y, 8, 7, '#fff8ff');
-    p.r(5, 19 + y, 3, 2, '#6af8e0').r(32, 19 + y, 3, 2, '#6af8e0').r(17, 2 + y, 6, 3, '#6a3aa8').r(19, 0 + y, 2, 2, '#ffe070');
-  }));
+  // 外星人：逐部件光影 + 彩色描边（和岛民同一套画法），每种 4 帧
+  const B_ = (w, h) => new G.Buf(w, h);
+  // 每帧身体（和眼睛）上下挪多少
+  const DY = { grub: [0, 1, 1, 2], jelly: [0, 1, 1, 0], mech: [0, 1, 0, 1], eye: [0, 0, 1, 1], boss: [0, 1, 1, 0] };
+  // 绿豆仔：一只大眼睛的小绿团，成群蹦过来（起跳拉长 / 空中收脚 / 空中 / 落地压扁）
+  SPR.grub = [0, 1, 2, 3].map((f) => {
+    const b = B_(16, 16), y = DY.grub[f], G1 = 0x5cc84a, G2 = 0x3e9a32, sq = [-0.6, 0, 0.2, 0.9][f];
+    const ft = f === 1 || f === 2 ? -1 : 0;
+    b.ell(4.6 - sq * 0.5, 14 + ft, 1.9, 1.2, G2); b.ell(11.4 + sq * 0.5, 14 + ft, 1.9, 1.2, G2);
+    b.cap(9, 6 + y, 6.5 + (f % 2), 1.6 + y, 0.6, G2); b.ell(6.5 + (f % 2), 1.6 + y, 1.3, 1.3, 0xff6af0);
+    const bd = b.ell(8, 9.2 + y + sq * 0.5, 6.4 + sq, 4.8 - sq, G1);
+    b.ell(8, 11.2 + y + sq * 0.6, 4 + sq * 0.6, 1.7, 0x9af080, { line: 0, grp: bd, flat: 1 });
+    b.on(11, 6 + y, 0x3e9a32, bd); b.on(12, 7 + y, 0x3e9a32, bd); b.on(4, 7 + y, 0x3e9a32, bd);
+    b.ell(8, 8 + y, 3.1, 2.9, 0xffffff, { line: 1, grp: bd, flat: 1 });
+    b.px(7, 12 + y, 0x2a6a22); b.px(8, 12 + y, 0x2a6a22); b.px(9, 12 + y, 0x2a6a22);
+    return b.done();
+  });
+  // 果冻怪：半透明的粉紫果冻，肚子里有泡泡，被打爆会分成两只绿豆仔
+  SPR.jelly = [0, 1, 2, 3].map((f) => {
+    const b = B_(22, 19), y = DY.jelly[f], w = [0, 0.6, 0.3, -0.3][f], C1 = 0xe090f0, C2 = 0xb060d0;
+    const bd = b.ell(11, 11 + y * 0.5, 9.4 + w, 7.6 - w * 0.6 - y * 0.3, C1, { clip: (x, yy) => yy <= 16 });
+    for (let x = 3; x <= 19; x++) if ((x + f) % 4 === 0) b.px(x, 17, C2);
+    b.ell(11, 13 + y * 0.5, 3.4, 2.6, 0x9a4ac0, { line: 0, grp: bd }); b.ell(11, 13 + y * 0.5, 1.6, 1.2, 0xffb0f0, { line: 0, grp: bd, flat: 1 });
+    for (const [bx, by2] of [[5, 13 - (f % 2)], [16, 12 + (f % 2)], [14, 15]]) { b.px(bx, by2 + y, 0xfff0ff); b.px(bx + 1, by2 + y, 0xf8c8ff); }
+    for (let x = 6; x <= 9; x++) b.on(x, 5 + y + (x === 6 ? 1 : 0), 0xfff0ff, bd);
+    b.on(5, 7 + y, 0xfff0ff, bd);
+    for (const ex of [7.5, 14.5]) b.ell(ex, 9 + y, 1.9, 2.3, 0xffffff, { grp: bd, flat: 1 });
+    return b.done();
+  });
+  // 铁皮机甲：慢、硬，手环的子弹只算一半（一步一步踩过来）
+  SPR.mech = [0, 1, 2, 3].map((f) => {
+    const b = B_(24, 26), y = DY.mech[f], M1 = 0x8a94a4, M2 = 0x6a7080, M3 = 0xc8d0dc, M4 = 0x4a5060;
+    const ll = f === 1 ? -2 : 0, rl = f === 3 ? -2 : 0;
+    for (const [x, l] of [[8, ll], [16, rl]]) { b.box(x - 2, 17 + y, 4, 5 + l - y, M2, { rr: 0 }); b.box(x - 3, 22 + l, 6, 3, M4, { rr: 1 }); b.px(x - 1, 19 + y, M3); }
+    b.cap(12, 4 + y, 12, 1 + y, 0.6, M4); b.ell(12, 1 + y, 1.2, 1.2, 0xff6a6a);
+    for (const s2 of [-1, 1]) { b.box(s2 < 0 ? 0 : 20, 8 + y + (f % 2 ? s2 : 0), 4, 8, M2, { rr: 1 }); b.px(s2 < 0 ? 1 : 22, 15 + y + (f % 2 ? s2 : 0), 0xffb040); }
+    const bd = b.box(3, 4 + y, 18, 14, M1, { rr: 1 });
+    for (const s2 of [3, 17]) b.ell(s2 + 2, 6 + y, 3, 2.4, M3, {});
+    b.box(7, 9 + y, 10, 4, 0x1a2a3a, { rr: 1, flat: 1, grp: bd });
+    for (let x = 4; x <= 19; x++) b.on(x, 14 + y, M2, bd);
+    for (const [x, yy] of [[5, 16], [18, 16], [11, 16], [12, 16]]) b.on(x, yy + y, M3, bd);
+    b.on(11, 15 + y, 0x6af8e0, bd); b.on(12, 15 + y, 0x6af8e0, bd);
+    return b.done();
+  });
+  // 飞眼：会飞、会远程射光球（翅膀扇四下）
+  SPR.eye = [0, 1, 2, 3].map((f) => {
+    const b = B_(22, 17), y = DY.eye[f], wy = [-3, 0, 3, 0][f], C1 = 0xb080f0, C2 = 0x8a6ad8;
+    for (const s2 of [-1, 1]) { const x0 = 11 + s2 * 5, x1 = 11 + s2 * 10.5; b.tri(x0, 4 + y, x1, 2 + wy + y, x0 + s2 * 0.5, 12 + y, C2); b.tri(x1 - s2 * 1.5, 4 + wy + y, x1, 2 + wy + y, x1 - s2 * 0.5, 7 + wy * 0.5 + y, C2, { grp: b.k }); b.ln(Math.round(x0 + s2 * 2), 6 + y, Math.round(x1 - s2 * 1.5), 3 + wy + y, 0xc8b0ff); }
+    b.cap(9.5, 13 + y, 8.5 + (f % 2), 16, 0.6, C2); b.cap(12.5, 13 + y, 13.5 - (f % 2), 16, 0.6, C2);
+    const bd = b.ell(11, 8.5 + y, 6.6, 6.6, C1);
+    b.ell(11, 8.5 + y, 5.1, 5.1, 0xfff8ff, { grp: bd, flat: 1 });
+    for (let x = 0; x < 3; x++) b.px(8 + x, 6 + y, 0xffffff);
+    return b.done();
+  });
+  // 大眼王：围城最后一波的首领（触手一甩一甩）
+  SPR.boss = [0, 1, 2, 3].map((f) => {
+    const b = B_(48, 40), y = DY.boss[f], C1 = 0xa87af0, C2 = 0x8a5ad0, C3 = 0x6a3aa8;
+    for (let i = 0; i < 7; i++) { const x = 7 + i * 5.6, ph = (f + i) % 4, sw = [-2, -0.5, 2, 0.5][ph]; b.cap(x, 26 + y, x + sw, 33, 1.7, C2); b.cap(x + sw, 33, x + sw * 1.6 + (i < 3 ? -1.5 : 1.5), 37.5, 1.2, C2, { grp: b.k }); b.px(Math.round(x + sw - 0.5), 34, 0xd8c0ff); }
+    for (const s2 of [-1, 1]) { const x = 24 + s2 * 9; b.tri(x - 2.5, 8 + y, x + 2.5, 8 + y, x + s2 * 1.5, 1 + y, C3); }
+    b.tri(21, 7 + y, 27, 7 + y, 24, -0.5 + y, C3); b.ell(24, 3 + y, 1.6, 1.6, 0xffe070);
+    const bd = b.ell(24, 20 + y, 21, 12, C2);
+    b.ell(24, 16.5 + y, 18, 10, C1, { grp: bd });
+    for (let x = 12; x <= 19; x++) b.on(x, 9 + y + Math.round(Math.abs(x - 15.5) * 0.3), 0xd8c0ff, b.k);
+    b.ell(24, 17 + y, 10, 8.8, 0xfff8ff, { flat: 1 });
+    for (const s2 of [-1, 1]) { b.ell(24 + s2 * 16, 22 + y, 1.8, 1.3, 0x6af8e0, { flat: 1, line: 0, grp: bd }); b.px(24 + s2 * 16, 22 + y, 0xe8fffc); }
+    for (let x = 18; x <= 30; x += 3) b.on(x, 28 + y, 0x6af8e0, bd);
+    return b.done();
+  });
   // 眼睛单独画：会盯着你看、会眨眼、挨打时眯成 ><，发怒时皱眉
   // [x, y, 第二帧下移, 眼白半径 x, y, 眼珠半径, 眼珠颜色, 瞳孔半径, 能转多远, 眼皮颜色]
   const EYES = {
-    grub: [[7, 6.5, 0.3, 2.8, 2.6, 1.2, '#1a1a2a', 0, 1.2, '#8ae870']],
-    jelly: [[5.5, 8, 1, 1.4, 1.9, 1.1, '#2a1a3a', 0, 0.8, '#e090f0'], [11.5, 8, 1, 1.4, 1.9, 1.1, '#2a1a3a', 0, 0.8, '#e090f0']],
-    eye: [[9, 7, 0, 4.2, 4.2, 2.4, '#e84a8a', 1.2, 1.6, '#b080f0']],
-    boss: [[20, 15, 1, 8, 7, 5, '#ff4a7a', 2.6, 2.4, '#a87af0']],
+    grub: [[8, 8, 1, 3.1, 2.9, 1.3, '#1a1a2a', 0, 1.3, '#8ae870']],
+    jelly: [[7.5, 9, 1, 1.9, 2.3, 1.1, '#2a1a3a', 0, 0.8, '#e090f0'], [14.5, 9, 1, 1.9, 2.3, 1.1, '#2a1a3a', 0, 0.8, '#e090f0']],
+    eye: [[11, 8.5, 1, 5.1, 5.1, 2.9, '#e84a8a', 1.4, 1.8, '#b080f0']],
+    boss: [[24, 17, 1, 10, 8.8, 6, '#ff4a7a', 3, 2.8, '#a87af0']],
   };
   const eyeC = new Map(), DK = '#2a1e2a';
   function eyeSpr(k, f, lx, ly, st) {
     const key = k + f + lx + ',' + ly + st; let c = eyeC.get(key); if (c) return c;
     const K = KIND[k], p = new P_(K.w, K.h);
     if (k === 'mech') { // 机甲：面罩里一个亮点扫来扫去
-      const y = 9 + f;
-      if (st === 'h') p.r(6, y, 8, 2, '#ff6a6a').r(7, y, 1, 1, '#ffffff').r(12, y + 1, 1, 1, '#ffffff');
-      else if (st === 'a') p.r(6, y, 8, 2, '#d83a3a').r(9 + lx * 2, y, 2, 2, '#fff0c0');
-      else if (st === 'b') p.r(6, y + 1, 8, 1, '#3ab8c0');
-      else p.r(6, y + 1, 8, 1, '#4ad8d0').r(9 + lx * 3, y, 2, 2, '#e8ffff');
+      const y = 10 + DY.mech[f];
+      if (st === 'h') p.r(8, y, 8, 2, '#ff6a6a').r(9, y, 1, 1, '#ffffff').r(14, y + 1, 1, 1, '#ffffff');
+      else if (st === 'a') p.r(8, y, 8, 2, '#d83a3a').r(11 + lx * 2, y, 2, 2, '#fff0c0');
+      else if (st === 'b') p.r(8, y + 1, 8, 1, '#3ab8c0');
+      else p.r(8, y + 1, 8, 1, '#4ad8d0').r(11 + lx * 3, y, 2, 2, '#e8ffff').r(10 + lx * 3, y + 1, 4, 1, '#8af0e8');
     } else for (const e of EYES[k]) {
-      const x = e[0], y = e[1] + e[2] * f;
+      const x = e[0], y = e[1] + e[2] * DY[k][f];
       if (st === 'b' || st === 'h') {
         p.el(x, y, e[3] + 0.5, e[4] + 0.5, e[9]);
         if (st === 'b') p.r(Math.round(x - e[3]), Math.round(y), Math.max(2, Math.round(e[3] * 2)), 1, DK);
@@ -9594,11 +10282,11 @@ body.touch .card .ckey{display:none}
 
   /* ================= 外星人 ================= */
   const KIND = {
-    grub: { n: '绿豆仔', hp: 3, sp: 2.3, dmg: 1, xp: 3, r: 0.36, w: 14, h: 13, cap: 'f_cgrub', score: 30, crys: 0.35 },
-    jelly: { n: '果冻怪', hp: 9, sp: 1.5, dmg: 1, xp: 6, r: 0.48, w: 18, h: 16, cap: 'f_cjelly', score: 60, crys: 0.6, split: 1 },
-    mech: { n: '铁皮机甲', hp: 24, sp: 1.05, dmg: 2, xp: 14, r: 0.55, w: 20, h: 22, cap: 'f_cmech', score: 150, crys: 1, armor: 0.5 },
-    eye: { n: '飞眼', hp: 7, sp: 1.9, dmg: 1, xp: 8, r: 0.42, w: 18, h: 14, cap: 'f_ceye', score: 80, crys: 0.6, fly: 1, ranged: 1 },
-    boss: { n: '大眼王', hp: 220, sp: 0.75, dmg: 2, xp: 120, r: 1.1, w: 40, h: 34, score: 2000, crys: 6, fly: 1, boss: 1 },
+    grub: { n: '绿豆仔', hp: 3, sp: 2.3, dmg: 1, xp: 3, r: 0.36, w: 16, h: 16, cap: 'f_cgrub', score: 30, crys: 0.35 },
+    jelly: { n: '果冻怪', hp: 9, sp: 1.5, dmg: 1, xp: 6, r: 0.48, w: 22, h: 19, cap: 'f_cjelly', score: 60, crys: 0.6, split: 1 },
+    mech: { n: '铁皮机甲', hp: 24, sp: 1.05, dmg: 2, xp: 14, r: 0.55, w: 24, h: 26, cap: 'f_cmech', score: 150, crys: 1, armor: 0.5 },
+    eye: { n: '飞眼', hp: 7, sp: 1.9, dmg: 1, xp: 8, r: 0.42, w: 22, h: 17, cap: 'f_ceye', score: 80, crys: 0.6, fly: 1, ranged: 1 },
+    boss: { n: '大眼王', hp: 220, sp: 0.75, dmg: 2, xp: 120, r: 1.1, w: 48, h: 40, score: 2000, crys: 6, fly: 1, boss: 1 },
   };
   const foes = [], bolts = [], orbs = [], gems = [], fxs = [], chunks = [], decals = [];
   const vr = Math.random; // 只影响画面的随机数（不打乱每日挑战的种子）
@@ -9754,10 +10442,10 @@ body.touch .card .ckey{display:none}
     return n + k;
   };
   // 主角挨打
-  let iT = 0, downT = 0;
+  let iT = 0, downT = 0, shotT = 0, shotD = 0, hurtT = 0;
   function hurtMe(n, from) {
     const h = hero(); if (!h || iT > 0 || downT > 0 || cardOpen) return;
-    h.hp -= n; iT = 1; hudKey = '';
+    h.hp -= n; iT = 1; hurtT = 0.4; hudKey = '';
     A.play('hurt'); A.play('thump'); R().shake(2.5); S.freeze = 0.07; game.fx('spark', S.me.x, S.me.y - 0.8, 10, '#ff6a8a'); hurtFlash(n >= 2 || h.hp <= 1); buzz(n >= 2 ? 120 : 70); R().punch(0.025);
     if (from) { const d = Math.hypot(S.me.x - from.x, S.me.y - from.y) || 1, ux = (S.me.x - from.x) / d, uy = (S.me.y - from.y) / d; S.me.vx += ux * 7; S.me.vy += uy * 7; R().kick(ux * 4, uy * 3); }
     if (P() && P().breakCombo) P().breakCombo();
@@ -9778,6 +10466,7 @@ body.touch .card .ckey{display:none}
     const h = hero(); if (!h || !armed()) return;
     applyPerks();
     if (iT > 0) iT -= dt;
+    if (shotT > 0) shotT -= dt; if (hurtT > 0) hurtT -= dt;
     if (downT > 0) { downT -= dt; if (downT <= 0) { const c = sg ? sg.core : coreAt(); S.me.x = c.x; S.me.y = c.y + 1.2; h.hp = maxHp(); iT = 2; hudKey = ''; game.fx('spark', S.me.x, S.me.y - 1, 16, '#6af8e0'); A.play('warp'); } }
     if (pk('regen') && h.hp < maxHp() && (regenT += dt) > 20) { regenT = 0; heal(1); }
     for (const [i, t] of bigs) { if (t - dt <= 0) bigs.delete(i); else bigs.set(i, t - dt); }
@@ -9934,7 +10623,7 @@ body.touch .card .ckey{display:none}
       const an = a0 + (k - (n - 1) / 2) * 0.17, [dm, crit] = dmgOf(1.5 + 0.75 * pk('power'));
       bolts.push({ x: sx, y: sy, vx: Math.cos(an) * 14, vy: Math.sin(an) * 14, t: 0, dmg: dm, crit, pierce: pk('pierce'), hit: [], col: crit ? '#ffd34a' : '#6af8e0', mob: best.mob, drone: best.drone });
     }
-    A.play('pew');
+    A.play('pew'); shotT = 0.22; shotD = Math.abs(Math.cos(a0)) > Math.abs(Math.sin(a0)) * 0.8 ? (Math.cos(a0) < 0 ? 1 : 2) : Math.sin(a0) < 0 ? 3 : 0;
     fxs.push({ k: 'muz', x: sx + Math.cos(a0) * 0.45, y: sy + Math.sin(a0) * 0.45, t: 0, life: 0.07 }); // 枪口火光 + 一点点后坐
     R().kick(-Math.cos(a0) * 0.5, -Math.sin(a0) * 0.4);
   }
@@ -10173,7 +10862,7 @@ body.touch .card .ckey{display:none}
     }
     // 外星人：会眨眼、眼珠跟着你转；挨打压扁再弹回来；各有各的走路样子
     for (const a of foes) {
-      const K = KIND[a.k], f = Math.floor(a.ph) % 2, s0 = SPR[a.k][f], fl = a.flash > 0, s = fl ? G.white(s0) : s0;
+      const K = KIND[a.k], f = a.k === 'grub' ? Math.floor((((a.ph % 1) + 1) % 1) * 4) : ((Math.floor(a.ph * 2) % 4) + 4) % 4, s0 = SPR[a.k][f], fl = a.flash > 0, s = fl ? G.white(s0) : s0;
       const X0 = a.x * T, Y0 = a.y * T, rise = a.rise > 0 ? a.rise / 0.5 : 0, capK = a.cap ? a.cap / 0.6 : 1;
       let hov = K.fly ? 6 + Math.sin(a.t * 4 + a.x) * 2 : 0, sx = 1, sy = 1, ox = 0, oy = 0;
       if (a.k === 'grub' && a.frz <= 0 && !a.rise) { const hp_ = Math.abs(Math.sin(a.ph * PI)); hov += Math.round(hp_ * (a.fear > 0 ? 4 : 3)); if (hp_ < 0.25) { sx += 0.14; sy -= 0.14; } } // 一蹦一蹦
@@ -10364,7 +11053,7 @@ body.touch .card .ckey{display:none}
   // 读档 / 换存档时把场上的清掉
   const start0 = game.start;
   game.start = function () { foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; cd = 100; downT = 0; iT = 0; const r = start0.apply(this, arguments); applyPerks(); hudKey = ''; return r; };
-  Z.KIND = KIND; Z.emote = emote; Z.burst = burst; Z.decal = decal; Z.buzz = buzz; Z.coreAt = coreAt; Z.isle = isle; Z.armed = armed; Z.down = () => downT > 0; Z.fxs = fxs; Z.arc = arc; Z.cardOpen = () => cardOpen;
+  Z.KIND = KIND; Z.SPR = SPR; Z.eyeSpr = (k, f, lx, ly, st) => eyeSpr(k, f, lx, ly, st); Z.emote = emote; Z.burst = burst; Z.decal = decal; Z.buzz = buzz; Z.coreAt = coreAt; Z.isle = isle; Z.armed = armed; Z.down = () => downT > 0; Z.shot = () => (shotT > 0 && downT <= 0 ? { k: 1 - shotT / 0.22, dir: shotD } : null); Z.hurtT = () => hurtT; Z.fxs = fxs; Z.arc = arc; Z.cardOpen = () => cardOpen;
   Z.debug = { calm: () => { foes.length = orbs.length = bolts.length = 0; iT = 0; downT = 0; Z.hold = true; }, state: () => ({ iT, downT, cardOpen, pend, blocking: U.blocking(), b0: blk0(), freeze: S.freeze, lock: S.me.lock }), spawn: (k, dx, dy) => spawn(k || 'grub', S.me.x + (dx == null ? 3 : dx), S.me.y + (dy || 0)), clear: () => { foes.length = 0; }, cards: () => { pend++; }, choose, endNow: (won) => sg && endSiege(won), offer };
 })();
 </script>
@@ -10429,9 +11118,9 @@ body.touch .card .ckey{display:none}
   }
   C.say = say;
   function posOf(who) {
-    if (who === 'me') return { x: S.me.x, y: S.me.y, h: 40 };
-    if (who === 'obi') { const o = obiAt(); return o ? { x: o.x, y: o.y, h: 30 } : null; }
-    return who.st ? { x: who.st.x, y: who.st.y, h: 37 } : null;
+    if (who === 'me') return { x: S.me.x, y: S.me.y, h: 50 };
+    if (who === 'obi') { const o = obiAt(); return o ? { x: o.x, y: o.y, h: 36 } : null; }
+    return who.st ? { x: who.st.x, y: who.st.y, h: 49 } : null;
   }
   const npc = (id) => S.npcs.find((n) => n.def.id === id && n.st);
 
@@ -10472,7 +11161,7 @@ body.touch .card .ckey{display:none}
   }
   function release(won) {
     let k = 0;
-    for (const c of crew) { const n = c.n; if (n.hold && n.hold.sg) n.hold = null; setTimeout(() => line(n, won ? 'win' : 'lose'), 300 + k++ * 700); if (won) n.hopT = 0.34; }
+    for (const c of crew) { const n = c.n; if (n.hold && n.hold.sg) n.hold = null; setTimeout(() => line(n, won ? 'win' : 'lose'), 300 + k++ * 700); if (won) { n.hopT = 0.34; n.cheerT = 2.4; } else n.sadT = 3.5; }
     crew = []; spits.length = 0;
     if (obi) obi.on = 0;
   }
@@ -10481,7 +11170,7 @@ body.touch .card .ckey{display:none}
     const core = sg.core, fight = sg.st === 'wave';
     for (const c of crew) {
       const n = c.n; if (S.talkNpc === n) continue;
-      c.cd -= dt; c.talk -= dt; if (c.sw > 0) c.sw -= dt;
+      c.cd -= dt; c.talk -= dt; if (c.sw > 0) c.sw -= dt; if (c.cast > 0) c.cast -= dt;
       switch (c.id) {
         case 'laoxiong': { // 老熊：抄起棍子冲上去
           const a = fight && nearestFoe(c.x, c.y, 6.5, (a) => Math.hypot(a.x - core.x, a.y - core.y) < 11);
@@ -10516,7 +11205,7 @@ body.touch .card .ckey{display:none}
           if (!walk(c, c.home.x, c.home.y, 2.2, dt)) break;
           if (fight && c.cd <= 0) {
             let best = null; for (const a of Z.foes()) { if (a.rise > 0 || a.cap || a.frz > 0 || Z.KIND[a.k].boss) continue; if (Math.hypot(a.x - c.x, a.y - c.y) > 5.5) continue; if (!best || a.hp > best.hp) best = a; }
-            if (best) { c.cd = 7; face(c, best.x, best.y); Z.freeze(best, 2.4); Z.fxs.push({ k: 'bolt', x: c.x, y: c.y - 0.9, x2: best.x, y2: best.y - 0.5, t: 0, life: 0.3, col: '190,235,255' }); game.fx('spark', c.x, c.y - 1, 6, '#d8f4ff'); if (c.talk <= 0) { c.talk = 6 + vr() * 5; line(n, 'act'); } }
+            if (best) { c.cd = 7; c.cast = 0.5; face(c, best.x, best.y); Z.freeze(best, 2.4); Z.fxs.push({ k: 'bolt', x: c.x, y: c.y - 0.9, x2: best.x, y2: best.y - 0.5, t: 0, life: 0.3, col: '190,235,255' }); game.fx('spark', c.x, c.y - 1, 6, '#d8f4ff'); if (c.talk <= 0) { c.talk = 6 + vr() * 5; line(n, 'act'); } }
             else c.cd = 0.5;
           }
           break;
@@ -10541,14 +11230,14 @@ body.touch .card .ckey{display:none}
   Z.obi = () => (obi ? { x: obi.x, y: obi.y, hop: obi.hop } : null);
   function obiTick(dt) {
     if (!obi) return;
-    const me = S.me, sg = Z.siege(); obi.t += dt; obi.cd -= dt;
-    const mv = (tx, ty, sp) => { const dx = tx - obi.x, dy = ty - obi.y, d = Math.hypot(dx, dy); if (d < 0.12) return true; if (d > 12) { obi.x = tx; obi.y = ty; return true; } const k = Math.min(d, sp * dt) / d; obi.x += dx * k; obi.y += dy * k; obi.hop = Math.round(Math.abs(Math.sin(obi.t * 12)) * 2); return false; };
+    const me = S.me, sg = Z.siege(); obi.t += dt; obi.cd -= dt; obi.mvg = false; if (obi.fix > 0) obi.fix -= dt; if (obi.cheer > 0) obi.cheer -= dt;
+    const mv = (tx, ty, sp) => { const dx = tx - obi.x, dy = ty - obi.y, d = Math.hypot(dx, dy); if (d < 0.12) return true; if (d > 12) { obi.x = tx; obi.y = ty; return true; } const k = Math.min(d, sp * dt) / d; obi.x += dx * k; obi.y += dy * k; obi.mvg = true; obi.dir = dx < -0.02 ? 1 : dx > 0.02 ? 2 : obi.dir; obi.hop = Math.round(Math.abs(Math.sin(obi.t * 12)) * 2); return false; };
     obi.hop = 0;
     if (!obi.on || !sg) { if (mv(obi.hx, obi.hy, 3)) obi = null; return; }
     const core = sg.core, hurt = core.hp < core.max * 0.85;
     if (hurt) {
       if (mv(core.x + 1, core.y + 0.5, 3.6) && obi.cd <= 0) { // 修基地
-        obi.cd = 1.6; core.hp = Math.min(core.max, core.hp + 1); A.play('fix', { em: 'subtle' }); game.fx('spark', core.x + 0.4, core.y - 0.5, 4, '#6af8e0'); obi.hop = 3;
+        obi.cd = 1.6; obi.fix = 0.5; core.hp = Math.min(core.max, core.hp + 1); A.play('fix', { em: 'subtle' }); game.fx('spark', core.x + 0.4, core.y - 0.5, 4, '#6af8e0'); obi.hop = 3;
         S.floats.push({ text: '+1', col: '#6af8e0', x: core.x + 0.3, y: core.y - 1.2, t: 0 });
         if (vr() < 0.12) say('obi', pick(LINES.obi.fix));
       }
@@ -10558,7 +11247,7 @@ body.touch .card .ckey{display:none}
   C.onKill = function (a, src) {
     if (src === 'npc' || src === 'tower') return;
     const n = performance.now(); streak.push(n); while (streak.length && n - streak[0] > 2500) streak.shift();
-    if (streak.length >= 4 && n > cheerT && obi && obi.on) { cheerT = n + 9000; streak.length = 0; say('obi', pick(LINES.obi.cheer)); obi.hop = 4; }
+    if (streak.length >= 4 && n > cheerT && obi && obi.on) { cheerT = n + 9000; streak.length = 0; say('obi', pick(LINES.obi.cheer)); obi.hop = 4; obi.cheer = 1.4; }
   };
 
   /* ================= 胜利 / 失败 ================= */
@@ -10576,6 +11265,30 @@ body.touch .card .ckey{display:none}
 
   /* ================= 平时的招牌小动作 ================= */
   // 每个人隔一阵做一次：团子蹦两下、阿墨打哈欠、栗子抛橡果、波波吐舌头抓虫、老熊哼歌、小雪原地转一圈
+  /* 居民这一帧的姿势（render.js 来问）：打架、躲、坐、吐泡泡、施法、欢呼、沮丧、招牌小动作 */
+  C.npcPose = function (n, clock) {
+    const id = n.def.id, ph = n.i * 0.37, run = () => ({ p: 'run', i: Math.floor((clock + ph) * 15) % 8 });
+    if (n.cheerT > 0) return { p: 'cheer', i: Math.floor((clock + ph) * 6) % 2 };
+    if (n.sadT > 0) return { p: 'sad', i: Math.floor(clock * 2) % 2 };
+    const c = n.hold && n.hold.sg ? crew.find((q) => q.n === n) : null;
+    if (c) switch (id) {
+      case 'laoxiong': if (c.sw > 0) return { p: 'swing', i: Math.min(2, Math.floor((1 - c.sw / 0.28) * 3)), d: c.swd < 0 ? 1 : 2 }; return c.mv ? run() : { p: 'angry', i: Math.floor(clock * 2.5) % 2 };
+      case 'tuanzi': return c.mv ? run() : { p: 'scared', i: Math.floor(clock * 12) % 2 };
+      case 'amo': return c.sw > 0 ? { p: 'swing', i: 1, d: c.swd < 0 ? 1 : 2 } : { p: 'sit', i: 0, f: Math.floor(clock * 0.7 + ph) % 4 === 0 ? 'b' : null };
+      case 'lizi': return c.mv ? run() : null;
+      case 'bobo': return c.tongue > 0 ? { p: 'shout', i: 1 } : c.mv ? run() : null;
+      case 'xiaoxue': return c.cast > 0 ? { p: 'shoot', i: c.cast > 0.38 ? 1 : 0 } : c.mv ? run() : null;
+    }
+    if (n.sgT > 0 && n.st && !n.st.moving) switch (id) {
+      case 'tuanzi': return { p: 'hop', i: n.hopT > 0 ? 1 : 0 };
+      case 'amo': return { p: 'sleep', i: Math.floor(clock * 1.5) % 2 };
+      case 'lizi': return { p: 'hold', i: Math.floor(clock * 5) % 2, d: 0 };
+      case 'bobo': return { p: 'shout', i: 0 };
+      case 'laoxiong': return { p: 'idle', i: Math.floor(clock * 4) % 4, f: 'h' };
+      case 'xiaoxue': return { p: 'cheer', i: 0, f: 'h' };
+    }
+    return null;
+  };
   const SIG = { tuanzi: 1, amo: 2.2, lizi: 1.6, bobo: 0.9, laoxiong: 2.4, xiaoxue: 1 };
   function sigTick(dt) {
     for (const n of S.npcs) {
@@ -10607,6 +11320,7 @@ body.touch .card .ckey{display:none}
     frame0.apply(this, arguments);
     if (!S.started || !S.save) return;
     if (vT > 0) vT -= dt;
+    for (const n of S.npcs) { if (n.cheerT > 0) n.cheerT -= dt; if (n.sadT > 0) n.sadT -= dt; }
     if (!isle()) return;
     sigTick(dt);
     for (const n of S.npcs) if (n.st && n.sgT > 0 && n.def.id === 'xiaoxue') n.st.dir = [0, 2, 3, 1][Math.floor((1 - n.sgT / n.sg0) * 8) % 4];
@@ -10624,10 +11338,10 @@ body.touch .card .ckey{display:none}
       const st = c.n.st; if (!st) continue; const X0 = st.x * T, Y0 = st.y * T;
       if (c.id === 'laoxiong') {
         const sw = c.sw > 0 ? 1 - c.sw / 0.28 : 0, side = c.swd || (st.dir === 1 ? -1 : 1), an = c.sw > 0 ? -PI / 2 - 0.6 * side + side * sw * 2.6 : -PI / 2 + side * 0.5 + Math.sin(clock * 3) * 0.08;
-        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 5 - cx), hy = Math.round(Y0 - 12 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
-        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 5 - cx), y = Math.round(Y0 - 12 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
+        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 7 - cx), hy = Math.round(Y0 - 17 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
+        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 7 - cx), y = Math.round(Y0 - 17 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
       }
-      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 4 - cx), Math.round(Y0 - 15 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
+      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 8 - cx), Math.round(Y0 - 19 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
     }
     for (const b of spits) { const X0 = b.x * T, Y0 = b.y * T; list.push({ z: Y0 + 40, fn: (g, cx, cy) => { const x = Math.round(X0 - cx), y = Math.round(Y0 - cy); g.strokeStyle = 'rgba(220,250,255,0.95)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 3, 0, PI * 2); g.stroke(); g.fillStyle = 'rgba(180,235,255,0.35)'; g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, 1, 1); } }); halos.push([X0, Y0, 6, '190,240,255', 0.6, 0]); }
     // 平时的小动作
@@ -10635,9 +11349,9 @@ body.touch .card .ckey{display:none}
       if (!n.st || !(n.sgT > 0)) continue;
       const st = n.st, X0 = st.x * T, Y0 = st.y * T, k = 1 - n.sgT / n.sg0;
       switch (n.def.id) {
-        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 30 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
-        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 3 - cx), y = Math.round(Y0 - 15 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
-        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 9 - cx), Math.round(Y0 - 12 + Math.sin(an) * 3 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
+        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 42 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
+        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 8 - cx), y = Math.round(Y0 - 19 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
+        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 12 - cx), Math.round(Y0 - 16 + Math.sin(an) * 4 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
       }
     }
   };
@@ -10650,7 +11364,7 @@ body.touch .card .ckey{display:none}
     if (!S.save || !isle()) return;
     for (const n of S.npcs) {
       if (!n.st || !(n.sgT > 0)) continue;
-      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 34 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
+      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 46 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
       if (n.def.id === 'amo') { text('Z', X0 + 6 * z / 3, Y0, '#d8e0ff', fs * 0.9, al); text('z', X0 + 14 * z / 3, Y0 - 8 * z / 3, '#d8e0ff', fs * 0.7, al * 0.8); }
       else if (n.def.id === 'laoxiong') { text('♪', X0 + Math.sin(k * 9) * 5 * z / 3, Y0, '#ffd080', fs, al); if (k > 0.35) text('♫', X0 + 10 * z / 3 + Math.sin(k * 9 + 2) * 4, Y0 + 6 * z / 3, '#ffb070', fs * 0.9, al); }
       else if (n.def.id === 'tuanzi') text('♥', X0 + 5 * z / 3, Y0, '#ff8aa8', fs, al);
