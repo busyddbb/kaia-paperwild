@@ -84,6 +84,8 @@
     swing: (t, v, o) => noise(t, 0.14, v * 0.26, 1200 * o.p, 0.6, 2600, 0.5),
     cast: (t, v, o) => noise(t, 0.22, v * 0.18, 1600 * o.p, 0.7, 3200, 0.4),
     // 天外来客
+    siren: (t, v) => { for (let i = 0; i < 3; i++) { tone(620, t + i * 0.5, 0.25, 'square', v * 0.05, null, 980, 0.01); tone(980, t + i * 0.5 + 0.25, 0.25, 'square', v * 0.05, null, 620, 0.01); } },
+    combo: (t, v, o) => { const n = Math.min(14, o.raw || 2); mallet(t, v * 0.16, N(67 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31][n - 1]), 0.45); tone(N(79 + n), t + 0.05, 0.12, 'triangle', v * 0.05, null, 0, 0.002); },
     beam: (t, v, o) => { send(tone(420 * o.p, t, 0.32, 'sine', v * 0.16, null, 1320 * o.p, 0.01), 0.6); tone(840 * o.p, t + 0.04, 0.26, 'triangle', v * 0.05, null, 2100 * o.p, 0.01); },
     whoosh: (t, v, o) => { air(t, v * 0.42, 500 * o.p, 2600 * o.p, 0.32); },
     boom: (t, v, o) => { noise(t, 0.45, v * 0.6, 260 * o.p, 0.7, 60); tone(110 * o.p, t, 0.4, 'sine', v * 0.45, null, 38, 0.003); noise(t, 0.06, v * 0.3, 1800, 1); },
@@ -123,10 +125,10 @@
     thunder: (t, v) => { noise(t, 0.5, v * 0.9, 220, 0.5); noise(t + 0.12, 1.9, v * 0.8, 85, 0.6); noise(t + 0.5, 2.6, v * 0.5, 55, 0.5); },
   };
   // 每个音最短间隔（秒）；没列出的是 0.04
-  const GAP = { step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
+  const GAP = { siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
   // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
   const RUN = { pick: 1.1, coin: 1.1 };
-  const FIXED = { meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
+  const FIXED = { siren: 1, combo: 1, meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
   const last = {};
   // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }
   A.play = function (name, p) {

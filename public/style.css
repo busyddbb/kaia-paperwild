@@ -411,3 +411,16 @@ body.touch #pad.on{opacity:.75}
 #glove .gparts{position:absolute;right:-6px;top:-8px;font-style:normal;font-size:11px;background:#2a3a5a;color:#bff8ff;padding:1px 5px;border-radius:8px}
 body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
 @media (max-height:480px){body.touch #glove{bottom:72px}}
+/* 天外来客：连锁 / 大字 / UFO 倒计时 */
+#combo{position:absolute;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:6;opacity:0;white-space:nowrap}
+#combo b{display:block;font-size:38px;font-weight:900;color:#ffe070;letter-spacing:1px;text-shadow:3px 0 #3b2a26,-3px 0 #3b2a26,0 3px #3b2a26,0 -3px #3b2a26,3px 3px #3b2a26,-3px 3px #3b2a26,3px -3px #3b2a26,-3px -3px #3b2a26,0 6px 0 rgba(0,0,0,.25)}
+#combo small{display:block;margin-top:4px;font-size:17px;font-weight:900;color:#fff8e0;text-shadow:2px 0 #3b2a26,-2px 0 #3b2a26,0 2px #3b2a26,0 -2px #3b2a26}
+#combo.on{opacity:1;animation:cpop .35s cubic-bezier(.2,1.8,.4,1)}
+#combo.big b{font-size:52px;color:#ff9a5a}
+#combo.won b{font-size:50px;color:#8af8e0}
+#combo.warn b{color:#ff7a7a}
+#combo.out{opacity:0;transition:opacity .4s}
+@keyframes cpop{0%{transform:translateX(-50%) scale(2.2);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+#ufobar{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#6a2030;color:#fff;font-weight:900;font-size:15px;padding:5px 14px;border-radius:14px;border:3px solid #3b2a26;box-shadow:0 3px 0 rgba(0,0,0,.25);pointer-events:none;z-index:6;animation:ublink 1s infinite}
+@keyframes ublink{50%{background:#9a3040}}
+@media (max-width:560px){#combo b{font-size:30px}#combo.big b,#combo.won b{font-size:38px}#combo small{font-size:14px}#ufobar{top:auto;bottom:178px;font-size:13px}}

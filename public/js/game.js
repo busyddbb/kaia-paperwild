@@ -590,7 +590,7 @@
   game.longPress = function () { if (busy()) return false; const a = actInfo(), p = a && (a.pick || a.pickAt); if (!p) return false; p(); touch(); U().hud(); return true; };
   // 按下 / 松开行动键：能长按收起的东西，等松手（或按满 0.45 秒）再决定
   const LONG = 0.45;
-  let press = null;
+  let press = null, realDt = 0;
   game.press = function () {
     if (!S.started) return;
     if (S.fishing) { reel(); return; }
@@ -1095,7 +1095,7 @@
     if (S.hold) { S.hold.t += dt; if (S.hold.t > S.hold.dur) S.hold = null; }
     if (S.fade > 0) S.fade -= dt * 2.2;
     if (t.day !== daySeen) { daySeen = t.day; ensureDaily(); U().hud(); } // 新的一天：换一张清单
-    updPress(dt); // 行动键：长按收起 / 按住连砍
+    updPress(realDt || dt); // 行动键：长按收起 / 按住连砍
     if (BI.X) BI.X.update(dt);
     // 移动
     let ix = 0, iy = 0;
@@ -1183,7 +1183,9 @@
   }
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
-    if (S.started) { if (S.freeze > 0) S.freeze -= dt; else update(dt); BI.R.draw(dt); } // freeze：打中时的一瞬停顿
+    const sdt = dt * (BI.X && BI.X.ts ? BI.X.ts(dt) : 1); // 慢动作（连锁、打下飞碟）
+    realDt = dt; // 长按、按住连砍按真实时间算，不受慢动作影响
+    if (S.started) { if (S.freeze > 0) S.freeze -= dt; else update(sdt); BI.R.draw(sdt); } // freeze：打中时的一瞬停顿
     requestAnimationFrame(loop);
   }
   // 当前面对的东西能做什么（屏幕下方的提示和行动键上的字）

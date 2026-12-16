@@ -424,6 +424,19 @@ body.touch #pad.on{opacity:.75}
 #glove .gparts{position:absolute;right:-6px;top:-8px;font-style:normal;font-size:11px;background:#2a3a5a;color:#bff8ff;padding:1px 5px;border-radius:8px}
 body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
 @media (max-height:480px){body.touch #glove{bottom:72px}}
+/* 天外来客：连锁 / 大字 / UFO 倒计时 */
+#combo{position:absolute;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:6;opacity:0;white-space:nowrap}
+#combo b{display:block;font-size:38px;font-weight:900;color:#ffe070;letter-spacing:1px;text-shadow:3px 0 #3b2a26,-3px 0 #3b2a26,0 3px #3b2a26,0 -3px #3b2a26,3px 3px #3b2a26,-3px 3px #3b2a26,3px -3px #3b2a26,-3px -3px #3b2a26,0 6px 0 rgba(0,0,0,.25)}
+#combo small{display:block;margin-top:4px;font-size:17px;font-weight:900;color:#fff8e0;text-shadow:2px 0 #3b2a26,-2px 0 #3b2a26,0 2px #3b2a26,0 -2px #3b2a26}
+#combo.on{opacity:1;animation:cpop .35s cubic-bezier(.2,1.8,.4,1)}
+#combo.big b{font-size:52px;color:#ff9a5a}
+#combo.won b{font-size:50px;color:#8af8e0}
+#combo.warn b{color:#ff7a7a}
+#combo.out{opacity:0;transition:opacity .4s}
+@keyframes cpop{0%{transform:translateX(-50%) scale(2.2);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+#ufobar{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#6a2030;color:#fff;font-weight:900;font-size:15px;padding:5px 14px;border-radius:14px;border:3px solid #3b2a26;box-shadow:0 3px 0 rgba(0,0,0,.25);pointer-events:none;z-index:6;animation:ublink 1s infinite}
+@keyframes ublink{50%{background:#9a3040}}
+@media (max-width:560px){#combo b{font-size:30px}#combo.big b,#combo.won b{font-size:38px}#combo small{font-size:14px}#ufobar{top:auto;bottom:178px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -3328,6 +3341,8 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     swing: (t, v, o) => noise(t, 0.14, v * 0.26, 1200 * o.p, 0.6, 2600, 0.5),
     cast: (t, v, o) => noise(t, 0.22, v * 0.18, 1600 * o.p, 0.7, 3200, 0.4),
     // 天外来客
+    siren: (t, v) => { for (let i = 0; i < 3; i++) { tone(620, t + i * 0.5, 0.25, 'square', v * 0.05, null, 980, 0.01); tone(980, t + i * 0.5 + 0.25, 0.25, 'square', v * 0.05, null, 620, 0.01); } },
+    combo: (t, v, o) => { const n = Math.min(14, o.raw || 2); mallet(t, v * 0.16, N(67 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31][n - 1]), 0.45); tone(N(79 + n), t + 0.05, 0.12, 'triangle', v * 0.05, null, 0, 0.002); },
     beam: (t, v, o) => { send(tone(420 * o.p, t, 0.32, 'sine', v * 0.16, null, 1320 * o.p, 0.01), 0.6); tone(840 * o.p, t + 0.04, 0.26, 'triangle', v * 0.05, null, 2100 * o.p, 0.01); },
     whoosh: (t, v, o) => { air(t, v * 0.42, 500 * o.p, 2600 * o.p, 0.32); },
     boom: (t, v, o) => { noise(t, 0.45, v * 0.6, 260 * o.p, 0.7, 60); tone(110 * o.p, t, 0.4, 'sine', v * 0.45, null, 38, 0.003); noise(t, 0.06, v * 0.3, 1800, 1); },
@@ -3367,10 +3382,10 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     thunder: (t, v) => { noise(t, 0.5, v * 0.9, 220, 0.5); noise(t + 0.12, 1.9, v * 0.8, 85, 0.6); noise(t + 0.5, 2.6, v * 0.5, 55, 0.5); },
   };
   // 每个音最短间隔（秒）；没列出的是 0.04
-  const GAP = { step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
+  const GAP = { siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
   // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
   const RUN = { pick: 1.1, coin: 1.1 };
-  const FIXED = { meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
+  const FIXED = { siren: 1, combo: 1, meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
   const last = {};
   // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }
   A.play = function (name, p) {
@@ -4048,7 +4063,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   game.longPress = function () { if (busy()) return false; const a = actInfo(), p = a && (a.pick || a.pickAt); if (!p) return false; p(); touch(); U().hud(); return true; };
   // 按下 / 松开行动键：能长按收起的东西，等松手（或按满 0.45 秒）再决定
   const LONG = 0.45;
-  let press = null;
+  let press = null, realDt = 0;
   game.press = function () {
     if (!S.started) return;
     if (S.fishing) { reel(); return; }
@@ -4553,7 +4568,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     if (S.hold) { S.hold.t += dt; if (S.hold.t > S.hold.dur) S.hold = null; }
     if (S.fade > 0) S.fade -= dt * 2.2;
     if (t.day !== daySeen) { daySeen = t.day; ensureDaily(); U().hud(); } // 新的一天：换一张清单
-    updPress(dt); // 行动键：长按收起 / 按住连砍
+    updPress(realDt || dt); // 行动键：长按收起 / 按住连砍
     if (BI.X) BI.X.update(dt);
     // 移动
     let ix = 0, iy = 0;
@@ -4641,7 +4656,9 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   }
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
-    if (S.started) { if (S.freeze > 0) S.freeze -= dt; else update(dt); BI.R.draw(dt); } // freeze：打中时的一瞬停顿
+    const sdt = dt * (BI.X && BI.X.ts ? BI.X.ts(dt) : 1); // 慢动作（连锁、打下飞碟）
+    realDt = dt; // 长按、按住连砍按真实时间算，不受慢动作影响
+    if (S.started) { if (S.freeze > 0) S.freeze -= dt; else update(sdt); BI.R.draw(sdt); } // freeze：打中时的一瞬停顿
     requestAnimationFrame(loop);
   }
   // 当前面对的东西能做什么（屏幕下方的提示和行动键上的字）
@@ -5994,7 +6011,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   /* ================= 小工具 ================= */
   const ufo = () => S.save && S.save.ufo;
   const isOut = () => S.room && !S.room.interior;
-  const unlocked = () => { const u = ufo(); if (!u || !u.met) return 1; return u.got >= 2 ? 4 : u.got >= 1 ? 3 : 2; };
+  const unlocked = () => { const u = ufo(); if (!u || !u.met) return 1; const lv = Math.max(u.got, u.cores || 0); return lv >= 2 ? 4 : lv >= 1 ? 3 : 2; };
   const mode = () => { const n = unlocked(); const m = (S.save && S.save.gmode) || 0; return m < n ? m : 0; };
   X.mode = mode;
   X.hasGlove = () => !!(ufo() && ufo().met);
@@ -6041,7 +6058,17 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
       if (W.doorAt(x, y) || W.doorAt(x, y + 1) || (game.reservedTile && game.reservedTile(x, y))) return false;
       return true;
     };
-    for (let r = 5; r < 16; r++) {
+    // 先在近处找一个周围树多的地方（冲击波推倒一圈树才好看），看得见的位置优先
+    { let best = null, bs = -1e9;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -7; dx <= 7; dx++) {
+        const r = Math.max(Math.abs(dx), Math.abs(dy)); if (r < 4) continue;
+        const x = mx + dx, y = my + dy; if (!ok(x, y)) continue;
+        let n = 0; for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const o = W.objAt(room, x + xx, y + yy, S.t), d = Math.hypot(xx, yy); if (o && o.k === 'tree' && d >= 1.5 && d <= 3.6) n++; }
+        const s = n - Math.abs(dy + 2) * 0.35 - Math.abs(dx) * 0.15 + rnd() * 0.5;
+        if (s > bs) { bs = s; best = [x, y]; }
+      }
+      if (best) return best; }
+    for (let r = 4; r < 16; r++) {
       const c = [];
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(mx + dx, my + dy)) c.push([mx + dx, my + dy]);
       // 优先选在主角上方 / 左右（屏幕里看得见）
@@ -6059,8 +6086,15 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     const { x, y } = crash, room = S.island;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = W.objAt(room, x + dx, y + dy, S.t); if (o && (o.k === 'weed' || o.k === 'twig' || o.k === 'pebble' || o.k === 'shell' || o.k === 'mush' || o.k === 'fl' || o.k === 'rock' || o.k === 'dig')) game.removeObj(room, x + dx, y + dy); }
     game.setObj(room, x, y, { k: 'pub', v: 'pod' });
-    S.save.ufo = { x, y, d: S.t.day, met: 0, got: 0, have: 0, parts: [] };
-    BI.R.bolt(); A.play('boom'); A.play('thunder'); BI.R.shake(16); S.freeze = 0.12;
+    S.save.ufo = { x, y, d: S.t.day, met: 0, got: 0, have: 0, parts: [], cores: 0 };
+    // 冲击波：一圈树朝外倒下，几块陨石碎块散在地上（正好拿来扔）
+    if (X.shock) X.shock(x + 0.5, y + 0.5, 3.6);
+    let rocks = 0;
+    for (const [dx, dy] of [[-2, 1], [2, 1], [-1, 2], [1, -2], [3, 0], [-3, -1], [0, 3], [2, 2]]) {
+      if (rocks >= 4) break;
+      if (game.placeWhy(x + dx, y + dy, true, true) === '' && Math.hypot(x + dx + 0.5 - S.me.x, y + dy + 0.5 - S.me.y) > 1.2) { game.setObj(room, x + dx, y + dy, { k: 'rock', mt: 1 }); game.fx('spark', x + dx + 0.5, y + dy + 0.3, 5, '#ffb040'); rocks++; }
+    }
+    BI.R.bolt(); A.play('boom'); A.play('thunder'); BI.R.shake(22); S.freeze = 0.14; if (X.slow) X.slow(0.6);
     game.fx('dust', x + 0.5, y + 0.6, 26, '#b8a890'); game.fx('chip', x + 0.5, y + 0.4, 16, '#7a6450'); game.fx('spark', x + 0.5, y, 18, '#ffb040'); game.fx('spark', x + 0.5, y, 10, '#6af8e0');
     shout('crash', x, y, 30);
     game.touch(); U().toast('有东西砸进了岛上！过去看看');
@@ -6098,30 +6132,29 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     A.play('door'); game.fx('spark', u.x + 0.5, u.y - 0.5, 12, '#6af8e0');
     U().story([
       '（舱门“嗤”地一声弹开，一团绿色的小东西滚了出来。）',
-      '咕……咕噜？你、你好！我叫奥比，从很远很远的地方来。',
-      '我的飞船本来只是路过，结果撞上了一只特别大的鸟……总之，零件全撒到你们岛上了。',
-      '这个给你：万能手套！能把东西举起来，再扔出去。扔坏了算我的。',
-      '岛上那几道发光的柱子底下，就是我的零件。帮我捡回来，我就教你手套的其他用法！',
+      '咕噜！我叫奥比。飞船撞坏了……没时间解释了，这个给你：万能手套！',
+      '举起东西，扔出去！东西撞东西，连得越多越好。小心——追我的飞碟可能马上就到。',
     ], { name: ALIEN, por }, () => {
       u.met = 1; S.save.gmode = 1; scatterParts(); game.touch();
       A.play('fanfare'); game.float('得到了 万能手套', '#bff8ff');
-      U().toast('点右下角的手套按钮（电脑上按 F）切换模式。现在是「引力」：对着树或石头按行动键');
+      U().toast('对着石头或树按行动键举起来，再按一下扔出去！');
       ui(); U().hud();
     });
   }
   function handIn() {
     const u = ufo(), por = portrait(), n = u.have; u.have = 0; u.got += n;
     const lines = [];
-    const before = u.got - n;
-    if (before < 1 && u.got >= 1) lines.push('零件！太好了！作为回报，手套解锁「放大」：对着树、石头或者庄稼用一下试试？');
-    if (before < 2 && u.got >= 2) lines.push('又一个！手套解锁「地形」：能把地挖成水塘，也能把水填成陆地。小心别把自己围起来哦。');
+    const before = u.got - n, lv0 = Math.max(before, u.cores || 0), lv1 = Math.max(u.got, u.cores || 0);
+    if (lv0 < 1 && lv1 >= 1) lines.push('零件！太好了！作为回报，手套解锁「放大」：对着树、石头或者庄稼用一下试试？');
+    if (lv0 < 2 && lv1 >= 2) lines.push('又一个！手套解锁「地形」：能把地挖成水塘，也能把水填成陆地。小心别把自己围起来哦。');
+    if (!lines.length) lines.push('零件！谢谢你！飞船上的灯又亮了一格。');
     if (u.got >= PARTS) lines.push('全部找齐了！飞船……修好了！', '……不过，我好像有点喜欢这座岛了。能让我再待一阵子吗？下次带你上天兜一圈！');
-    else if (u.got >= 3) lines.push('还差 ' + (PARTS - u.got) + ' 个！飞船上的灯又亮了一格。');
+    else if (u.got >= 3 && lines.length < 2) lines.push('还差 ' + (PARTS - u.got) + ' 个！');
     const coins = n * 300 + (u.got >= PARTS && before < PARTS ? 2000 : 0);
     U().story(lines, { name: ALIEN, por }, () => {
       game.coins(coins); game.float('+' + coins + ' ' + D.COIN, '#ffe070'); A.play(u.got >= PARTS ? 'fanfare' : 'ok');
       if (u.got >= PARTS) { game.setObj(S.island, u.x, u.y, { k: 'pub', v: 'pod2' }); game.fx('spark', u.x + 0.5, u.y - 0.5, 24, '#ffe070'); BI.R.shake(6); }
-      if (before < 1 && u.got >= 1) S.save.gmode = 2; else if (before < 2 && u.got >= 2) S.save.gmode = 3;
+      if (lv0 < 1 && lv1 >= 1) S.save.gmode = 2; else if (lv0 < 2 && lv1 >= 2) S.save.gmode = 3;
       game.touch(); ui(); U().hud();
     });
   }
@@ -6135,6 +6168,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   }
   X.goal = function () {
     const u = ufo(); if (!u || crash) return null;
+    const g2 = X.goal2 && X.goal2(); if (g2) return g2;
     if (!u.met) return { t: '有东西从天上掉下来了！过去看看', more: '走到坠落的飞船舱前，按行动键。', tgt: [u.x + 0.5, u.y + 1.4] };
     if (u.have > 0) return { t: '把飞船零件交给' + ALIEN + '（' + u.have + ' 个）', more: '走到飞船舱旁边按行动键。', tgt: [u.x + 0.5, u.y + 1.4] };
     return null;
@@ -6149,6 +6183,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   // S.carry = { o, sp, t }；扔出去以后进 flying
   const flying = [];
   X.flying = () => flying;
+  X.crashing = () => !!crash;
   function spriteOf(o) {
     if (o.k === 'tree') return G.tree(o.v, BI.R.season, W.treeStage(o, S.t.gm), W.hasFruit(o, S.t.gm));
     if (o.k === 'rock') return M.rock;
@@ -6181,7 +6216,12 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     const big = c.o.g ? 1.5 : 1, dist = c.o.k === 'tree' ? 5 : 6;
     let tx = f.px, ty = f.py;
     for (let i = 1; i <= dist; i++) { const nx = f.px + dx * i, ny = f.py + dy * i; if (nx < 3 || ny < 3 || nx >= W.MW - 3 || ny >= W.MH - 3) break; tx = nx; ty = ny; }
-    flying.push({ o: c.o, sp: c.sp, x0: m.x, y0: m.y - 0.1, x1: tx + 0.5, y1: ty + 0.6, tx, ty, t: 0, dur: 0.5 + 0.05 * dist, h: dy < 0 ? 1.1 : 1.8, rot: 0, vr: (dx || dy) * (dx ? 1 : 0.7) * 11, big, last: [f.px, f.py] });
+    // 自动瞄准：先瞄飞碟，再瞄能撞出连锁的地方
+    const aim = X.aim ? X.aim(f.px, f.py, dx, dy) : null;
+    if (aim && aim.drone) { const d = aim.drone; tx = Math.floor(d.x); ty = Math.floor(d.y); const ax = d.x - m.x, ay = d.y - m.y; m.dir = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 2 : 1) : (ay > 0 ? 0 : 3); }
+    else if (aim) { tx = aim.tx; ty = aim.ty; }
+    const len = Math.hypot(tx - f.px, ty - f.py);
+    flying.push({ o: c.o, sp: c.sp, x0: m.x, y0: m.y - 0.1, x1: tx + 0.5, y1: ty + 0.6, tx, ty, t: 0, dur: 0.42 + 0.05 * len, h: aim && aim.drone ? 0.6 : dy < 0 ? 1.1 : 1.8, rot: 0, vr: (dx || dy) * (dx ? 1 : 0.7) * 11, big, last: [f.px, f.py], chain: X.newChain ? X.newChain() : null, power: (c.o.k === 'tree' ? 1.25 : 1) * big, drone: aim && aim.drone });
     S.carry = null; game.swing('ui_glove', 0.3); A.play('whoosh'); BI.R.shake(2);
   }
   function freeNear(x, y, solid) {
@@ -6203,7 +6243,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
       shout(o.k === 'tree' ? 'tree' : 'rock', cx, cy);
       return;
     }
-    boom(cx, cy, fl.big);
+    boom(cx, cy, Math.min(fl.big, fl.power || 1));
     if (o.k === 'tree') game.fx('leaf', cx, cy - 1, 14);
     shout(o.k === 'tree' ? 'tree' : o.k === 'rock' ? 'rock' : 'misc', cx, cy);
     // 砸到什么东西上：震一震它
@@ -6224,13 +6264,16 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
       else if (fresh) game.spill('stone', 2, cx, cy, 0.9);
     } else if (o.k === 'f') { if (spot) game.setObj(room, spot[0], spot[1], { k: 'f', v: o.v }); else game.give(o.v, 1, true); }
     else if (o.k === 'pub') { if (spot) game.setObj(room, spot[0], spot[1], { k: 'pub', v: o.v }); else game.give(game.MOVABLE[o.v], 1, true); }
+    if (X.impact && (fl.power || 1) >= 0.6) X.impact(cx, cy, fl.chain, fl.power || 1, spot);
     game.touch();
   }
   function updFlying(dt) {
     for (let i = flying.length - 1; i >= 0; i--) {
       const fl = flying[i]; fl.t += dt;
+      if (fl.drone && fl.drone.alive) { fl.x1 = fl.drone.x; fl.y1 = fl.drone.y; fl.tx = Math.floor(fl.x1); fl.ty = Math.floor(fl.y1); }
       const k = Math.min(1, fl.t / fl.dur);
-      fl.x = fl.x0 + (fl.x1 - fl.x0) * k; fl.y = fl.y0 + (fl.y1 - fl.y0) * k; fl.z = 1.3 * (1 - k) + fl.h * 4 * k * (1 - k); fl.rot += fl.vr * dt;
+      fl.x = fl.x0 + (fl.x1 - fl.x0) * k; fl.y = fl.y0 + (fl.y1 - fl.y0) * k; fl.z = (fl.z0 != null ? fl.z0 : 1.3) * (1 - k) + fl.h * 4 * k * (1 - k) + (fl.drone ? 2.4 * k : 0); fl.rot += fl.vr * dt;
+      if (X.droneHit && X.droneHit(fl)) { flying.splice(i, 1); fl.power = Math.max(fl.power || 1, 1); land(fl); continue; }
       const gx = Math.floor(fl.x), gy = Math.floor(fl.y - 0.1); if (!W.isWater(W.gAt(S.island, gx, gy))) fl.last = [gx, gy];
       if (rnd() < 0.5) game.fx('puff', fl.x, fl.y - fl.z, 1, '#e8fbff');
       if (k >= 1) { flying.splice(i, 1); land(fl); }
@@ -6245,6 +6288,8 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   }
   X.dropCarry = dropCarry;
   window.addEventListener('pagehide', () => { if (S.started && S.carry) { dropCarry(); BI.N.writeSave(S.save); } }, true);
+
+  X._ = { spriteOf, land, boom, shout, flying, ufo, freeNear, unlocked, mode, ui: () => ui(), portrait: () => portrait(), isOut, MODES };
 
   /* ================= 放大 ================= */
   function enlargeable(o) {
@@ -6355,6 +6400,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   /* ================= 每帧 ================= */
   X.update = function (dt) {
     const u = ufo();
+    if (X.update2) X.update2(dt);
     if (S.carry) { S.carry.t += dt; if (!isOut()) dropCarry(); }
     updFlying(dt);
     if (crash) {
@@ -6370,7 +6416,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     if (!u) {
       if (!isOut() || U().blocking() || S.fishing) return;
       crashT += dt;
-      if (crashT > (W.has('tent') ? 12 : 22)) startCrash();
+      if (crashT > (W.has('tent') ? 8 : 4)) startCrash(); // 新存档：开场白一结束 4 秒就砸下来
       return;
     }
     // 还没打开的飞船舱冒烟
@@ -6394,6 +6440,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   /* ================= 画 ================= */
   X.draw = function (push, list, halos, lights, clock, lit) {
     const u = ufo(), m = S.me;
+    if (X.draw2) X.draw2(push, list, halos, lights, clock, lit);
     if (u) {
       const bx = u.x * T + 8, by = u.y * T + 16;
       list.push({ s: M.crater, x: bx - 28, y: by - 18, z: by - 30, a: 0.9 });
@@ -6463,7 +6510,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     const n = unlocked(); S.save.gmode = (mode() + 1) % n;
     A.play('toggle'); game.float(MODES[S.save.gmode].n, '#bff8ff'); game.touch(); ui();
   };
-  X.reset = function () { crash = null; crashT = 0; flying.length = 0; S.carry = null; gKey = ''; if (gEl) gEl.style.display = 'none'; };
+  X.reset = function () { if (X.reset2) X.reset2(); crash = null; crashT = 0; flying.length = 0; S.carry = null; gKey = ''; if (gEl) gEl.style.display = 'none'; };
   // 调试 / 测试用
   X.debug = { crashNow: () => { crashT = 999; }, land: () => { if (crash) { crash.t = 99; X.update(0); } }, crash: () => crash };
 
@@ -6525,6 +6572,372 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
   if (en) {
     Object.assign(en.exact, EN);
     en.pat = PAT.concat(en.pat || []);
+    if (BI.setLangDict) BI.setLangDict();
+  }
+})();
+</script>
+<script>
+/* 莓果岛：天外来客 —— 连锁物理、慢动作、UFO 偷岛
+   - 扔出去的东西落地会撞东西：树朝外倒下，倒下的树再压倒旁边的树（多米诺）；石头、家具被撞飞，落地再撞别的。
+     一次扔出去引起的所有碰撞算一条「连锁」，连锁 ≥3 放慢动作，结束时按连锁数给莓币。
+   - 每天一次（第一次在见到奥比后不久）：母舰压在屏幕顶上，放下几架小飞碟，用光束把树、石头、庄稼往天上吸。
+     把东西扔向飞碟（自动追踪）打下来；全部打下就拿到能量核心，手套升级。 */
+(function () {
+  const BI = window.BI, D = BI.D, W = BI.W, G = BI.G, A = BI.A, S = BI.S, game = BI.game, X = BI.X;
+  const U = () => BI.U, T = 16, PI = Math.PI, rnd = Math.random;
+  const XI = X._, M = G.misc;
+
+  /* ================= 像素图 ================= */
+  {
+    const p = new G.P(96, 38);
+    p.el(48, 13, 17, 11, '#3a8a9a').el(48, 12, 15, 9.5, '#6af8e0').el(42, 8, 5, 3, '#d8fffa');
+    p.el(48, 25, 47, 10, '#4a3a6a').el(48, 22, 46, 8.5, '#c8d0dc').el(48, 20, 40, 5, '#e8eef4');
+    p.r(3, 24, 90, 3, '#7a84a0').r(3, 24, 90, 1, '#a8b0c0');
+    p.el(48, 31, 12, 4, '#2a2040').el(48, 31, 7, 2.4, '#ffe070');
+    for (let i = 0; i < 11; i++) p.r(8 + i * 8, 25, 3, 2, ['#ff6a8a', '#ffe070', '#6af8e0'][i % 3]);
+    M.ship = p.outline().c;
+  }
+  {
+    const p = new G.P(26, 16);
+    p.el(13, 6, 5.5, 4.5, '#3a8a9a').el(13, 6, 4.5, 3.6, '#6af8e0').p(11, 4, '#ffffff');
+    p.el(13, 10, 12, 4, '#9aa4b4').el(13, 9, 11, 2.6, '#d8dce4').r(2, 10, 22, 1, '#5a6070');
+    p.r(6, 11, 2, 1, '#ff6a8a').r(12, 12, 2, 1, '#ffe070').r(18, 11, 2, 1, '#ff6a8a');
+    M.drone = p.outline().c;
+  }
+
+  /* ================= 慢动作 ================= */
+  let slowT = 0;
+  X.ts = (dt) => { if (slowT > 0) { slowT -= dt; return 0.32; } return 1; };
+  X.slow = (t) => { slowT = Math.max(slowT, t); };
+  // 坠落、慢动作、UFO、有东西在飞的时候，都不显示摆放预览格
+  X.busy = () => slowT > 0 || !!(X.crashing && X.crashing()) || !!ev || !!(X.flying && X.flying().length);
+
+  /* ================= 冲击波圈 ================= */
+  const rings = [];
+  function ring(x, y, r, col) { rings.push({ x, y, r, t: 0, life: 0.45 + r * 0.06, col: col || '255,244,214' }); }
+  X.ring = ring;
+
+  /* ================= 连锁 ================= */
+  const chains = [], later = [];
+  X.newChain = () => { const c = { n: 0, idle: 0 }; chains.push(c); return c; };
+  let cEl = null, hideT = 0;
+  function comboEl() { if (!cEl) { cEl = document.createElement('div'); cEl.id = 'combo'; document.getElementById('hud').append(cEl); } return cEl; }
+  function banner(text, sub, cls) {
+    const el = comboEl(); el.className = ''; void el.offsetWidth; el.className = 'on ' + (cls || '');
+    const a = document.createElement('b'); a.textContent = BI.plain(text); el.replaceChildren(a);
+    if (sub) { const s = document.createElement('small'); s.textContent = BI.plain(sub); el.append(s); }
+    hideT = cls === 'won' ? 3 : 1.4;
+  }
+  X.banner = banner;
+  function bump(c) {
+    if (!c) return; c.n++; c.idle = 0;
+    if (c.n >= 2) { banner('连锁 ×' + c.n + '！', null, c.n >= 5 ? 'big' : ''); A.play('combo', { raw: c.n }); }
+    if (c.n === 3) X.slow(0.45);
+    if (c.n === 6) { X.slow(0.6); BI.R.shake(12); }
+    if (c.n >= 3) { const u = XI.ufo(); if (u && !u.tut) { u.tut = 1; game.touch(); } }
+  }
+  function endChain(c) {
+    if (c.n < 2) return;
+    const coins = Math.min(2000, c.n * c.n * 5);
+    game.coins(coins); A.play('coin');
+    banner('连锁 ×' + c.n + '！', '+' + coins + ' ' + D.COIN, c.n >= 5 ? 'big' : '');
+    game.float('+' + coins + ' ' + D.COIN, '#ffe070');
+    if (c.n >= 4) XI.shout('misc', S.me.x, S.me.y, 12);
+  }
+  const SMALLS = { weed: 0, twig: 'branch', pebble: 'stone', mush: 0, fl: 0, shell: 0 };
+  // 落点附近的东西：树倒、石头和家具飞、小东西震飞
+  X.impact = function (cx, cy, c, power, skip) {
+    const room = S.island, t = S.t, r = 1.5 + 0.4 * (power - 1);
+    ring(cx, cy, 1 + power * 0.9);
+    const x0 = Math.floor(cx), y0 = Math.floor(cy);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = x0 + dx, y = y0 + dy; if (skip && skip[0] === x && skip[1] === y) continue;
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > r) continue;
+      const o = W.objAt(room, x, y, t); if (!o) continue;
+      if (o.k === 'tree' && W.treeStage(o, t.gm) >= 2) topple(x, y, o, Math.sign(x + 0.5 - cx) || (rnd() < 0.5 ? -1 : 1), c, power * 0.78);
+      else if (o.k === 'rock' || (o.k === 'f' && G.furn[o.v] && !D.ITEMS[o.v].flat)) {
+        let vx = x + 0.5 - cx, vy = y + 0.5 - cy; if (Math.hypot(vx, vy) < 0.2) { vx = rnd() - 0.5; vy = rnd() - 0.5; }
+        const L = Math.hypot(vx, vy); launch(x, y, o, vx / L, vy / L, 2 + 2 * power, c, power * 0.7);
+      } else if (SMALLS[o.k] !== undefined) {
+        game.removeObj(room, x, y); game.fx('leaf', x + 0.5, y + 0.4, 4);
+        if (SMALLS[o.k]) game.spill(SMALLS[o.k], 1, x + 0.5, y + 0.5, 0.8);
+        else if (o.k === 'shell' || o.k === 'fl') game.spill(o.v, 1, x + 0.5, y + 0.5, 0.8);
+      }
+    }
+  };
+  // 冲击波（陨石落地）：半径内的树全部朝外倒
+  X.shock = function (cx, cy, r) {
+    const room = S.island, t = S.t;
+    ring(cx, cy, r * 1.4, '255,200,120'); ring(cx, cy, r * 0.8);
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+      if (!dx && !dy) continue;
+      const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy, d = Math.hypot(dx, dy); if (d > r) continue;
+      const o = W.objAt(room, x, y, t); if (!o) continue;
+      if (o.k === 'tree' && W.treeStage(o, t.gm) >= 1) later.push({ t: d * 0.06, f: () => { const q = W.objAt(room, x, y, S.t); if (q && q.k === 'tree') topple(x, y, q, dx > 0 ? 1 : dx < 0 ? -1 : rnd() < 0.5 ? -1 : 1, null, 0); } });
+      else if (SMALLS[o.k] !== undefined) game.removeObj(room, x, y);
+    }
+  };
+  function topple(x, y, o, dir, c, pw) {
+    const room = S.island, t = S.t, st = W.treeStage(o, t.gm), i = y * room.S + x;
+    delete S.hits[i];
+    if (W.hasFruit(o, t.gm)) game.spill(D.TREES[o.v].fruit, o.g ? 6 : 3, x + 0.5, y + 0.3, 1.7);
+    game.spill('wood', st === 3 ? (o.g ? 6 : 2) : 1, x + 0.5 + dir * 0.8, y + 0.4, 0.8);
+    S.falls.push({ x, y, v: o.v, st: Math.max(1, st), t: 0, dir, sc: o.g ? 2 : undefined });
+    if (o.p == null) game.setObj(room, x, y, { k: 'cut', v: o.v, t: t.gm }); else game.removeObj(room, x, y);
+    game.fx('leaf', x + 0.5, y - 1, 8); A.play('chop'); BI.R.shake(3);
+    bump(c);
+    // 倒下去的树压到旁边的东西
+    later.push({ t: 0.5, c, f: () => {
+      const L = o.g ? 4 : st === 3 ? 2 : 1;
+      ring(x + 0.5 + dir * 1.6, y + 0.6, 1.1);
+      for (let k = 1; k <= L; k++) {
+        const q = W.objAt(room, x + dir * k, y, S.t); if (!q) continue;
+        if (q.k === 'tree' && W.treeStage(q, S.t.gm) >= 2) { topple(x + dir * k, y, q, dir, c, (pw || 0) * 0.9); break; }
+        if (q.k === 'rock' || (q.k === 'f' && G.furn[q.v] && !D.ITEMS[q.v].flat)) { launch(x + dir * k, y, q, dir, (rnd() - 0.5) * 0.4, 3, c, 0.8); break; }
+      }
+      // 树冠砸在地上：余波还会推倒旁边的（越传越弱）
+      if (pw >= 0.5) X.impact(x + 0.5 + dir * (L + 0.2), y + 0.5, c, pw, [x, y]);
+    } });
+  }
+  function launch(x, y, o, ux, uy, dist, c, power) {
+    const room = S.island, keep = Object.assign({}, o);
+    game.removeObj(room, x, y);
+    let tx = x, ty = y;
+    for (let i = 1; i <= Math.round(dist); i++) { const nx = Math.round(x + ux * i), ny = Math.round(y + uy * i); if (nx < 3 || ny < 3 || nx >= W.MW - 3 || ny >= W.MH - 3) break; tx = nx; ty = ny; }
+    XI.flying.push({ o: keep, sp: XI.spriteOf(keep), x0: x + 0.5, y0: y + 0.6, x1: tx + 0.5, y1: ty + 0.6, tx, ty, t: 0, dur: 0.32 + 0.06 * dist, h: 0.8 + 0.18 * dist, z0: 0.2, rot: 0, vr: (rnd() < 0.5 ? -1 : 1) * 12, big: keep.g ? 1.5 : 1, last: [x, y], chain: c, power });
+    game.fx('dust', x + 0.5, y + 0.6, 6, '#b8a890'); A.play('whoosh');
+    bump(c);
+  }
+
+  /* ================= 自动瞄准 ================= */
+  X.aim = function (px, py, dx, dy) {
+    const m = S.me;
+    if (ev && ev.ph === 'fight') { // 有飞碟：瞄最近的
+      let best = null, bd = 18;
+      for (const d of ev.drones) if (d.alive && d.show >= 1) { const r = Math.hypot(d.x - m.x, d.y - m.y); if (r < bd) { bd = r; best = d; } }
+      if (best) return { drone: best };
+    }
+    const room = S.island, t = S.t, nx = -dy, ny = dx;
+    let best = null, bs = 0.9;
+    for (let dist = 3; dist <= 6; dist++) for (let lat = -1; lat <= 1; lat++) {
+      const tx = px + dx * dist + nx * lat, ty = py + dy * dist + ny * lat;
+      if (tx < 3 || ty < 3 || tx >= W.MW - 3 || ty >= W.MH - 3 || W.isWater(W.gAt(room, tx, ty))) continue;
+      let s = 0;
+      for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) {
+        const o = W.objAt(room, tx + xx, ty + yy, t); if (!o) continue;
+        const w = Math.abs(xx) + Math.abs(yy) === 2 ? 0.5 : 1;
+        if (o.k === 'tree' && W.treeStage(o, t.gm) >= 2) s += 2 * w; else if (o.k === 'rock') s += 1.4 * w;
+      }
+      s -= Math.abs(lat) * 0.4 + Math.abs(dist - 5) * 0.1;
+      if (s > bs) { bs = s; best = { tx, ty }; }
+    }
+    return best;
+  };
+
+  /* ================= UFO 偷岛 ================= */
+  let ev = null, evT = 0, barEl = null;
+  X.event = () => ev;
+  const LIFT = 15; // 秒：被吸上天要多久
+  function stealable(o) { return o && ((o.k === 'tree' && W.treeStage(o, S.t.gm) >= 2) || o.k === 'rock' || (o.k === 'crop' && W.cropStage(o, S.t.gm) >= 1)); }
+  function findTargets(n, taken) {
+    const room = S.island, t = S.t, m = S.me, mx = Math.floor(m.x), my = Math.floor(m.y), c = [];
+    for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+      const x = mx + dx, y = my + dy, r = Math.hypot(dx, dy); if (r < 2.5 || r > 8.5) continue;
+      if (!stealable(W.objAt(room, x, y, t))) continue;
+      if (taken.some((q) => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 3)) continue;
+      c.push([x, y, r + rnd() * 3 + (Math.abs(dy) > 5 ? 3 : 0)]);
+    }
+    c.sort((a, b) => a[2] - b[2]);
+    const out = [];
+    for (const p of c) { if (out.length >= n) break; if (out.every((q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) >= 3)) out.push([p[0], p[1]]); }
+    return out;
+  }
+  function startEvent() {
+    const u = XI.ufo(), tg = findTargets(3, []);
+    evT = 0; if (tg.length < 2) return;
+    u.evDay = S.t.day; game.touch();
+    ev = { t: 0, ph: 'in', dur: 80, killed: 0, stolen: 0, total: tg.length, drones: tg.map((p, i) => ({ x: p[0] + 0.5, y: p[1] + 0.55, tgt: p, o: null, lift: 0, alive: true, show: 0, delay: 1.6 + i * 1.1, ph: rnd() * 6, z: 3.6 })) };
+    if (u && !u.tut) u.tut = 1;
+    A.play('siren'); BI.R.shake(8); banner('UFO 来偷东西了！', '举起东西，砸向飞碟', 'warn');
+    XI.shout('crash', S.me.x, S.me.y, 14);
+  }
+  X.startEvent = () => { if (!ev) startEvent(); return !!ev; }; // 测试用
+  function grab(d) {
+    const room = S.island, [x, y] = d.tgt, o = W.objAt(room, x, y, S.t);
+    if (!stealable(o)) { // 目标没了：换一个
+      const tg = findTargets(1, ev.drones.filter((q) => q !== d && q.alive).map((q) => q.tgt));
+      if (tg.length) { d.tgt = tg[0]; d.mx = tg[0][0] + 0.5; d.my = tg[0][1] + 0.55; } else d.idle = 1;
+      return;
+    }
+    d.o = Object.assign({}, o); d.sp = XI.spriteOf(d.o); d.lift = 0;
+    game.removeObj(room, x, y); A.play('beam'); game.fx('spark', x + 0.5, y + 0.4, 8, '#6af8e0');
+  }
+  function dropBack(d) {
+    if (!d.o) return;
+    const room = S.island, o = d.o, [x, y] = d.tgt; d.o = null;
+    const spot = W.objAt(room, x, y, S.t) ? XI.freeNear(x, y, o.k !== 'crop') : [x, y];
+    if (spot && o.k !== 'crop') game.setObj(room, spot[0], spot[1], o);
+    else if (spot && o.k === 'crop' && W.gAt(room, spot[0], spot[1]) === W.G.SOIL) game.setObj(room, spot[0], spot[1], o);
+    else if (o.k === 'crop') game.spill(o.v, 1, x + 0.5, y + 0.5, 1);
+    game.fx('dust', x + 0.5, y + 0.6, 10, '#b8a890'); A.play('thud');
+  }
+  // 飞着的东西碰到飞碟
+  X.droneHit = function (fl) {
+    if (!ev || ev.ph !== 'fight') return false;
+    for (const d of ev.drones) {
+      if (!d.alive || d.show < 1) continue;
+      if (Math.hypot(fl.x - d.x, fl.y - d.y) > (fl.drone === d ? 0.9 : 0.65) || fl.z < 0.6) continue;
+      d.alive = false; ev.killed++;
+      const zy = d.y - d.z;
+      game.fx('spark', d.x, zy, 26, '#ffb040'); game.fx('spark', d.x, zy, 14, '#6af8e0'); game.fx('chip', d.x, zy, 12, '#9aa4b4');
+      ring(d.x, d.y, 2.6, '255,200,120'); A.play('boom'); A.play('zap'); BI.R.shake(14); X.slow(0.55); S.freeze = 0.08;
+      dropBack(d); bump(fl.chain || X.newChain());
+      game.coins(150); game.float('+150 ' + D.COIN, '#ffe070');
+      banner('打下飞碟 ' + ev.killed + '/' + ev.total + '！', null, 'big');
+      fl.tx = Math.floor(d.x); fl.ty = Math.floor(d.y);
+      return true;
+    }
+    return false;
+  };
+  function finish(won) {
+    const u = XI.ufo();
+    ev.ph = 'out'; ev.t = 0; ev.won = won;
+    for (const d of ev.drones) if (d.alive && d.o) { ev.stolen++; d.o = null; }
+    if (won) {
+      const lv0 = XI.unlocked();
+      u.cores = (u.cores || 0) + 1; const lv1 = XI.unlocked();
+      const coins = 500; game.coins(coins);
+      BI.R.bolt(); A.play('fanfare'); X.slow(0.9); BI.R.shake(10);
+      if (lv1 > lv0) { S.save.gmode = lv1 - 1; banner('打退了 UFO！', '能量核心：手套解锁「' + XI.MODES[lv1 - 1].n + '」 +' + coins + ' ' + D.COIN, 'won'); }
+      else banner('打退了 UFO！', '+' + coins + ' ' + D.COIN, 'won');
+      XI.shout('misc', S.me.x, S.me.y, 14);
+    } else { banner('UFO 跑了……', '带走了 ' + ev.stolen + ' 样东西。明天它们还会来', 'warn'); A.play('err'); }
+    if (!u.ev1) { u.ev1 = 1; setTimeout(() => { if (S.started && !U().blocking()) U().story([won ? '干得漂亮！它们还会再来的——每天都会。' : '它们还会再来的——每天都会。下次把东西扔准一点！', '对了，我飞船的零件散在岛上，发光的柱子底下就是。找回来，手套还能更强。'], { name: '奥比', por: XI.portrait() }); }, 2600); }
+    game.touch(); XI.ui(); U().hud();
+  }
+  function updEvent(dt) {
+    const u = XI.ufo();
+    if (!ev) {
+      if (!u || !u.met || !XI.isOut() || U().blocking() || S.fishing || (BI.M.raid && BI.M.raid())) return;
+      evT += dt;
+      const t = S.t;
+      if (!u.ev1 ? evT > 35 : u.evDay !== t.day && t.hour >= 9 && t.hour < 18 && evT > 50) startEvent();
+      return;
+    }
+    if (!XI.isOut()) return;
+    ev.t += dt;
+    if (ev.ph === 'in') { if (ev.t > 2) { ev.ph = 'fight'; ev.t = 0; } return; }
+    if (ev.ph === 'out') { if (ev.t > 2.6) ev = null; return; }
+    for (const d of ev.drones) {
+      if (!d.alive) continue;
+      if (d.delay > 0) { d.delay -= dt; continue; }
+      if (d.show < 1) { d.show = Math.min(1, d.show + dt * 1.4); if (d.show >= 1) A.play('beam'); continue; }
+      if (d.mx != null) { d.x += (d.mx - d.x) * Math.min(1, dt * 2); d.y += (d.my - d.y) * Math.min(1, dt * 2); if (Math.hypot(d.mx - d.x, d.my - d.y) < 0.05) d.mx = null; continue; }
+      if (!d.o) { if (!d.idle) grab(d); continue; }
+      d.lift += dt / LIFT;
+      if (rnd() < dt * 8) game.fx('spark', d.x + (rnd() - 0.5) * 0.6, d.y - d.lift * 2.4, 1, '#6af8e0');
+      if (d.lift >= 1) { // 被偷走了，换下一个
+        ev.stolen++; d.o = null; A.play('warp'); game.fx('spark', d.x, d.y - d.z, 10, '#6af8e0');
+        U().toast('飞碟偷走了一样东西！');
+        const tg = findTargets(1, ev.drones.filter((q) => q !== d && q.alive).map((q) => q.tgt));
+        if (tg.length) { d.tgt = tg[0]; d.mx = tg[0][0] + 0.5; d.my = tg[0][1] + 0.55; } else d.idle = 1;
+      }
+    }
+    if (ev.killed >= ev.total) finish(true);
+    else if (ev.t > ev.dur) finish(false);
+  }
+  function bar() {
+    if (!barEl) { barEl = document.createElement('div'); barEl.id = 'ufobar'; document.getElementById('hud').append(barEl); }
+    const on = !!(ev && ev.ph === 'fight' && XI.isOut());
+    barEl.style.display = on ? '' : 'none';
+    if (!on) return;
+    const txt = BI.plain('打下飞碟 ' + ev.killed + '/' + ev.total + ' · ' + Math.max(0, Math.ceil(ev.dur - ev.t)) + ' 秒');
+    if (barEl.textContent !== txt) barEl.textContent = txt;
+  }
+  X.goal2 = function () {
+    const u = XI.ufo(); if (!u || !u.met) return null;
+    if (ev && ev.ph === 'fight') {
+      const m = S.me; let best = null, bd = 1e9;
+      for (const d of ev.drones) if (d.alive) { const r = Math.hypot(d.x - m.x, d.y - m.y); if (r < bd) { bd = r; best = d; } }
+      return { t: 'UFO 来了！举起东西砸飞碟', more: '对着树或石头按行动键举起来，再按一下就会自动扔向最近的飞碟。', tgt: best ? [best.x, best.y] : null };
+    }
+    if (!u.tut) return { t: '举起石头或树，扔出去砸出连锁！', more: '对着树或石头按行动键举起来，再按一下扔出去。东西撞东西，连得越多奖励越多。' };
+    return null;
+  };
+
+  /* ================= 每帧 ================= */
+  X.update2 = function (dt) {
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].t += dt; if (rings[i].t > rings[i].life) rings.splice(i, 1); }
+    for (let i = later.length - 1; i >= 0; i--) { const l = later[i]; l.t -= dt; if (l.t <= 0) { later.splice(i, 1); l.f(); } }
+    for (let i = chains.length - 1; i >= 0; i--) {
+      const c = chains[i];
+      if (XI.flying.some((f) => f.chain === c) || later.some((l) => l.c === c)) { c.idle = 0; continue; }
+      c.idle += dt; if (c.idle > 0.9) { chains.splice(i, 1); endChain(c); }
+    }
+    if (cEl && hideT > 0) { hideT -= dt; if (hideT <= 0) cEl.className = 'out'; }
+    updEvent(dt); bar();
+  };
+
+  /* ================= 画 ================= */
+  X.draw2 = function (push, list, halos, lights, clock, lit) {
+    for (const r of rings) {
+      const k = r.t / r.life, rad = r.r * T * (0.25 + 0.75 * Math.sqrt(k)), X0 = r.x * T, Y0 = r.y * T;
+      list.push({ z: Y0 - 40, fn: (g, cx, cy) => { g.globalAlpha = (1 - k) * 0.8; g.strokeStyle = 'rgb(' + r.col + ')'; g.lineWidth = Math.max(1, 3 * (1 - k)); g.beginPath(); g.ellipse(Math.round(X0 - cx), Math.round(Y0 - cy), rad, rad * 0.5, 0, 0, PI * 2); g.stroke(); } });
+    }
+    if (!ev || !XI.isOut()) return;
+    // 母舰：钉在屏幕顶上
+    const R = BI.R, vw = window.innerWidth / R.zoom, s = M.ship, sc = Math.max(1, Math.min(1.6, (vw * 0.5) / s.width));
+    const off = ev.ph === 'in' ? (1 - Math.min(1, ev.t / 2)) * -140 : ev.ph === 'out' ? -Math.pow(ev.t / 2.6, 2) * 180 : 0;
+    const sx = R.cx + vw / 2, top = R.cy + (window.innerWidth < 700 ? 58 : 6) / R.zoom - 8 * sc + off + Math.sin(clock * 1.6) * 2.5;
+    list.push({ s, x: sx - s.width / 2, y: top + s.height * sc - s.height, z: 1e7, sc });
+    halos.push([sx, top + 30 * sc, 26 * sc, '255,224,112', 0.7, 0]);
+    lights.push([sx, top + 40 * sc, 150, '110,248,224', 0.7, 0.6, 0]);
+    // 小飞碟、光束、被吸上去的东西
+    for (const d of ev.drones) {
+      if (!d.alive || d.delay > 0) continue;
+      const a = d.show, bob = Math.sin(clock * 3 + d.ph) * 2, dx_ = d.x * T, dy_ = (d.y - d.z) * T + bob - (1 - a) * 90, gy = d.y * T;
+      if (a >= 1 && (d.o || !d.idle) && d.mx == null) {
+        const pulse = 0.24 + 0.1 * Math.sin(clock * 10 + d.ph);
+        list.push({ z: gy + 30, fn: (g, cx, cy) => { const X0 = dx_ - cx, top = dy_ - cy + 10, bot = gy - cy + 3; g.globalAlpha = pulse; g.fillStyle = '#6af8e0'; g.beginPath(); g.moveTo(X0 - 4, top); g.lineTo(X0 + 4, top); g.lineTo(X0 + 11, bot); g.lineTo(X0 - 11, bot); g.closePath(); g.fill(); g.globalAlpha = pulse * 0.9; g.fillStyle = '#e8fffa'; g.fillRect(Math.round(X0 - 1), top, 2, bot - top); g.globalAlpha = pulse * 0.7; g.beginPath(); g.ellipse(X0, bot, 11, 4, 0, 0, PI * 2); g.fill(); } });
+        halos.push([dx_, gy - 4, 12, '110,248,224', 0.6, 0]);
+      }
+      if (d.o && d.sp) {
+        const sp = d.sp, k = d.lift, y = gy - k * (d.z - 0.6) * T;
+        list.push({ s: sp, x: dx_ - sp.width / 2, y: y - sp.height, z: gy + 31, rc: Math.sin(clock * 2 + d.ph) * 0.15 * k, sc: d.o.g ? 1.6 : 1 });
+      }
+      push(G.misc.shadow, dx_ - 8, gy - 5, gy - 1, 0.5 * a);
+      list.push({ s: M.drone, x: dx_ - 13, y: dy_ - 8, z: gy + 32, a, sc: 1.7 });
+      if (lit) lights.push([dx_, dy_, 40, '110,248,224', 0.6, 0.7, 0]);
+    }
+  };
+
+  X.reset2 = function () { ev = null; evT = 0; rings.length = 0; chains.length = 0; later.length = 0; slowT = 0; if (barEl) barEl.style.display = 'none'; if (cEl) cEl.className = ''; };
+  // 关页面时还挂在光束上的东西放回原处
+  window.addEventListener('pagehide', () => { if (ev && S.started) { for (const d of ev.drones) dropBack(d); BI.N.writeSave(S.save); } }, true);
+
+  /* ================= 英文 ================= */
+  const en = BI.I18N && BI.I18N.en;
+  if (en) {
+    Object.assign(en.exact, {
+      'UFO 来偷东西了！': 'UFOs are stealing the island!', '举起东西，砸向飞碟': 'Lift something and hurl it at the saucers', '打退了 UFO！': 'UFOs driven off!', 'UFO 跑了……': 'The UFOs got away...',
+      '飞碟偷走了一样东西！': 'A saucer stole something!', 'UFO 来了！举起东西砸飞碟': 'UFOs! Lift things and hit the saucers',
+      '对着树或石头按行动键举起来，再按一下就会自动扔向最近的飞碟。': 'Face a tree or rock and press Action to lift it; press again and it homes in on the nearest saucer.',
+      '举起石头或树，扔出去砸出连锁！': 'Lift a rock or tree and throw it to start a chain!',
+      '对着树或石头按行动键举起来，再按一下扔出去。东西撞东西，连得越多奖励越多。': 'Face a tree or rock and press Action to lift it, press again to throw. Things knock into things; longer chains pay more.',
+      '干得漂亮！它们还会再来的——每天都会。': 'Nice work! They\'ll be back. Every day.',
+      '它们还会再来的——每天都会。下次把东西扔准一点！': 'They\'ll be back. Every day. Aim better next time!',
+      '对了，我飞船的零件散在岛上，发光的柱子底下就是。找回来，手套还能更强。': 'Oh, and my ship\'s parts are scattered around the island, under the glowing pillars. Bring them back and the glove gets even stronger.',
+      '咕噜！我叫奥比。飞船撞坏了……没时间解释了，这个给你：万能手套！': 'Gurgle! I\'m Obi. My ship\'s wrecked... no time to explain. Take this: the Do-Anything Glove!',
+      '举起东西，扔出去！东西撞东西，连得越多越好。小心——追我的飞碟可能马上就到。': 'Lift things and throw them! Things knock into things, and the longer the chain the better. Careful: the saucers chasing me could show up any minute.',
+      '对着石头或树按行动键举起来，再按一下扔出去！': 'Face a rock or tree and press Action to lift it, then press again to throw!',
+      '零件！谢谢你！飞船上的灯又亮了一格。': 'A part! Thank you! Another light on the ship is back on.',
+    });
+    en.pat = [
+      ['连锁 ×(\\d+)！', 'Chain ×$1!'], ['打下飞碟 (\\d+)/(\\d+)！', 'Saucer down $1/$2!'], ['打下飞碟 (\\d+)/(\\d+) · (\\d+) 秒', 'Saucers down $1/$2 · $3s'],
+      ['带走了 (\\d+) 样东西。明天它们还会来', 'They took $1 things. They\'ll be back tomorrow'],
+      ['能量核心：手套解锁「(.+)」 \\+(\\d+) 莓币', 'Energy core: glove unlocks $1  +$2 Berry Coins'],
+      ['还差 (\\d+) 个！', '$1 to go!'],
+    ].concat(en.pat || []);
     if (BI.setLangDict) BI.setLangDict();
   }
 })();
@@ -6992,6 +7405,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
     const pz = m.y * T;
     for (const d of list) {
       if (d.z > pz) g = gb; // 排在主角前面的，画到上层
+      if (d.fn) { d.fn(g, cx, cy); g.globalAlpha = 1; continue; } // 自己画的（冲击波圈、光束）
       const s = d.s;
       if (!s) { special(d, cx, cy, halos); continue; }
       if (d.a != null && d.a !== 1) g.globalAlpha = d.a;
@@ -7035,7 +7449,7 @@ body.touch #glove{right:116px;bottom:92px;width:66px;height:66px}
       const it = S.save.inv[S.save.sel];
       { const dd = it && D.ITEMS[it.id] && D.ITEMS[it.id].def, rr = dd === 'sling' ? 5.5 : dd === 'scare' ? 4.2 : dd === 'torch' ? 2.6 : 0;
         if (rr) { const f = BI.game.front(), ox = (f.x + 0.5) * T - cx, oy = (f.y + 0.5) * T - cy, n = Math.round(rr * 9), sp = clock * 0.35; g.fillStyle = dd === 'sling' ? 'rgba(255,240,160,0.75)' : dd === 'scare' ? 'rgba(190,240,170,0.75)' : 'rgba(255,190,120,0.75)'; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + sp; g.fillRect(Math.round(ox + Math.cos(an) * rr * T), Math.round(oy + Math.sin(an) * rr * T), 1, 1); } } }
-      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking()) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : ok ? 'rgba(150,255,130,' + (al + 0.12) + ')' : 'rgba(236,52,52,' + (al + 0.2) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : ok ? 'rgba(235,255,215,0.9)' : 'rgba(255,120,110,0.95)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
+      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking() && !S.carry && !(BI.X && BI.X.busy && BI.X.busy())) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : ok ? 'rgba(150,255,130,' + (al + 0.12) + ')' : 'rgba(236,52,52,' + (al + 0.2) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : ok ? 'rgba(235,255,215,0.9)' : 'rgba(255,120,110,0.95)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
       const ca = BI.U.lastAct; if (ca && ca.label && ca.k !== 'talk' && ca.k !== 'mob' && ca.k !== 'hit' && ca.k !== 'reel') { const f = BI.game.front(), a = 0.4 + 0.22 * Math.sin(clock * 5), e = Math.round(Math.sin(clock * 5) * 0.6), X = f.x * T - cx - e, Y = f.y * T - cy - e, q = 15 + e * 2; g.fillStyle = 'rgba(255,255,255,' + a + ')'; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.fillRect(X + (ax ? q - 3 : 0), Y + (ay ? q : 0), 4, 1); g.fillRect(X + (ax ? q : 0), Y + (ay ? q - 3 : 0), 1, 4); } }
     }
     if (S.rings) for (const q of S.rings) { // 敲锣的声波
