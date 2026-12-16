@@ -1172,7 +1172,7 @@
     updFishing(dt); updFish(dt); updBugs(dt); BI.M.update(dt);
     // 居民
     const tf = W.nowF();
-    S.npcs.forEach((n) => { n.st = n.hold ? { x: n.hold.x, y: n.hold.y, dir: n.hold.dir, moving: false } : S.room.interior ? null : W.npcState(S.island, n.def, n.i, tf); });
+    S.npcs.forEach((n) => { n.st = n.hold ? { x: n.hold.x, y: n.hold.y, dir: n.hold.dir, moving: !!n.hold.mv } : S.room.interior ? null : W.npcState(S.island, n.def, n.i, tf); });
     storyTick(dt);
     // 居民的小动作：你走近时转过来蹦一下打招呼；没人理的时候隔几秒左右张望
     for (const n of people()) {

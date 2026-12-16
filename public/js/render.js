@@ -9,7 +9,7 @@
   const R = (BI.R = { season: -1, zoom: 3, cx: 0, cy: 0, fancy: true });
   const T = 16, PI = Math.PI;
   let cv, g, ga, cf, gb, pv, pg, ov, og, lm, lg, gl, hg, ground, gg, shC, sg, vig, vw = 320, vh = 180, dpr = 1, clock = 0;
-  let camX = 0, camY = 0, camRoom = null, lastCX = 0, lastCY = 0, shakeT = 0, first = true;
+  let camX = 0, camY = 0, camRoom = null, lastCX = 0, lastCY = 0, shakeT = 0, first = true, kickX = 0, kickY = 0, punchK = 0, punchOn = false;
   let cloudK = 0, rainK = 0, snowK = 0, flash = 0, flash2 = -1, boltT = 5, smokeT = 0;
   const weatherP = [], marks = [], prints = [], smoke = [], motes = [], birds = [];
   let birdT = 12;
@@ -53,6 +53,9 @@
   let ping = null, lastFancy = null;
   R.ping = function (x, y) { ping = { x, y, t: 0 }; }; // 点击位置的小圈
   R.shake = function (n) { if (R.fancy) shakeT = Math.max(shakeT, n); };
+  // 打击感：画面朝打击的方向顿一下再弹回来；重击时镜头猛地推近一点
+  R.kick = function (dx, dy) { if (!R.fancy) return; kickX = clamp(kickX + dx, -7, 7); kickY = clamp(kickY + dy, -6, 6); };
+  R.punch = function (n) { if (R.fancy) punchK = Math.min(0.12, Math.max(punchK, n)); };
   /* 沙滩和雪地上的脚印 */
   R.step = function (x, y, dir, side) {
     if (S.room.interior) return;
@@ -246,10 +249,18 @@
     else { const k = 1 - Math.exp(-dt * 11); camX += (tx - camX) * k; camY += (ty - camY) * k; }
     let fxc = camX, fyc = camY;
     if (shakeT > 0.08) { fxc += Math.sin(clock * 91) * shakeT; fyc += Math.cos(clock * 73) * shakeT * 0.7; shakeT *= Math.exp(-dt * 13); } else shakeT = 0;
+    if (kickX || kickY) { fxc -= kickX; fyc -= kickY; const kd = Math.exp(-dt * 17); kickX *= kd; kickY *= kd; if (Math.abs(kickX) + Math.abs(kickY) < 0.05) kickX = kickY = 0; }
     const cx = Math.floor(fxc), cy = Math.floor(fyc);
     const snap = (v) => Math.round(v * R.dp) / R.dp; // 对齐到屏幕像素，画面才不会糊
     cv.style.transform = cf.style.transform = 'translate3d(' + snap(-(fxc - cx) * z) + 'px,' + snap(-(fyc - cy) * z) + 'px,0)';
     pv.style.transform = 'translate3d(' + snap((m.x * T - 32 - fxc) * z) + 'px,' + snap((m.y * T - 48 - fyc) * z) + 'px,0)';
+    if (punchK > 0.002) { // 以主角为中心放大一点点
+      const sc = ' scale(' + (1 + punchK).toFixed(4) + ')', PX = (m.x * T - fxc) * z, PY = ((m.y - 0.6) * T - fyc) * z, ox = snap(-(fxc - cx) * z), oy = snap(-(fyc - cy) * z);
+      cv.style.transformOrigin = cf.style.transformOrigin = (PX - ox) + 'px ' + (PY - oy) + 'px'; cv.style.transform += sc;
+      pv.style.transformOrigin = 32 * z + 'px ' + 38 * z + 'px'; pv.style.transform += sc;
+      lm.style.transformOrigin = gl.style.transformOrigin = PX + 'px ' + PY + 'px'; lm.style.transform = gl.style.transform = sc;
+      punchK *= Math.exp(-dt * 15); punchOn = true;
+    } else if (punchOn) { punchOn = false; punchK = 0; lm.style.transform = gl.style.transform = ''; }
     g = ga; gb.clearRect(0, 0, VW, VH);
     R.cx = fxc; R.cy = fyc;
     const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T), x1 = Math.ceil((cx + VW) / T), y1 = Math.ceil((cy + VH) / T);
@@ -360,6 +371,7 @@
           const def = D.ITEMS[o.v]; s = o.v === 'f_fence' ? G.fenceJ(fenceMask(x, y, t)) : G.furn[o.v]; if (!s) continue;
           push(s, bx - 8, by - 24, def.flat ? by - 15.5 : zz);
           if (BI.Z && BI.Z.bigAt(i)) list[list.length - 1].sc = 1.5; // 放大手套放大的炮塔
+          if (BI.Z && BI.Z.towerFx && BI.Z.isTw(o.v)) BI.Z.towerFx(o, i, bx, by, zz, list, halos, clock); // 炮塔转头、飘雪、光球、火花
           if (!def.flat) cast(bx, by - 1, 6, 11);
           const L = FLIGHT[o.v];
           if (L) { const r = (def.light || 2.6) * T; lights.push([bx, by - 9, r, L[0], 0.95, 0.82, L[1]]); halos.push([bx, by - 15, o.v === 'f_tv' ? 9 : 12, L[0], 0.8, L[1]]); }
@@ -472,7 +484,8 @@
       pg.clearRect(0, 0, 64, 64); g = pg;
       pg.drawImage(G.misc.shadow, 24, 43);
       if (swing && m.dir === 3) special(me, px - 32, py - 48, halos);
-      { const sk = swing ? m.act.t / m.act.dur : 0, lg = swing && sk > 0.2 && sk < 0.62 ? 1 : swing && sk <= 0.2 ? -1 : 0; pg.drawImage(S.meFrames[S.hold ? 0 : m.dir][f], 24 + [0, -1, 1, 0][m.dir] * lg, 21 + [1, 0, 0, -1][m.dir] * lg); }
+      { const sk = swing ? m.act.t / m.act.dur : 0, lg = swing && sk > 0.2 && sk < 0.62 ? 1 : swing && sk <= 0.2 ? -1 : 0, ps = BI.Z && BI.Z.pose && BI.Z.pose(); // 胜利时跳起来转一圈
+        pg.drawImage(S.meFrames[S.hold ? 0 : ps && ps.dir != null ? ps.dir : m.dir][f], 24 + [0, -1, 1, 0][m.dir] * lg, 21 + [1, 0, 0, -1][m.dir] * lg - (ps ? ps.y : 0)); }
       if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 4 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 38, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
       else if (swing && m.dir !== 3) special(me, px - 32, py - 48, halos);
       else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 48, halos); }
@@ -803,7 +816,7 @@
         og.lineWidth = 3; og.strokeStyle = 'rgba(50,34,30,0.9)'; og.stroke(); og.fillStyle = '#ffe070'; og.fill(); og.restore(); og.globalAlpha = 1;
       }
     }
-    for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + 0.35 * (1 - k); text(f.text, (f.x * T - cx) * z, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34, f.col, (fs + 1) * pop, Math.min(1, (1.4 - f.t) * 2.5)); }
+    for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + (f.big ? 0.9 : 0.35) * (1 - k), bo = f.big ? Math.abs(Math.sin(f.t * 10)) * Math.max(0, 1 - f.t * 1.6) * 9 : 0; text(f.text, (f.x * T - cx) * z + (f.dx || 0) * f.t * z * 14, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34 - bo, f.col, (fs + 1) * pop * (f.big || 1), Math.min(1, (1.4 - f.t) * 2.5)); }
     if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 32) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
     if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
     if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }

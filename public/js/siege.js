@@ -45,7 +45,7 @@
     p.ln(7, 3 + y, 4, 0 + y, '#3e9a32').p(4, 0 + y, '#ff6af0');
     p.r(3, 11, 2, 2 - f, '#3e9a32').r(9, 11, 2, 1 + f, '#3e9a32');
     p.el(7, 7.5 + y * 0.4, 6, 4.2 - y * 0.4, '#5cc84a').el(7, 6.4 + y * 0.4, 5, 3, '#8ae870');
-    p.el(7, 6.5 + y * 0.3, 2.8, 2.6, '#ffffff').el(7.6, 6.8 + y * 0.3, 1.4, 1.5, '#1a1a2a').p(6, 5 + y, '#ffffff');
+    p.el(7, 6.5 + y * 0.3, 2.8, 2.6, '#ffffff');
     p.r(5, 10 + y, 4, 1, '#2a6a22');
   }));
   // 果冻怪：半透明的粉紫果冻，被打爆会分成两只绿豆仔
@@ -53,7 +53,6 @@
     const y = f ? 1 : 0;
     p.r(2, 4 + y, 14, 11 - y, '#c870e0').r(3, 3 + y, 12, 1, '#c870e0').r(3, 4 + y, 12, 9 - y, '#e090f0').r(4, 5 + y, 3, 2, '#fff0ff');
     p.el(9, 10, 3, 2.4, '#8a3ab0').el(9, 10, 1.5, 1.2, '#ffb0f0');
-    p.r(5, 7 + y, 2, 3, '#2a1a3a').r(11, 7 + y, 2, 3, '#2a1a3a').p(5, 7 + y, '#ffffff').p(11, 7 + y, '#ffffff');
     p.r(2, 14, 3, 1, '#a050c0').r(13, 14, 3, 1, '#a050c0');
   }));
   // 铁皮机甲：慢、硬，手环的子弹只算一半
@@ -61,14 +60,14 @@
     const y = f ? 1 : 0, M1 = '#8a94a4', M2 = '#6a7080', M3 = '#c8d0dc';
     p.r(4, 15, 4, 6 + (f ? -1 : 0), M2).r(12, 15, 4, 6 + (f ? 0 : -1), M2).r(3, 20, 6, 2, '#4a5060').r(11, 20, 6, 2, '#4a5060');
     p.r(2, 5 + y, 16, 11, M1).r(3, 5 + y, 14, 2, M3).r(2, 14 + y, 16, 2, M2);
-    p.r(5, 8 + y, 10, 4, '#1a2a3a').r(6, 9 + y, 8, 2, '#6af8e0').r(7, 9 + y, 2, 1, '#e8ffff');
+    p.r(5, 8 + y, 10, 4, '#1a2a3a').r(6, 9 + y, 8, 2, '#2a8a90');
     p.r(0, 7 + y, 2, 6, M2).r(18, 7 + y, 2, 6, M2).r(8, 1 + y, 4, 4, M2).r(9, 0 + y, 2, 1, '#ff6a6a');
   }));
   // 飞眼：会飞、会远程射光球
   SPR.eye = [0, 1].map((f) => blob(18, 14, (p) => {
     const w = f ? 2 : 0;
     p.r(0, 4 - w, 4, 3 + w, '#8a6ad8').r(14, 4 - w, 4, 3 + w, '#8a6ad8').r(1, 5 - w, 2, 1, '#c8b0ff').r(15, 5 - w, 2, 1, '#c8b0ff');
-    p.el(9, 7, 5.5, 5.5, '#b080f0').el(9, 7, 4.2, 4.2, '#fff8ff').el(9.6, 7.4, 2.4, 2.4, '#e84a8a').el(9.8, 7.6, 1.2, 1.2, '#1a0a1a').p(8, 5, '#ffffff');
+    p.el(9, 7, 5.5, 5.5, '#b080f0').el(9, 7, 4.2, 4.2, '#fff8ff');
     p.r(8, 12, 1, 2, '#8a6ad8').r(10, 12, 1, 2, '#8a6ad8');
   }));
   // 大眼王：围城最后一波的首领
@@ -76,9 +75,46 @@
     const y = f ? 1 : 0;
     for (let i = 0; i < 6; i++) { const x = 6 + i * 5.6, sw = (i + f) % 2 ? 1 : -1; p.ln(x, 24, x + sw * 2, 32, '#7a4ab8').ln(x + 1, 24, x + 1 + sw * 2, 32, '#9a6ad8'); }
     p.el(20, 17 + y, 17, 10, '#8a5ad0').el(20, 14 + y, 15, 9, '#a87af0').el(14, 10 + y, 5, 2.5, '#d8c0ff');
-    p.el(20, 15 + y, 8, 7, '#fff8ff').el(21, 16 + y, 5, 5, '#ff4a7a').el(21.5, 16.5 + y, 2.6, 2.6, '#1a0a1a').el(18, 13 + y, 1.4, 1.4, '#ffffff');
+    p.el(20, 15 + y, 8, 7, '#fff8ff');
     p.r(5, 19 + y, 3, 2, '#6af8e0').r(32, 19 + y, 3, 2, '#6af8e0').r(17, 2 + y, 6, 3, '#6a3aa8').r(19, 0 + y, 2, 2, '#ffe070');
   }));
+  // 眼睛单独画：会盯着你看、会眨眼、挨打时眯成 ><，发怒时皱眉
+  // [x, y, 第二帧下移, 眼白半径 x, y, 眼珠半径, 眼珠颜色, 瞳孔半径, 能转多远, 眼皮颜色]
+  const EYES = {
+    grub: [[7, 6.5, 0.3, 2.8, 2.6, 1.2, '#1a1a2a', 0, 1.2, '#8ae870']],
+    jelly: [[5.5, 8, 1, 1.4, 1.9, 1.1, '#2a1a3a', 0, 0.8, '#e090f0'], [11.5, 8, 1, 1.4, 1.9, 1.1, '#2a1a3a', 0, 0.8, '#e090f0']],
+    eye: [[9, 7, 0, 4.2, 4.2, 2.4, '#e84a8a', 1.2, 1.6, '#b080f0']],
+    boss: [[20, 15, 1, 8, 7, 5, '#ff4a7a', 2.6, 2.4, '#a87af0']],
+  };
+  const eyeC = new Map(), DK = '#2a1e2a';
+  function eyeSpr(k, f, lx, ly, st) {
+    const key = k + f + lx + ',' + ly + st; let c = eyeC.get(key); if (c) return c;
+    const K = KIND[k], p = new P_(K.w, K.h);
+    if (k === 'mech') { // 机甲：面罩里一个亮点扫来扫去
+      const y = 9 + f;
+      if (st === 'h') p.r(6, y, 8, 2, '#ff6a6a').r(7, y, 1, 1, '#ffffff').r(12, y + 1, 1, 1, '#ffffff');
+      else if (st === 'a') p.r(6, y, 8, 2, '#d83a3a').r(9 + lx * 2, y, 2, 2, '#fff0c0');
+      else if (st === 'b') p.r(6, y + 1, 8, 1, '#3ab8c0');
+      else p.r(6, y + 1, 8, 1, '#4ad8d0').r(9 + lx * 3, y, 2, 2, '#e8ffff');
+    } else for (const e of EYES[k]) {
+      const x = e[0], y = e[1] + e[2] * f;
+      if (st === 'b' || st === 'h') {
+        p.el(x, y, e[3] + 0.5, e[4] + 0.5, e[9]);
+        if (st === 'b') p.r(Math.round(x - e[3]), Math.round(y), Math.max(2, Math.round(e[3] * 2)), 1, DK);
+        else if (EYES[k].length > 1) { const d = x < K.w / 2 ? 1 : -1; for (let j = -1; j <= 1; j++) p.p(Math.round(x - d * 0.5 + d * (1 - Math.abs(j)) - (d < 0 ? 1 : 0)), Math.round(y + j), DK); }
+        else { const r = Math.max(1, Math.round(Math.min(e[3], e[4]) * 0.6)); p.ln(Math.round(x - r), Math.round(y - r), Math.round(x + r), Math.round(y + r), DK).ln(Math.round(x - r), Math.round(y + r), Math.round(x + r), Math.round(y - r), DK); }
+      } else {
+        const ix = x + lx * e[8], iy = y + ly * e[8] * 0.7;
+        if (e[5] < 1.5) p.r(Math.round(ix - 1), Math.round(iy - 1.5), 2, 3, e[6]).p(Math.round(ix - 1), Math.round(iy - 1.5), '#ffffff');
+        else { p.el(ix, iy, e[5], e[5], e[6]); if (e[7]) p.el(ix, iy, e[7], e[7], '#1a0a1a'); p.p(Math.round(ix - e[5] * 0.5), Math.round(iy - e[5] * 0.5), '#ffffff'); }
+        if (st === 'a') { const x0 = Math.round(x - e[3] - 0.5), x1 = Math.round(x + e[3] * 0.7), y0 = Math.round(y - e[4] - 1); p.ln(x0, y0, x1, y0 + Math.max(1, Math.round(e[4] * 0.45)), DK); }
+      }
+    }
+    c = p.c; eyeC.set(key, c); return c;
+  }
+  // 碎块的颜色、地上留下的黏液颜色
+  const PAL = { grub: ['#5cc84a', '#8ae870', '#3e9a32', '#e8ffe0'], jelly: ['#e090f0', '#c870e0', '#fff0ff', '#8a3ab0'], mech: ['#8a94a4', '#c8d0dc', '#6a7080', '#6af8e0', '#4a5060'], eye: ['#b080f0', '#8a6ad8', '#fff8ff', '#e84a8a'], boss: ['#a87af0', '#8a5ad0', '#fff8ff', '#ff4a7a', '#6af8e0'] };
+  const GOO = { grub: '90,190,70', jelly: '210,120,230', mech: '40,40,52', eye: '160,110,230', boss: '150,80,220' };
   // 经验晶体（地上的小绿钻）
   SPR.gem = blob(7, 9, (p) => { p.r(3, 0, 1, 9, '#5cc84a').r(2, 1, 3, 7, '#5cc84a').r(1, 3, 5, 3, '#5cc84a').r(3, 1, 1, 4, '#e8ffe0').r(2, 3, 1, 2, '#b8f0a0'); });
   SPR.gem2 = blob(9, 11, (p) => { p.r(4, 0, 1, 11, '#ffd34a').r(3, 1, 3, 9, '#ffd34a').r(1, 3, 7, 5, '#ffb020').r(4, 1, 1, 5, '#fff8d0').r(3, 3, 1, 2, '#fff4b0'); });
@@ -96,6 +132,7 @@
   F_.cmech = (p) => { ped(p); p.r(2, 7, 12, 10, '#8a94a4').r(3, 7, 10, 2, '#c8d0dc').r(4, 10, 8, 3, '#1a2a3a').r(5, 11, 6, 1, '#6af8e0').r(10, 3, 6, 4, '#6a7080').r(14, 4, 2, 2, '#ff8a3a'); };
   F_.ceye = (p) => { ped(p); p.r(7, 11, 2, 6, '#6a5a8a'); p.r(1, 6, 3, 2, '#8a6ad8').r(12, 6, 3, 2, '#8a6ad8').el(8, 7, 4.8, 4.8, '#b080f0').el(8, 7, 3.6, 3.6, '#fff8ff').el(8.6, 7.4, 2, 2, '#e84a8a').el(8.8, 7.6, 1, 1, '#1a0a1a'); };
   for (const k in F_) { const p = new P_(16, 24); F_[k](p); G.furn['f_' + k] = p.outline().c; }
+  const LASER_BODY = (() => { const p = new P_(16, 24); base(p, '#6a7080', '#9aa4b4'); p.r(6, 9, 4, 10, '#8a94a4').r(6, 9, 1, 10, '#c8d0dc').r(4, 6, 8, 4, '#4a5060').el(8, 5, 3.5, 3.5, '#2a7a8a').el(8, 5, 2.4, 2.4, '#6af8e0').p(7, 4, '#ffffff'); return p.outline().c; })();
 
   // 物品
   const ITEMS = D.ITEMS;
@@ -148,7 +185,7 @@
       '打外星人': 'Hit the alien', '提升到满级了': 'Max level', '外星晶体不够': 'Not enough alien crystals',
       '3 分钟外星围城': '3-Min Siege', '每日挑战': 'Daily challenge', '今天的波次和能力卡大家都一样': "Everyone gets the same waves and powers today",
       '基地被毁！': 'Base destroyed!', '外星人从海滩登陆，守住飞船舱': 'Aliens land on the beach. Defend the pod!',
-      '击倒': 'Kills', '奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打': 'Obi gave you a laser tower. Put it next to the pod and it will help fight the aliens', '等级': 'Level', '收编': 'Tamed',
+      '击倒': 'Kills', '大眼王暴怒了！': 'The Eye King is furious!', '它会更快、更狠': 'Faster and meaner now', '奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打': 'Obi gave you a laser tower. Put it next to the pod and it will help fight the aliens', '等级': 'Level', '收编': 'Tamed',
     });
     const pat = BI.I18N.en.pat, N_ = '(\\d[\\d,.]*)';
     pat.unshift(
@@ -223,7 +260,22 @@
     if (!cardOpen || !cardEl) return;
     const k = +e.key; if (k >= 1 && k <= 3 && cardEl._list[k - 1]) { e.preventDefault(); e.stopPropagation(); choose(cardEl._list[k - 1][0]); }
   }, true);
-  function applyPerks() { S.spK = 1 + 0.1 * pk('swift'); }
+  let slimeT = 0;
+  function applyPerks() {
+    let k = 1;
+    if (isle() && S.me) for (const d of decals) if (d.k === 'slime' && d.t < d.life - 0.8 && Math.abs(d.x - S.me.x) < 0.45 && Math.abs(d.y - S.me.y) < 0.32) { k = 0.6; break; }
+    if (k < 1 && S.me.moving && (slimeT -= 1 / 60) <= 0) { slimeT = 0.35; game.fx('puff', S.me.x, S.me.y, 1, '#e090f0'); }
+    S.spK = (1 + 0.1 * pk('swift')) * k;
+  }
+  // 碎块弹跳、地上的痕迹慢慢淡掉
+  function updBits(dt) {
+    for (let i = chunks.length - 1; i >= 0; i--) {
+      const c = chunks[i]; c.t += dt; if (c.t > c.life) { chunks.splice(i, 1); continue; }
+      c.x += c.vx * dt; c.y += c.vy * dt; c.vz -= 22 * dt; c.z += c.vz * dt;
+      if (c.z <= 0) { c.z = 0; if (c.vz < -1.2) { c.vz = -c.vz * 0.42; c.vx *= 0.6; c.vy *= 0.6; } else { c.vz = 0; c.vx *= Math.pow(0.02, dt); c.vy *= Math.pow(0.02, dt); } }
+    }
+    for (let i = decals.length - 1; i >= 0; i--) if ((decals[i].t += dt) > decals[i].life) decals.splice(i, 1);
+  }
   // 能力卡打开时整个游戏停住
   const blk0 = U.blocking;
   U.blocking = () => blk0() || cardOpen;
@@ -236,7 +288,27 @@
     eye: { n: '飞眼', hp: 7, sp: 1.9, dmg: 1, xp: 8, r: 0.42, w: 18, h: 14, cap: 'f_ceye', score: 80, crys: 0.6, fly: 1, ranged: 1 },
     boss: { n: '大眼王', hp: 220, sp: 0.75, dmg: 2, xp: 120, r: 1.1, w: 40, h: 34, score: 2000, crys: 6, fly: 1, boss: 1 },
   };
-  const foes = [], bolts = [], orbs = [], gems = [], fxs = [];
+  const foes = [], bolts = [], orbs = [], gems = [], fxs = [], chunks = [], decals = [];
+  const vr = Math.random; // 只影响画面的随机数（不打乱每日挑战的种子）
+  // 顿帧（有间隔，满屏怪死的时候不会一直卡）、手机震动、挨打红边
+  let lastStop = 0, lastBuzz = 0, hurtEl = null;
+  function stopT(t) { const n = performance.now(); if (n - lastStop < 140) return; lastStop = n; S.freeze = Math.max(S.freeze || 0, t); }
+  const touchy = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  function buzz(ms) { const n = performance.now(); if (!touchy || !navigator.vibrate || n - lastBuzz < 90 || (S.save && S.save.novib)) return; lastBuzz = n; try { navigator.vibrate(ms); } catch (e) { /* 不支持就算了 */ } }
+  function hurtFlash(big) { if (!hurtEl) { hurtEl = document.createElement('div'); hurtEl.id = 'hurtfx'; document.body.append(hurtEl); } hurtEl.classList.remove('on', 'big'); void hurtEl.offsetWidth; hurtEl.classList.add('on'); if (big) hurtEl.classList.add('big'); }
+  const emote = (a, c, life) => { a.emo = { c, t: 0, life: life || 0.9 }; };
+  function decal(k, x, y, r, c) {
+    const b = [[0, 0, r]], n = k === 'slime' ? 1 : 3 + Math.floor(vr() * 3);
+    for (let i = 0; i < n; i++) { const an = vr() * PI * 2, d = r * (k === 'slime' ? 0.5 : 0.9 + vr() * 0.8); b.push([Math.cos(an) * d, Math.sin(an) * d * 0.6, r * (k === 'slime' ? 0.6 : 0.18 + vr() * 0.25)]); }
+    decals.push({ k, x, y, b, c, a: k === 'scorch' ? 0.42 : k === 'slime' ? 0.4 : k === 'oil' ? 0.55 : 0.5, t: 0, life: k === 'slime' ? 6 : 14 });
+    if (decals.length > 70) decals.shift();
+  }
+  function burst(a, ux, uy, pal, n) {
+    const K = KIND[a.k], h = K.h / T * 0.5 + (K.fly ? 0.4 : 0); pal = pal || PAL[a.k]; n = n || (K.boss ? 44 : Math.round(6 + K.w * 0.4));
+    for (let i = 0; i < n; i++) { const an = vr() * PI * 2, sp = 1 + vr() * 3.5; chunks.push({ x: a.x, y: a.y, z: h, vx: Math.cos(an) * sp + ux * 2.5, vy: Math.sin(an) * sp * 0.6 + uy * 2, vz: 3 + vr() * 5, c: pal[Math.floor(vr() * pal.length)], s: vr() < 0.3 ? 3 : 2, t: 0, life: 1.1 + vr() * 0.9 }); }
+    while (chunks.length > 280) chunks.shift();
+  }
+  const ICE = ['#e8f8ff', '#a8e0ff', '#78c0f0', '#ffffff'];
   Z.foes = () => foes;
   let sg = null; // 当前的围城：{ st: warn|wave|gap|end, wave, waves, t, queue, core, portal, boss }
   let cd = 100, hudKey = '';
@@ -248,7 +320,8 @@
   function level() { const h = hero(); return arc() ? Math.floor(arc().t / 30) + Math.floor(h.lv / 3) : (h.sg || 0) + Math.floor(h.lv / 4); }
   function spawn(k, x, y) {
     const K = KIND[k], lv = level(), f = 1 + 0.14 * lv;
-    const a = { k, x, y, hp: Math.round(K.hp * (K.boss ? 1 + 0.25 * lv : f)), sp: K.sp * (1 + Math.min(0.3, lv * 0.03)) * (0.9 + rnd() * 0.2), t: 0, ph: rnd() * 4, dir: 1, kx: 0, ky: 0, flash: 0, atk: 0, shoot: 1 + rnd() * 2, rise: 0.5, slowT: 0, zapT: 0, spkT: 0, frT: 0 };
+    const a = { k, x, y, hp: Math.round(K.hp * (K.boss ? 1 + 0.25 * lv : f)), sp: K.sp * (1 + Math.min(0.3, lv * 0.03)) * (0.9 + rnd() * 0.2), t: 0, ph: rnd() * 4, dir: 1, kx: 0, ky: 0, flash: 0, atk: 0, shoot: 1 + rnd() * 2, rise: 0.5, slowT: 0, zapT: 0, spkT: 0, frT: 0,
+      sq: 0, frz: 0, stun: 0, fear: 0, cc: 2.5 + vr() * 2.5, nb: vr() * 3, bl: 0, emo: null, lg: 0, lgx: 0, lgy: 0 };
     a.max = a.hp; foes.push(a); return a;
   }
   // 登陆点：离基地 9–20 格的沙滩（找不到就随便一块空地）
@@ -301,7 +374,7 @@
     if (won) {
       const k = 1 + 0.25 * pk('greed'), c = Math.round((90 * sg.waves + 30 * sg.kills) * k / 10) * 10;
       h.sg++; h.won++;
-      A.play('fanfare'); banner('守住了！', '+' + c + ' ' + D.COIN, 'won');
+      A.play('fanfare'); banner('守住了！', '+' + c + ' ' + D.COIN, 'won'); if (BI.C && BI.C.victory) BI.C.victory();
       if (P() && P().coinBurst) { game.coins(c); P().coinBurst(c, S.me.x, S.me.y - 1); } else game.coins(c);
       game.spill('xcrys', 2 + sg.waves, sg.core.x, sg.core.y, 0.8);
       Z.xp(20 * sg.waves);
@@ -309,7 +382,7 @@
       h.sg++;
       const lost = Math.min(300, Math.floor(S.save.coins * 0.1));
       if (lost > 0) game.coins(-lost);
-      A.play('err'); banner('基地被攻破了…', lost ? '外星人抢了莓币跑了' : null, 'warn');
+      A.play('err'); banner('基地被攻破了…', lost ? '外星人抢了莓币跑了' : null, 'warn'); if (BI.C && BI.C.defeat) BI.C.defeat();
       for (const f of foes) game.fx('spark', f.x, f.y - 0.5, 6, '#c8a8ff');
       foes.length = 0;
     }
@@ -320,29 +393,42 @@
 
   /* ================= 伤害 ================= */
   function dmgOf(base) { const c = rnd() < 0.12 * pk('crit'); return [base * (c ? 2 : 1), c]; }
-  function hurtFoe(a, n, from, kb, src) {
+  function hurtFoe(a, n, from, kb, src, crit) {
     if (a.dead || a.cap) return;
     const K = KIND[a.k]; if (src === 'bolt' && K.armor) n *= K.armor;
-    a.hp -= n; a.flash = 0.12;
-    if (from) { const d = Math.hypot(a.x - from.x, a.y - from.y) || 1, k = (kb || 2) * (K.boss ? 0.15 : K.armor ? 0.5 : 1); a.kx += ((a.x - from.x) / d) * k; a.ky += ((a.y - from.y) / d) * k; }
-    if (n >= 3) S.floats.push({ text: String(Math.round(n)), col: n >= 8 ? '#ffd34a' : '#fff4e0', x: a.x, y: a.y - K.h / T - 0.2, t: 0 });
-    if (a.hp <= 0) kill(a);
-    else A.play('ahit');
+    if (a.frz > 0) { n *= 1.5; if (src === 'melee' || src === 'throw') { a.frz = 0; burst(a, 0, 0, ICE, 10); A.play('freeze'); } } // 冻住的怪更脆，一拳就碎冰
+    a.hp -= n; a.flash = 0.1; a.sq = Math.min(1, a.sq + (n >= 3 ? 1 : 0.55));
+    let ux = 0, uy = 0;
+    if (from) { const d = Math.hypot(a.x - from.x, a.y - from.y) || 1, k = (kb || 2) * (K.boss ? 0.15 : K.armor ? 0.5 : 1); ux = (a.x - from.x) / d; uy = (a.y - from.y) / d; a.kx += ux * k; a.ky += uy * k; }
+    if (crit) { S.floats.push({ text: Math.round(n) + '!', col: '#ffd34a', x: a.x, y: a.y - K.h / T - 0.3, t: 0, big: 1.5, dx: vr() - 0.5 }); game.fx('spark', a.x, a.y - K.h / T / 2, 8, '#ffe070'); A.play('thump'); }
+    else if (n >= 3) S.floats.push({ text: String(Math.round(n)), col: n >= 8 ? '#ffd34a' : '#fff4e0', x: a.x, y: a.y - K.h / T - 0.2, t: 0, big: n >= 8 ? 1.2 : 0, dx: (vr() - 0.5) * 0.8 });
+    if (a.hp <= 0) kill(a, src, ux, uy);
+    else { A.play('ahit'); if (a.k === 'grub' && vr() < 0.3) A.play('squeak', { em: 'subtle' }); if (a.k === 'mech' && n >= 3) game.fx('spark', a.x, a.y - 0.7, 4, '#ffe070'); }
   }
   Z.hurt = hurtFoe;
-  function kill(a) {
-    const K = KIND[a.k]; a.dead = 1;
+  Z.freeze = (a, t) => { if (!a || a.dead || KIND[a.k].boss) return; a.frz = Math.max(a.frz, t); a.chg = null; A.play('freeze'); burst(a, 0, -0.3, ICE, 6); };
+  function kill(a, src, ux, uy) {
+    const K = KIND[a.k]; a.dead = 1; ux = ux || 0; uy = uy || 0;
     const i = foes.indexOf(a); if (i >= 0) foes.splice(i, 1);
-    A.play('apop'); game.fx('spark', a.x, a.y - 0.5, K.boss ? 40 : 10, K.fly ? '#c8a8ff' : '#9af07a'); game.fx('chip', a.x, a.y - 0.4, K.boss ? 20 : 5, a.k === 'mech' ? '#8a94a4' : a.k === 'jelly' ? '#e090f0' : '#5cc84a');
+    const mine = src === 'bolt' || src === 'melee' || src === 'throw';
+    A.play('apop'); A.play('crunch', { em: K.boss || a.k === 'mech' ? 'strong' : 'subtle' });
+    burst(a, ux, uy); game.fx('spark', a.x, a.y - 0.5, K.boss ? 40 : 8, K.fly ? '#c8a8ff' : '#9af07a');
+    decal(a.k === 'mech' ? 'oil' : 'goo', a.x + ux * 0.3, a.y + uy * 0.2, K.boss ? 1.6 : 0.3 + (K.w / T) * 0.25, GOO[a.k]);
     if (X() && X().ring) X().ring(a.x, a.y, K.boss ? 4 : 0.9, K.fly ? '200,160,255' : '170,255,150');
-    if (K.boss) { R().shake(16); X() && X().slow && X().slow(0.9); S.freeze = 0.12; banner('打倒首领！', null, 'won'); A.play('boom'); }
+    if (mine) { stopT(K.boss ? 0.12 : a.k === 'mech' ? 0.07 : 0.035); R().kick(ux * (a.k === 'mech' ? 3 : 1.6), uy * (a.k === 'mech' ? 2.4 : 1.2)); }
+    if (a.k === 'mech') { R().punch(0.04); R().shake(2.5); buzz(30); }
+    if (K.boss) { R().shake(16); R().punch(0.11); X() && X().slow && X().slow(0.9); S.freeze = 0.12; banner('打倒首领！', null, 'won'); A.play('boom'); buzz([60, 40, 140]); decal('scorch', a.x, a.y, 2.2, '30,22,26'); }
+    // 绿豆仔胆小：同伴一死，旁边的吓得四散
+    let sc = 0; for (const b of foes) if (b.k === 'grub' && !b.cap && b.rise <= 0 && Math.hypot(b.x - a.x, b.y - a.y) < 2.8) { b.fear = 0.9 + vr() * 0.7; emote(b, '!', 0.8); sc++; }
+    if (sc) A.play('squeak');
     // 经验晶体
     let xp = K.xp; while (xp > 0) { const v = xp >= 10 ? 10 : xp >= 5 ? 5 : xp; xp -= v; gems.push({ x: a.x + (rnd() - 0.5) * 0.6, y: a.y + (rnd() - 0.5) * 0.4, v, t: 0, z: 0.6, vz: 3 + rnd() * 2, vx: (rnd() - 0.5) * 3, vy: (rnd() - 0.5) * 2 }); }
     if (rnd() < K.crys) game.spill('xcrys', Math.max(1, Math.round(K.crys)), a.x, a.y - 0.2, 0.5);
-    if (K.split) { for (let k = 0; k < 2; k++) { const g = spawn('grub', a.x + (k ? 0.4 : -0.4), a.y); g.rise = 0; g.kx = (k ? 3 : -3); } }
+    if (K.split) { for (let k = 0; k < 2; k++) { const g = spawn('grub', a.x + (k ? 0.4 : -0.4), a.y); g.rise = 0; g.kx = (k ? 3 : -3); g.fear = 0.6; } }
     const h = hero(); h.kills[a.k] = (h.kills[a.k] || 0) + 1; if (sg) sg.kills++;
     const ar = arc(); if (ar) { ar.score += K.score; ar.kills = (ar.kills || 0) + 1; }
     if (P() && P().hit) P().hit('fight', a.x, a.y);
+    if (BI.C && BI.C.onKill) BI.C.onKill(a, src);
     hudKey = '';
   }
   // 扔出去的东西砸下来：外星人也被砸
@@ -352,6 +438,7 @@
     const R0 = r + 0.6 + 0.45 * pk('bomb'), dmg = 9 + 5 * pk('bomb');
     for (const a of foes.slice()) { const d = Math.hypot(a.x - x, a.y - y); if (d < R0) { hurtFoe(a, dmg * (1 - d / R0 * 0.4), { x, y }, 6, 'throw'); k++; } }
     if (k && pk('bomb')) { game.fx('spark', x, y - 0.4, 14, '#ff8a3a'); X() && X().ring && X().ring(x, y, R0, '255,170,90'); }
+    if (k && isle()) { decal('scorch', x, y, Math.min(1.4, R0 * 0.45), '30,22,26'); R().punch(0.05); buzz(40); }
     return n + k;
   };
   // 主角挨打
@@ -359,8 +446,8 @@
   function hurtMe(n, from) {
     const h = hero(); if (!h || iT > 0 || downT > 0 || cardOpen) return;
     h.hp -= n; iT = 1; hudKey = '';
-    A.play('hurt'); R().shake(5); S.freeze = 0.06; game.fx('spark', S.me.x, S.me.y - 0.8, 8, '#ff6a8a');
-    if (from) { const d = Math.hypot(S.me.x - from.x, S.me.y - from.y) || 1; S.me.vx += ((S.me.x - from.x) / d) * 7; S.me.vy += ((S.me.y - from.y) / d) * 7; }
+    A.play('hurt'); A.play('thump'); R().shake(2.5); S.freeze = 0.07; game.fx('spark', S.me.x, S.me.y - 0.8, 10, '#ff6a8a'); hurtFlash(n >= 2 || h.hp <= 1); buzz(n >= 2 ? 120 : 70); R().punch(0.025);
+    if (from) { const d = Math.hypot(S.me.x - from.x, S.me.y - from.y) || 1, ux = (S.me.x - from.x) / d, uy = (S.me.y - from.y) / d; S.me.vx += ux * 7; S.me.vy += uy * 7; R().kick(ux * 4, uy * 3); }
     if (P() && P().breakCombo) P().breakCombo();
     if (h.hp <= 0) { h.hp = 0; downT = 2.2; A.play('miss'); banner('倒下了…', '在飞船舱旁边爬起来', 'warn'); }
   }
@@ -389,7 +476,7 @@
       if (a) { if (arcTowers && S.save.ufo && S.save.ufo.met) { arcTowers = 0; giveArcTowers(); } if (a.t > 6) startSiege(); }
       else if (!U.blocking() && !S.fishing && !(M().raid && M().raid()) && !(X() && (X().event() || X().crashing())) && !(P() && P().event && P().event())) { if ((cd -= dt) <= 0) startSiege(); }
     } else if (!Z.hold) updSiege(dt);
-    updFoes(dt); updBolts(dt); updOrbs(dt); updGems(dt); updTowers(dt); fire(dt);
+    updFoes(dt); updBolts(dt); updOrbs(dt); updGems(dt); updTowers(dt); fire(dt); updBits(dt);
     for (let i = fxs.length - 1; i >= 0; i--) if ((fxs[i].t += dt) > fxs[i].life) fxs.splice(i, 1);
   }
   function updSiege(dt) {
@@ -416,19 +503,43 @@
     const me = S.me, room = S.island, core = sg ? sg.core : coreAt(), down = downT > 0;
     for (const a of foes.slice()) {
       const K = KIND[a.k];
-      a.t += dt; a.ph += dt * (K.fly ? 6 : 8) * (a.slowT > 0 ? 0.5 : 1); if (a.flash > 0) a.flash -= dt;
+      a.t += dt; a.ph += dt * (K.fly ? 6 : a.k === 'grub' ? 7 : 8) * (a.slowT > 0 ? 0.5 : 1) * (a.frz > 0 || a.stun > 0 ? 0 : 1);
+      if (a.flash > 0) a.flash -= dt; if (a.sq > 0) a.sq = Math.max(0, a.sq - dt * 6); if (a.lg > 0) a.lg -= dt;
+      if (a.emo && (a.emo.t += dt) > a.emo.life) a.emo = null;
+      if (a.t > a.nb) { a.bl = 0.13; a.nb = a.t + 1.8 + vr() * 3.5; } if (a.bl > 0) a.bl -= dt;
+      if (!K.fly && Math.abs(a.kx) + Math.abs(a.ky) > 3.5 && (a.dT = (a.dT || 0) - dt) <= 0) { a.dT = 0.05; game.fx('dust', a.x, a.y, 1); } // 被打飞时拖一道土
       if (a.rise > 0) { a.rise -= dt; continue; }
       if (a.cap) { a.cap -= dt; if (a.cap <= 0) finishCapture(a); continue; }
       if (a.slowT > 0) a.slowT -= dt; if (a.zapT > 0) a.zapT -= dt; if (a.spkT > 0) a.spkT -= dt;
+      const knock = () => { a.x += a.kx * dt; a.y += a.ky * dt; a.kx *= Math.pow(0.0015, dt); a.ky *= Math.pow(0.0015, dt); a.x = Math.max(1, Math.min(room.W - 1, a.x)); a.y = Math.max(1, Math.min(room.H - 1, a.y)); };
+      if (a.frz > 0) { a.frz -= dt; knock(); if (a.frz <= 0) burst(a, 0, 0, ICE, 5); continue; } // 冻住：只会被打飞
+      if (a.stun > 0) { a.stun -= dt; knock(); continue; } // 撞晕了
+      // 铁皮机甲：冲撞（先在地上亮一道红线，躲开就撞空）
+      if (a.chg) {
+        const c = a.chg; c.t += dt;
+        if (c.ph === 'aim') { knock(); if (c.t >= 0.75) { c.ph = 'run'; c.t = 0; A.play('thud'); } continue; }
+        a.x += c.ux * 8.5 * dt; a.y += c.uy * 8.5 * dt; knock(); a.ph += dt * 10;
+        if ((a.dT = (a.dT || 0) - dt) <= 0) { a.dT = 0.04; game.fx('dust', a.x - c.ux * 0.4, a.y, 1); }
+        const hitMe = !down && Math.hypot(me.x - a.x, me.y - a.y) < 0.85, hitCore = sg && Math.hypot(core.x - a.x, core.y - a.y) < 1.1;
+        if (hitMe || hitCore || c.t > 0.6) {
+          if (hitMe) hurtMe(2, a);
+          else if (hitCore) { sg.core.hp -= 3; hudKey = ''; A.play('bash'); R().shake(4); game.fx('spark', core.x, core.y - 0.8, 10, '#ff8a6a'); }
+          a.chg = null; a.stun = hitMe || hitCore ? 0.9 : 0.7; emote(a, '?', 1); a.kx = -c.ux * 2; a.ky = -c.uy * 2;
+        }
+        continue;
+      }
+      if (a.fear > 0) a.fear -= dt;
       // 目标：离主角近就追主角，否则去打基地
       const dm = Math.hypot(me.x - a.x, me.y - a.y), tgMe = !down && dm < (K.ranged ? 6 : 4.2);
-      const tx = tgMe ? me.x : core.x, ty = tgMe ? me.y : core.y, d = Math.hypot(tx - a.x, ty - a.y) || 0.01;
-      let sp = a.sp * (a.slowT > 0 ? 0.5 : 1);
+      let tx = tgMe ? me.x : core.x, ty = tgMe ? me.y : core.y;
+      if (a.fear > 0) { tx = a.x + (a.x - me.x) * 3; ty = a.y + (a.y - me.y) * 3; } // 吓跑：背着主角跑
+      const d = Math.hypot(tx - a.x, ty - a.y) || 0.01;
+      let sp = a.sp * (a.slowT > 0 ? 0.5 : 1) * (a.fear > 0 ? 1.3 : 1) * (a.rage ? 1.35 : 1);
       const gx = Math.floor(a.x), gy = Math.floor(a.y);
       if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && o.v === 'f_fence') sp *= 0.25; }
       if (torchNear(a.x, a.y)) sp *= 0.6;
       let mx = 0, my = 0;
-      const keep = K.ranged ? 3.4 : K.boss ? 1.6 : 0.5 + K.r;
+      const keep = a.fear > 0 ? 0 : K.ranged ? 3.4 : K.boss ? 1.6 : 0.5 + K.r;
       if (d > keep) { mx = (tx - a.x) / d; my = (ty - a.y) / d; }
       else if (K.ranged && d < keep - 1) { mx = -(tx - a.x) / d; my = -(ty - a.y) / d; }
       // 互相挤开一点
@@ -437,15 +548,38 @@
       a.kx *= Math.pow(0.0015, dt); a.ky *= Math.pow(0.0015, dt);
       a.x = Math.max(1, Math.min(room.W - 1, a.x)); a.y = Math.max(1, Math.min(room.H - 1, a.y));
       if (Math.abs(mx) > 0.05) a.dir = mx > 0 ? 1 : -1;
-      // 近战：贴上去就打
-      if (!K.ranged && d <= keep + 0.25) {
-        if ((a.atk -= dt) <= 0) { a.atk = K.boss ? 1.4 : tgMe ? 1 : 1.4; if (tgMe) hurtMe(K.dmg, a); else if (sg) { sg.core.hp -= K.dmg; hudKey = ''; A.play('bash'); game.fx('spark', core.x + (rnd() - 0.5), core.y - 0.8, 4, '#ff8a6a'); R().shake(1.5); } }
+      const moving = Math.abs(mx) + Math.abs(my) > 0.1;
+      a.near = !K.ranged && a.fear <= 0 && d <= keep + 0.25;
+      // 果冻怪走过的地方留下一道黏液，踩上去会变慢
+      if (a.k === 'jelly' && moving && (a.slT = (a.slT || 0) - dt) <= 0) { a.slT = 0.42; decal('slime', a.x, a.y + 0.05, 0.32, '220,140,240'); }
+      // 铁皮机甲：每一步地面都震一下
+      const fr = Math.floor(a.ph) % 2;
+      if (a.k === 'mech' && moving && fr !== a.lf) { a.lf = fr; if (dm < 7) { R().shake(0.7); A.play('stomp', { em: 'subtle' }); } game.fx('dust', a.x + (fr ? 0.3 : -0.3), a.y, 1); }
+      if (a.k === 'mech' && (a.cc -= dt) <= 0 && d > 2 && d < 6 && a.slowT <= 0) { a.chg = { ph: 'aim', t: 0, ux: (tx - a.x) / d, uy: (ty - a.y) / d, L: Math.min(6.5, d + 1.2) }; a.cc = 5 + vr() * 3; emote(a, 'anger', 1); A.play('charge'); continue; }
+      // 近战：贴上去就打（先缩一下蓄力，再往前一扑）
+      if (a.near) {
+        if ((a.atk -= dt) <= 0) {
+          a.atk = K.boss ? 1.4 : tgMe ? 1 : 1.4; a.lg = 0.12; a.lgx = (tx - a.x) / d; a.lgy = (ty - a.y) / d;
+          if (tgMe) hurtMe(K.dmg, a); else if (sg) { sg.core.hp -= K.dmg; hudKey = ''; A.play('bash'); game.fx('spark', core.x + (rnd() - 0.5), core.y - 0.8, 4, '#ff8a6a'); R().shake(1.5); }
+        }
+      } else if (!K.ranged) a.atk = Math.max(a.atk, 0.3);
+      // 飞眼：射之前先亮一道瞄准线（最后一下才锁定，跑得快能躲开）
+      if (K.ranged) {
+        a.shoot -= dt;
+        if (a.shoot < 0.6) {
+          if (d >= 7.5 || a.fear > 0) { a.shoot = 0.6; a.aim = 0; }
+          else { if (!a.aim) { a.aim = 1; A.play('aim', { em: 'subtle' }); } if (a.shoot > 0.15) { a.atx = tx; a.aty = ty - (tgMe ? 0.6 : 0.4); } }
+        }
+        if (a.shoot <= 0) {
+          const sx = a.x, sy = a.y - 0.8, dd = Math.hypot(a.atx - sx, a.aty - sy) || 1;
+          orbs.push({ x: sx, y: sy, vx: ((a.atx - sx) / dd) * 4.6, vy: ((a.aty - sy) / dd) * 4.6, t: 0, tgMe }); A.play('laser');
+          a.aim = 0; a.shoot = 2.2 + rnd(); a.sq = 0.6;
+        }
       }
-      // 远程 / 首领的技能
-      if (K.ranged && (a.shoot -= dt) <= 0 && d < 7.5) { a.shoot = 2.2 + rnd(); orbs.push({ x: a.x, y: a.y - 0.8, vx: ((tx - a.x) / d) * 4.2, vy: ((ty - a.y) / d) * 4.2, t: 0, tgMe }); A.play('laser'); }
       if (K.boss) {
-        if ((a.shoot -= dt) <= 0) { a.shoot = 4.5; for (let k = 0; k < 10; k++) { const an = (k / 10) * PI * 2 + a.t; orbs.push({ x: a.x, y: a.y - 1, vx: Math.cos(an) * 3.4, vy: Math.sin(an) * 3.4, t: 0, tgMe: true }); } A.play('zap'); R().shake(3); }
-        if ((a.sum = (a.sum || 6) - dt) <= 0) { a.sum = 7; for (let k = 0; k < 3; k++) { const g = spawn('grub', a.x + (rnd() - 0.5) * 2, a.y + 0.6); g.rise = 0.3; } A.play('portal'); }
+        if (!a.rage && a.hp < a.max * 0.5) { a.rage = 1; banner('大眼王暴怒了！', '它会更快、更狠', 'warn'); A.play('rage'); R().shake(9); R().punch(0.08); buzz(160); emote(a, 'anger', 1e9); a.shoot = Math.min(a.shoot, 1); }
+        if ((a.shoot -= dt) <= 0) { const n = a.rage ? 14 : 10; a.shoot = a.rage ? 3 : 4.5; for (let k = 0; k < n; k++) { const an = (k / n) * PI * 2 + a.t; orbs.push({ x: a.x, y: a.y - 1, vx: Math.cos(an) * 3.4, vy: Math.sin(an) * 3.4, t: 0, tgMe: true }); } A.play('zap'); R().shake(3); a.sq = 1; }
+        if ((a.sum = (a.sum || 6) - dt) <= 0) { a.sum = a.rage ? 5 : 7; for (let k = 0; k < 3; k++) { const g = spawn('grub', a.x + (rnd() - 0.5) * 2, a.y + 0.6); g.rise = 0.3; } A.play('portal'); }
       }
     }
   }
@@ -489,6 +623,8 @@
       bolts.push({ x: sx, y: sy, vx: Math.cos(an) * 14, vy: Math.sin(an) * 14, t: 0, dmg: dm, crit, pierce: pk('pierce'), hit: [], col: crit ? '#ffd34a' : '#6af8e0', mob: best.mob, drone: best.drone });
     }
     A.play('pew');
+    fxs.push({ k: 'muz', x: sx + Math.cos(a0) * 0.45, y: sy + Math.sin(a0) * 0.45, t: 0, life: 0.07 }); // 枪口火光 + 一点点后坐
+    R().kick(-Math.cos(a0) * 0.5, -Math.sin(a0) * 0.4);
   }
   function updBolts(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) {
@@ -503,7 +639,8 @@
         if (a.rise > 0 || a.cap || b.hit.includes(a)) continue; const K = KIND[a.k];
         if (Math.hypot(a.x - b.x, a.y - K.h / T / 2 - b.y) < K.r + 0.25) {
           b.hit.push(a); if (b.splash) { splash(b); gone = true; break; }
-          hurtFoe(a, b.dmg, { x: b.x - b.vx * 0.02, y: b.y - b.vy * 0.02 }, b.kb || 1.6, b.tower ? 'tower' : 'bolt');
+          hurtFoe(a, b.dmg, { x: b.x - b.vx * 0.02, y: b.y - b.vy * 0.02 }, b.kb || 1.6, b.tower ? 'tower' : 'bolt', b.crit);
+          if (b.big) { decal('scorch', a.x, a.y, 0.45, '30,22,26'); R().shake(1.5); }
           game.fx('spark', b.x, b.y, 3, b.col);
           if (b.pierce-- <= 0) { gone = true; break; }
         }
@@ -534,13 +671,13 @@
       const big = Z.bigAt(t.i), lv = t.lv, kd = big ? 2 : 1, kr = big ? 2 : 0, def = TW[t.v] || { def: 'sling', r: 5.5 };
       const rr = (def.r || 5) + 0.4 * (lv - 1) + kr, top = { x: t.x, y: t.y - 1.1 * (big ? 1.5 : 1) };
       t.cd -= dt * over;
-      if (def.def === 'frost') { for (const a of foes) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) a.slowT = Math.max(a.slowT, 0.3); if (t.cd <= 0) { t.cd = 1.6; let n = 0; for (const a of foes.slice()) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) { hurtFoe(a, 0.6 * lv * kd, null, 0, 'tower'); a.slowT = 1.6; n++; } if (n) { fxs.push({ k: 'ring', x: t.x, y: t.y, r: rr, t: 0, life: 0.45, col: '170,220,255' }); A.play('shock', { em: 'subtle' }); } } continue; }
+      if (def.def === 'frost') { for (const a of foes) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) a.slowT = Math.max(a.slowT, 0.3); if (t.cd <= 0) { t.cd = 1.6; let n = 0; for (const a of foes.slice()) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) { hurtFoe(a, 0.6 * lv * kd, null, 0, 'tower'); a.slowT = 1.6; n++; } if (n) { fxs.push({ k: 'ring', x: t.x, y: t.y, r: rr, t: 0, life: 0.45, col: '170,220,255' }); A.play('shock', { em: 'subtle' }); ta(t.i).rk = 1; } } continue; }
       if (t.cd > 0) continue;
       const tg = nearest(t.x, t.y, rr, def.def === 'ceye' || def.def === 'laser' ? undefined : def.def === 'sling' ? false : undefined);
       if (!tg) { t.cd = 0.15; continue; }
       const ty = tg.y - KIND[tg.k].h / T / 2;
       switch (def.def) {
-        case 'laser': t.cd = 0.38; hurtFoe(tg, (1 + 0.5 * (lv - 1)) * kd, null, 0, 'tower'); fxs.push({ k: 'beam', x: top.x, y: top.y, x2: tg.x, y2: ty, t: 0, life: 0.09, col: '110,248,224' }); A.play('laser'); break;
+        case 'laser': { t.cd = 0.38; hurtFoe(tg, (1 + 0.5 * (lv - 1)) * kd, null, 0, 'tower'); const an = Math.atan2(ty - (t.y - 0.69), tg.x - t.x), o0 = big ? top : { x: t.x + Math.cos(an) * 0.38, y: t.y - 0.69 + Math.sin(an) * 0.38 }; fxs.push({ k: 'beam', x: o0.x, y: o0.y, x2: tg.x, y2: ty, t: 0, life: 0.09, col: '110,248,224' }); A.play('laser'); break; }
         case 'well': {
           t.cd = Math.max(2.2, 4.6 - 0.6 * lv); let n = 0;
           for (const a of foes.slice()) { const d = Math.hypot(a.x - t.x, a.y - t.y); if (d < rr && !KIND[a.k].boss) { a.kx += ((t.x - a.x) / (d || 1)) * Math.min(9, d * 3); a.ky += ((t.y - a.y) / (d || 1)) * Math.min(9, d * 3); n++; } }
@@ -560,9 +697,50 @@
         case 'cmech': t.cd = 2.2; shoot(top, tg, ty, { dmg: 9 * lv * tame * kd, col: '#ffb040', sp: 12, kb: 7, big: 1 }); A.play('thud'); R().shake(1.5); break;
         case 'ceye': t.cd = 1; shoot(top, tg, ty, { dmg: 2 * lv * tame * kd, col: '#ff8ad0', sp: 7, home: 1, life: 1.6 }); A.play('laser'); break;
       }
-      S.shakes.set(t.i, 0.12);
+      const q = ta(t.i); q.rk = 1; q.at = Math.atan2(ty - (t.y - 0.69), tg.x - t.x);
     }
   }
+  // 炮塔的小动画：激光头转向目标、冰冻塔飘雪、引力井光球绕圈、电网冒火花、收编来的炮塔一蹦一蹦
+  const TA = new Map(); const ta = (i) => { let q = TA.get(i); if (!q) TA.set(i, (q = { at: 0, cur: 0, rk: 0, lt: 0 })); return q; };
+  Z.isTw = (v) => !!TW[v];
+  Z.towerFx = function (o, i, bx, by, zz, list, halos, clock) {
+    const it = list[list.length - 1], q = ta(i), def = TW[o.v].def, dt = Math.min(0.1, Math.max(0, clock - q.lt)); q.lt = clock;
+    q.rk = Math.max(0, q.rk - dt * 6);
+    if (Z.bigAt(i)) return;
+    if (def === 'laser') {
+      if (!foes.length || clock - (q.ft || 0) > 2) q.at = Math.sin(clock * 0.5 + i) * 1.1 + (Math.sin(i) > 0 ? 0 : PI);
+      if (q.rk > 0.9) q.ft = clock;
+      let da = q.at - q.cur; while (da > PI) da -= PI * 2; while (da < -PI) da += PI * 2; q.cur += Math.max(-dt * 9, Math.min(dt * 9, da));
+      it.s = LASER_BODY;
+      const c = Math.cos(q.cur), sn = Math.sin(q.cur), L = 6 - q.rk * 2.5;
+      list.push({ z: zz + (sn > 0.2 ? 0.02 : -0.02), fn: (g, cx, cy) => {
+        const hx = bx - cx, hy = by - 19 - cy;
+        g.fillStyle = OUTL; for (let k = 2; k <= L; k++) g.fillRect(Math.round(hx + c * k) - 1, Math.round(hy + sn * k) - 1, 3, 3);
+        g.fillStyle = '#6a7080'; for (let k = 2; k <= L; k++) g.fillRect(Math.round(hx + c * k), Math.round(hy + sn * k), 1, 1);
+        g.fillStyle = q.rk > 0.5 ? '#ffffff' : '#6af8e0'; g.fillRect(Math.round(hx + c * L), Math.round(hy + sn * L), 1, 1);
+        if (sn > 0.2) { g.fillStyle = '#6af8e0'; g.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 2, 2); }
+      } });
+      halos.push([bx + c * L, by - 19 + sn * L, 3 + q.rk * 5, '110,248,224', 0.5 + q.rk * 0.5, 0]);
+    } else if (def === 'frost') {
+      list.push({ z: zz + 0.02, fn: (g, cx, cy) => { for (let k = 0; k < 5; k++) { const ph = (clock * 0.45 + k / 5 + i * 0.13) % 1, x = bx - cx + Math.sin(clock * 1.7 + k * 1.9) * 6, y = by - 26 - cy + ph * 18; g.fillStyle = 'rgba(235,250,255,' + (0.9 * Math.sin(ph * PI)).toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y), 1, 1); if (k % 2) { g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); g.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); } } } });
+      halos.push([bx, by - 18, 9 + Math.sin(clock * 2 + i) * 1.5 + q.rk * 6, '170,220,255', 0.45 + q.rk * 0.4, 0]);
+    } else if (def === 'well') {
+      for (let k = 0; k < 3; k++) {
+        const an = clock * (2.2 + q.rk * 6) + k * 2.094, ox = Math.cos(an) * 7, oy = Math.sin(an) * 2.5, front = oy > 0;
+        list.push({ z: zz + (front ? 0.02 : -0.02), fn: (g, cx, cy) => { const x = Math.round(bx + ox - cx), y = Math.round(by - 16 + oy - cy); g.fillStyle = '#6a3aa8'; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = front ? '#e8d8ff' : '#a070f0'; g.fillRect(x, y, 1, 1); } });
+      }
+      halos.push([bx, by - 16, 8 + q.rk * 8, '190,140,255', 0.5 + q.rk * 0.4, 1]);
+    } else if (def === 'zap') {
+      if (Math.sin(clock * 13 + i * 3) > 0.55 || q.rk > 0.5) {
+        list.push({ z: zz + 0.02, fn: (g, cx, cy) => { g.strokeStyle = 'rgba(255,244,176,0.95)'; g.lineWidth = 1; g.beginPath(); let x = bx - cx, y = by - 21 - cy; g.moveTo(x, y); for (let k = 0; k < 3; k++) { x += (vr() - 0.5) * 7; y += -1 + vr() * 4; g.lineTo(Math.round(x) + 0.5, Math.round(y) + 0.5); } g.stroke(); } });
+        halos.push([bx, by - 21, 6, '255,240,140', 0.8, 1]);
+      }
+    } else if (TW[o.v].cap) {
+      it.y -= Math.sin(clock * 4 + i) > 0.3 ? 1 : 0;
+      if (Math.sin(clock * 0.9 + i * 2) > 0.97) halos.push([bx + 4, by - 22, 3, '110,248,224', 0.9, 0]);
+    }
+    if (q.rk > 0.4) it.y += 1; // 开炮时往下一沉
+  };
   function shoot(from, tg, ty, o) {
     const d = Math.hypot(tg.x - from.x, ty - from.y) || 1, sp = o.sp || 12;
     bolts.push({ x: from.x, y: from.y, vx: ((tg.x - from.x) / d) * sp, vy: ((ty - from.y) / d) * sp, t: 0, dmg: o.dmg, pierce: 0, hit: [], col: o.col, tower: 1, kb: o.kb, splash: o.splash, life: o.life || 0.7, home: o.home, big: o.big });
@@ -577,10 +755,13 @@
     return best;
   }
   function melee(a) {
-    const me = S.me;
-    game.swing(game.hasTool('axe') ? 'axe' : 'shovel', 0.26); A.play('chop'); R().shake(3); S.freeze = 0.06;
-    const [dm] = dmgOf(3 + 2 * pk('punch'));
-    hurtFoe(a, dm, me, 4 + 1.5 * pk('punch'), 'melee');
+    const me = S.me, d = Math.hypot(a.x - me.x, a.y - me.y) || 1, ux = (a.x - me.x) / d, uy = (a.y - me.y) / d;
+    game.swing(game.hasTool('axe') ? 'axe' : 'shovel', 0.26); A.play('chop'); A.play('slash'); A.play('thump');
+    const [dm, crit] = dmgOf(3 + 2 * pk('punch'));
+    me.vx += ux * 4.5; me.vy += uy * 3.5; // 往前一冲
+    fxs.push({ k: 'slash', x: me.x + ux * 0.5, y: me.y - 0.55 + uy * 0.35, an: Math.atan2(uy * 0.8, ux), t: 0, life: 0.17, crit });
+    R().kick(ux * (crit ? 4 : 2.6), uy * (crit ? 3 : 2)); R().shake(1.5); S.freeze = crit ? 0.1 : 0.065; buzz(crit ? 35 : 18); if (crit) R().punch(0.035);
+    hurtFoe(a, dm, me, 4 + 1.5 * pk('punch'), 'melee', crit);
     if (!a.dead && P() && P().hit) P().hit('fight', a.x, a.y);
   }
   function capture(a) {
@@ -665,21 +846,67 @@
       halos.push([X0, Y0 - 6, 18 * k + 4, '200,140,255', 0.8, 1]);
       lights.push([X0, Y0 - 8, 60, '200,140,255', 0.8, 0.8, 0]);
     }
-    // 外星人
+    // 地上的黏液、焦痕；落地的碎块（都在最底下）；飞在空中的碎块（最上面）
+    const me = S.me;
+    if (decals.length) list.push({ z: -1e8, fn: (g, cx, cy) => {
+      for (const d of decals) {
+        const k = Math.min(1, d.t * 8, (d.life - d.t) / 2); g.fillStyle = 'rgba(' + d.c + ',' + (d.a * k).toFixed(3) + ')';
+        for (const b of d.b) { g.beginPath(); g.ellipse(Math.round((d.x + b[0]) * T - cx), Math.round((d.y + b[1]) * T - cy), b[2] * T, b[2] * T * 0.55, 0, 0, PI * 2); g.fill(); }
+        if (d.k === 'goo' && k > 0.5) { g.fillStyle = 'rgba(255,255,255,' + (0.35 * k).toFixed(2) + ')'; g.fillRect(Math.round((d.x - d.b[0][2] * 0.4) * T - cx), Math.round((d.y - d.b[0][2] * 0.2) * T - cy), 2, 1); }
+      }
+    } });
+    if (chunks.length) {
+      const dc = (air) => (g, cx, cy) => { for (const c of chunks) { if ((c.z > 0.03) !== air) continue; g.globalAlpha = Math.min(1, (c.life - c.t) / 0.4); const x = Math.round(c.x * T - cx), y = Math.round(c.y * T - cy); if (air) { g.fillStyle = 'rgba(30,20,30,0.3)'; g.fillRect(x, y, c.s, 1); } g.fillStyle = c.c; g.fillRect(x, Math.round(y - c.z * T) - c.s, c.s, c.s); } g.globalAlpha = 1; };
+      list.push({ z: -1e8 + 1, fn: dc(false) }, { z: 1e6 - 1, fn: dc(true) });
+    }
+    // 外星人：会眨眼、眼珠跟着你转；挨打压扁再弹回来；各有各的走路样子
     for (const a of foes) {
-      const K = KIND[a.k], f = Math.floor(a.ph) % 2, s0 = SPR[a.k][f], s = a.flash > 0 ? G.white(s0) : s0;
-      const hov = K.fly ? 6 + Math.sin(a.t * 4 + a.x) * 2 : 0, X0 = a.x * T, Y0 = a.y * T;
-      const rise = a.rise > 0 ? a.rise / 0.5 : 0, capK = a.cap ? a.cap / 0.6 : 1;
+      const K = KIND[a.k], f = Math.floor(a.ph) % 2, s0 = SPR[a.k][f], fl = a.flash > 0, s = fl ? G.white(s0) : s0;
+      const X0 = a.x * T, Y0 = a.y * T, rise = a.rise > 0 ? a.rise / 0.5 : 0, capK = a.cap ? a.cap / 0.6 : 1;
+      let hov = K.fly ? 6 + Math.sin(a.t * 4 + a.x) * 2 : 0, sx = 1, sy = 1, ox = 0, oy = 0;
+      if (a.k === 'grub' && a.frz <= 0 && !a.rise) { const hp_ = Math.abs(Math.sin(a.ph * PI)); hov += Math.round(hp_ * (a.fear > 0 ? 4 : 3)); if (hp_ < 0.25) { sx += 0.14; sy -= 0.14; } } // 一蹦一蹦
+      if (a.k === 'jelly' && a.frz <= 0) { const w = Math.sin(a.t * 7 + a.ph) * 0.09; sx += w; sy -= w; } // 果冻一摇一摆
+      if (a.k === 'boss' && a.rage) ox = Math.round((vr() - 0.5) * 2);
+      if (a.near && a.atk < 0.22 && a.frz <= 0) { sx += 0.1; sy -= 0.13; } // 蓄力
+      if (a.lg > 0) { ox += a.lgx * 3 * (a.lg / 0.12); oy += a.lgy * 2 * (a.lg / 0.12); } // 扑过去
+      if (a.chg) { if (a.chg.ph === 'aim') ox += Math.round(Math.sin(a.t * 70)); else { sx += 0.12; sy -= 0.1; } }
+      if (a.sq > 0) { sx += 0.4 * a.sq; sy -= 0.32 * a.sq; }
+      if (a.cap) { sx *= Math.max(0.15, capK); sy *= Math.max(0.15, capK); }
+      // 眼睛：看着主角（离得远就看前面）
+      const ldx = Math.hypot(me.x - a.x, me.y - a.y) < 9 ? me.x - a.x : a.dir, ldy = Math.hypot(me.x - a.x, me.y - a.y) < 9 ? me.y - 0.5 - (a.y - K.h / T / 2 - hov / T) : 0;
+      const lx = (Math.abs(ldx) > 0.4 ? Math.sign(ldx) : 0) * (a.dir < 0 ? -1 : 1), ly = ldy > 0.5 ? 1 : ldy < -0.5 ? -1 : 0;
+      const est = a.stun > 0 || a.sq > 0.6 ? 'h' : a.bl > 0 && !a.rage ? 'b' : a.chg || a.rage || a.aim || (a.near && a.atk < 0.3) || (a.emo && a.emo.c === 'anger') ? 'a' : 'n';
+      const al = (1 - rise * 0.8) * (a.cap ? 0.4 + 0.6 * capK : 1), frz = a.frz > 0, stun = a.stun > 0;
       push(G.misc.shadow, X0 - 8, Y0 - 5, Y0 - 1, K.boss ? 1 : 0.7);
       if (K.boss) push(G.misc.shadow, X0 - 18, Y0 - 5, Y0 - 1), push(G.misc.shadow, X0 + 2, Y0 - 5, Y0 - 1);
-      const it = { s, x: Math.round(X0 - K.w / 2), y: Math.round(Y0 - K.h - hov + rise * 10), z: Y0, a: 1 - rise * 0.8 };
-      if (a.dir < 0) it.sx = -1;
-      if (a.cap) { it.sc = Math.max(0.15, capK); it.a = 0.4 + 0.6 * capK; }
-      list.push(it);
-      if (a.slowT > 0) halos.push([X0, Y0 - K.h / 2, K.r * T + 3, '170,220,255', 0.5, 0]);
-      if (dark > 0.25 || K.fly) halos.push([X0, Y0 - K.h * 0.55 - hov, K.boss ? 22 : 7, K.fly ? '200,150,255' : '150,255,120', 0.6, 1]);
-      if (dark > 0.3) lights.push([X0, Y0 - 8, K.boss ? 70 : 26, K.fly ? '200,150,255' : '150,255,120', 0.55, 0.8, 0]);
+      list.push({ z: Y0, fn: (g, cx, cy) => {
+        const fx = Math.round(X0 - cx + ox), fy = Math.round(Y0 - cy - hov + rise * 10 + oy);
+        g.globalAlpha = al; g.save(); g.translate(fx, fy); g.scale(a.dir < 0 ? -sx : sx, sy);
+        g.drawImage(s, -K.w / 2, -K.h);
+        if (!fl) g.drawImage(eyeSpr(a.k, f, lx, ly, est), -K.w / 2, -K.h);
+        if (frz) { g.globalAlpha = al * 0.55; g.drawImage(G.white(s0), -K.w / 2, -K.h); }
+        g.restore(); g.globalAlpha = 1;
+        if (frz) { g.strokeStyle = 'rgba(200,240,255,0.9)'; g.lineWidth = 1; g.strokeRect(fx - K.w / 2 - 1.5, fy - K.h - 1.5, K.w + 3, K.h + 3); g.fillStyle = '#ffffff'; g.fillRect(fx - K.w / 2, fy - K.h, 2, 1); g.fillRect(fx + K.w / 2 - 3, fy - 3, 1, 2); }
+        if (stun) for (let k = 0; k < 3; k++) { const an = a.t * 6 + k * 2.09; g.fillStyle = k ? '#ffe070' : '#ffffff'; g.fillRect(Math.round(fx + Math.cos(an) * K.w * 0.4), Math.round(fy - K.h - 3 + Math.sin(an) * 2), 2, 2); } // 头上转圈的星星
+      } });
+      if (frz) halos.push([X0, Y0 - K.h / 2, K.r * T + 6, '170,230,255', 0.75, 0]);
+      else if (a.slowT > 0) halos.push([X0, Y0 - K.h / 2, K.r * T + 3, '170,220,255', 0.5, 0]);
+      if (a.rage) halos.push([X0, Y0 - K.h * 0.55 - hov, 30 + Math.sin(a.t * 9) * 4, '255,70,90', 0.7, 1]);
+      else if (dark > 0.25 || K.fly) halos.push([X0, Y0 - K.h * 0.55 - hov, K.boss ? 22 : 7, K.fly ? '200,150,255' : '150,255,120', 0.6, 1]);
+      if (dark > 0.3) lights.push([X0, Y0 - 8, K.boss ? 70 : 26, a.rage ? '255,90,90' : K.fly ? '200,150,255' : '150,255,120', 0.55, 0.8, 0]);
       if (a.cap) list.push({ z: Y0 + 1, fn: (g, cx, cy) => { const mx = S.me.x * T - cx, my = S.me.y * T - 14 - cy; g.strokeStyle = 'rgba(110,248,224,0.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.round(mx), Math.round(my)); g.lineTo(Math.round(X0 - cx), Math.round(Y0 - K.h / 2 - cy)); g.stroke(); } });
+      // 机甲冲撞前：地上一道闪烁的红线
+      if (a.chg && a.chg.ph === 'aim') { const c = a.chg, k = c.t / 0.75; list.push({ z: -1e8 + 2, fn: (g, cx, cy) => {
+        const x0 = X0 - cx, y0 = Y0 - cy, x1 = x0 + c.ux * c.L * T, y1 = y0 + c.uy * c.L * T, fl2 = 0.35 + 0.45 * k + (Math.sin(a.t * 30) > 0 ? 0.2 : 0);
+        g.strokeStyle = 'rgba(255,60,60,' + (fl2 * 0.35).toFixed(2) + ')'; g.lineWidth = 9; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = 'rgba(255,90,80,' + fl2.toFixed(2) + ')'; g.lineWidth = 2; g.setLineDash([4, 3]); g.lineDashOffset = -a.t * 40; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+        const an = Math.atan2(c.uy, c.ux); g.fillStyle = 'rgba(255,90,80,' + fl2.toFixed(2) + ')'; g.beginPath(); g.moveTo(x1 + Math.cos(an) * 5, y1 + Math.sin(an) * 5); g.lineTo(x1 + Math.cos(an + 2.4) * 5, y1 + Math.sin(an + 2.4) * 5); g.lineTo(x1 + Math.cos(an - 2.4) * 5, y1 + Math.sin(an - 2.4) * 5); g.fill();
+      } }); }
+      // 飞眼瞄准：一根细细的红线
+      if (a.aim && a.atx != null) { const k = 1 - Math.max(0, a.shoot) / 0.6, ey = Y0 - K.h / 2 - hov; list.push({ z: 1e6, fn: (g, cx, cy) => {
+        g.strokeStyle = 'rgba(255,80,130,' + (0.25 + 0.6 * k + (a.shoot < 0.15 ? 0.15 : 0)).toFixed(2) + ')'; g.lineWidth = a.shoot < 0.15 ? 2 : 1; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(Math.round(X0 - cx), Math.round(ey - cy)); g.lineTo(Math.round(a.atx * T - cx), Math.round(a.aty * T - cy)); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,80,130,0.9)'; g.fillRect(Math.round(a.atx * T - cx) - 1, Math.round(a.aty * T - cy) - 1, 3, 3);
+      } }); halos.push([X0, ey, 5 + k * 6, '255,80,130', 0.7, 0]); }
     }
     // 地上的经验
     for (const gm of gems) {
@@ -701,7 +928,15 @@
         if (e.k === 'bolt') { const n = 4; for (let j = 1; j < n; j++) { const q = j / n; g.lineTo(Math.round((e.x + (e.x2 - e.x) * q) * T - cx + (Math.random() - 0.5) * 6), Math.round((e.y + (e.y2 - e.y) * q) * T - cy + (Math.random() - 0.5) * 6)); } }
         g.lineTo(Math.round(e.x2 * T - cx), Math.round(e.y2 * T - cy)); g.stroke(); } });
       else if (e.k === 'ring' || e.k === 'pull') list.push({ z: e.y * T - 2, fn: (g, cx, cy) => { const r = (e.k === 'pull' ? 0.3 + 0.7 * k : 0.3 + 0.7 * (1 - k)) * e.r * T; g.strokeStyle = 'rgba(' + e.col + ',' + (k * 0.85).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.round(e.x * T - cx), Math.round(e.y * T - cy), r, r * 0.55, 0, 0, PI * 2); g.stroke(); } });
+      else if (e.k === 'slash') list.push({ z: 1e6, fn: (g, cx, cy) => { // 刀光：一道弯弯的白弧
+        const x = Math.round(e.x * T - cx), y = Math.round(e.y * T - cy), sw = Math.min(1, (1 - k) * 3.5), r = 11 + (1 - k) * 5 + (e.crit ? 3 : 0), a0 = e.an - 1.25, a1 = a0 + 2.5 * sw;
+        g.lineCap = 'round'; g.strokeStyle = e.crit ? 'rgba(255,220,90,' + k.toFixed(2) + ')' : 'rgba(255,255,255,' + k.toFixed(2) + ')'; g.lineWidth = e.crit ? 5 : 4; g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke();
+        g.strokeStyle = 'rgba(255,240,170,' + (k * 0.8).toFixed(2) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r - 4, a0 + 0.3, a1); g.stroke(); g.lineCap = 'butt';
+      } });
+      else if (e.k === 'muz') list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(e.x * T - cx), y = Math.round(e.y * T - cy), r = 1 + Math.round(k * 3); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = 'rgba(160,255,240,0.9)'; g.fillRect(x - r - 1, y, r * 2 + 3, 1); g.fillRect(x, y - r - 1, 1, r * 2 + 3); } });
       if (e.k === 'beam' || e.k === 'bolt') halos.push([e.x2 * T, e.y2 * T, 8, e.col, k, 0]);
+      if (e.k === 'muz') halos.push([e.x * T, e.y * T, 9, '160,255,240', k, 0]);
+      if (e.k === 'slash') halos.push([e.x * T, e.y * T, 9, e.crit ? '255,220,90' : '255,255,255', k * 0.25, 0]);
     }
     // 炮塔：放大的发光；拿着炮塔时显示射程
     for (const t of towers) { if (Z.bigAt(t.i)) halos.push([t.x * T, t.y * T - 20, 16, '110,248,224', 0.6 + 0.3 * Math.sin(clock * 6), 1]); else if (dark > 0.3 && TW[t.v]) halos.push([t.x * T, t.y * T - 18, 5, TW[t.v].cap ? '200,150,255' : '110,248,224', 0.8, 1]); }
@@ -722,6 +957,16 @@
       const K = KIND[a.k], w = Math.max(14, K.w) * z * 0.8, h = Math.max(2, z * 0.9), X0 = (a.x * T - cx) * z - w / 2, Y0 = (a.y * T - K.h - (K.fly ? 9 : 3) - cy) * z;
       og.fillStyle = 'rgba(40,20,40,0.8)'; og.fillRect(Math.round(X0) - 1, Math.round(Y0) - 1, Math.round(w) + 2, Math.round(h) + 2);
       og.fillStyle = capOk(a) && armed() ? '#6af8e0' : '#ff6a8a'; og.fillRect(Math.round(X0), Math.round(Y0), Math.round(w * Math.max(0, a.hp / a.max)), Math.round(h));
+    }
+    // 头顶的表情：！？和怒气符号
+    for (const a of foes) {
+      const e = a.emo; if (!e || a.rise > 0) continue;
+      const K = KIND[a.k], pop = Math.min(1, e.t * 9), X0 = (a.x * T - cx) * z + (K.w * 0.25) * z, Y0 = (a.y * T - K.h - (K.fly ? 14 : 6) - cy) * z - pop * 5 - (e.c === 'anger' ? 0 : Math.abs(Math.sin(e.t * 9)) * 3), al = Math.min(1, (e.life - e.t) * 4);
+      if (e.c === 'anger') {
+        const r = Math.max(3, z * 1.6) * (0.8 + 0.25 * Math.abs(Math.sin(e.t * 8))); og.globalAlpha = al; og.lineWidth = Math.max(2, z * 0.8); og.lineCap = 'round';
+        for (const [qx, qy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const an = Math.atan2(-qy, -qx); og.strokeStyle = 'rgba(60,10,20,0.9)'; og.lineWidth = Math.max(3.5, z * 1.3); og.beginPath(); og.arc(X0 + qx * r * 1.25, Y0 + qy * r * 1.25, r, an - 0.85, an + 0.85); og.stroke(); og.strokeStyle = '#ff4a4a'; og.lineWidth = Math.max(2, z * 0.7); og.beginPath(); og.arc(X0 + qx * r * 1.25, Y0 + qy * r * 1.25, r, an - 0.85, an + 0.85); og.stroke(); }
+        og.globalAlpha = 1; og.lineCap = 'butt';
+      } else text(e.c, X0, Y0, e.c === '!' ? '#ff6a5a' : '#bff8ff', fs * 1.5 * (0.6 + 0.4 * pop), al);
     }
     // 箭头：外星人或传送门在远处时
     if (sg && !U.blocking()) {
@@ -775,7 +1020,7 @@
     frame0.apply(this, arguments);
     if (!S.started || !S.save) return;
     heroHud(); siegeHud();
-    if (pend > 0 && !cardOpen && !blk0() && !(X() && X().crashing && X().crashing()) && downT <= 0) openCards();
+    if (pend > 0 && !cardOpen && !blk0() && !(X() && X().crashing && X().crashing()) && downT <= 0 && !(Z.pose && Z.pose())) openCards(); // 胜利姿势做完再弹卡
     // 第一次拿到手环：说一声
     const h = hero();
     if (h && armed() && !h.intro && !arc() && isle() && !blk0()) { h.intro = 1; game.give('f_laser', 1); setTimeout(() => banner('外星手环', '会自动打最近的外星人', 'won'), 2500); setTimeout(() => U.toast(plain('奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打')), 5500); }
@@ -784,7 +1029,7 @@
   /* ================= 冲分 → 3 分钟外星围城；每日挑战 ================= */
   const sa0 = P().startArcade;
   P().startArcade = function (daily) {
-    foes.length = bolts.length = orbs.length = gems.length = 0; sg = null; pend = 0; downT = 0;
+    foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; pend = 0; downT = 0;
     seed = daily ? (W.time().day * 2654435761) >>> 0 || 7 : 0;
     Z.daily = !!daily;
     sa0.apply(this, arguments);
@@ -806,6 +1051,7 @@
   Z.arcStats = () => { const a = arc(), h = hero(); return a ? { kills: a.kills || 0, tamed: a.tamed || 0, lv: h ? h.lv : 1 } : null; };
   // 读档 / 换存档时把场上的清掉
   const start0 = game.start;
-  game.start = function () { foes.length = bolts.length = orbs.length = gems.length = 0; sg = null; cd = 100; downT = 0; iT = 0; const r = start0.apply(this, arguments); applyPerks(); hudKey = ''; return r; };
+  game.start = function () { foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; cd = 100; downT = 0; iT = 0; const r = start0.apply(this, arguments); applyPerks(); hudKey = ''; return r; };
+  Z.KIND = KIND; Z.emote = emote; Z.burst = burst; Z.decal = decal; Z.buzz = buzz; Z.coreAt = coreAt; Z.isle = isle; Z.armed = armed; Z.down = () => downT > 0; Z.fxs = fxs; Z.arc = arc; Z.cardOpen = () => cardOpen;
   Z.debug = { calm: () => { foes.length = orbs.length = bolts.length = 0; iT = 0; downT = 0; Z.hold = true; }, state: () => ({ iT, downT, cardOpen, pend, blocking: U.blocking(), b0: blk0(), freeze: S.freeze, lock: S.me.lock }), spawn: (k, dx, dy) => spawn(k || 'grub', S.me.x + (dx == null ? 3 : dx), S.me.y + (dy || 0)), clear: () => { foes.length = 0; }, cards: () => { pend++; }, choose, endNow: (won) => sg && endSiege(won), offer };
 })();

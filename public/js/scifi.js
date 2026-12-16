@@ -516,7 +516,8 @@
       halos.push([bx, by - 18, 10 + Math.sin(clock * 3) * 1.5, glow, 0.85, 0.05]);
       if (lit) lights.push([bx, by - 8, 70, glow, 0.85, 0.75, 0.01]);
       if (u.met) {
-        const ax = bx + 16, ay = by, fr = Math.floor(clock * 2.2) % 2, hop = u.have ? Math.round(Math.abs(Math.sin(clock * 7)) * 3) : 0;
+        const ob = BI.Z && BI.Z.obi && BI.Z.obi(); // 围城时奥比会跑出去修基地、跟着你
+        const ax = ob ? Math.round(ob.x * T) : bx + 16, ay = ob ? Math.round(ob.y * T) : by, fr = Math.floor(clock * (ob ? 6 : 2.2)) % 2, hop = ob ? ob.hop : u.have ? Math.round(Math.abs(Math.sin(clock * 7)) * 3) : 0;
         push(G.misc.shadow, ax - 8, ay - 5, ay - 1);
         push(M.alien[fr], ax - 8, ay - 20 - hop, ay);
       }
