@@ -277,6 +277,7 @@
     }
     return best;
   };
+  M.hostileNear = (r) => !!(S.mobs && !S.room.interior && S.mobs.some((o) => (o.k === 'wolf' || o.k === 'fox' || o.k === 'boar') && hostile(o) && o.st !== 'flee' && dist(o, S.me) < r));
   M.gongNear = () => !!(S.mobs && S.mobs.some((o) => (o.k === 'wolf' || o.k === 'fox') && hostile(o) && dist(o, S.me) < 6.5));
   M.swing = function (tool) {
     const best = M.swingTarget(), m = S.me;

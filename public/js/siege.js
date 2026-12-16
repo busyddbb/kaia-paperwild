@@ -201,7 +201,7 @@
       '外星围城': 'Alien Siege', '外星人要登陆了！': 'Aliens incoming!', '守住飞船舱': 'Defend the pod', '现在开打': 'Fight now', '基地': 'Base',
       '守住了！': 'Base defended!', '基地被攻破了…': 'The base fell…', '外星人抢了莓币跑了': 'The aliens ran off with some berry coins',
       '首领来了！': 'Boss incoming!', '大眼王登场': 'The Eye King has arrived', '打倒首领！': 'Boss down!',
-      '升级！': 'Level up!', '选一张能力卡': 'Pick one power', '收编成功！': 'Tamed!', '它现在是你的炮塔了': "It's your tower now",
+      '升级！': 'Level up!', '选一张能力卡': 'Pick one power', '收编成功！': 'Tamed!', '它现在是你的炮塔了': "It's your tower now", '它成了你的伙伴，会跟着你走': 'It is your buddy now and will follow you',
       '倒下了…': 'Knocked down…', '在飞船舱旁边爬起来': 'Getting back up by the pod', '外星手环': 'Alien blaster', '会自动打最近的外星人': 'Auto-fires at the nearest alien',
       '连发手环': 'Rapid fire', '散射': 'Spread shot', '穿透弹': 'Piercing shot', '高能弹': 'Power shot', '重拳': 'Heavy punch', '引力炸弹': 'Gravity bomb',
       '炮塔超频': 'Overclock', '驯兽师': 'Tamer', '晶体磁铁': 'Crystal magnet', '疾风靴': 'Wind boots', '心之容器': 'Heart container', '暴击': 'Critical hit',
@@ -488,6 +488,8 @@
     if (h.hp <= 0) { h.hp = 0; downT = 2.2; A.play('miss'); banner('倒下了…', '在飞船舱旁边爬起来', 'warn'); }
   }
   Z.hurtMe = hurtMe;
+  Z.alien = () => ({ SPR, eyeSpr, KIND, shoot, emote, capOk, foes, isle, arc });
+  Z.foeNear = (r) => isle() && foes.some((a) => !a.rise && !a.cap && !a.dead && Math.hypot(a.x - S.me.x, a.y - S.me.y) < r);
 
   /* ================= 每帧（随游戏时间，慢动作和顿帧都算） ================= */
   const upd0 = M().update;
@@ -883,7 +885,8 @@
   const capOk = (a) => !KIND[a.k].boss && a.hp / a.max <= 0.35 + 0.12 * pk('tamer');
   function frontFoe() {
     if (!isle()) return null;
-    const f = game.front(), c = { x: f.x + 0.5, y: f.y + 0.6 }, m = S.me; let best = null, bd = 1.5;
+    const f = game.front(), c = { x: f.x + 0.5, y: f.y + 0.6 }, m = S.me; let best = null, bd = game.mode && game.mode() === 'atk' ? 2.5 : 1.5; // 攻击键：够得着的范围更大，会扑过去
+
     for (const a of foes) { if (a.rise > 0 || a.cap) continue; const d = Math.min(Math.hypot(a.x - c.x, a.y - c.y), Math.hypot(a.x - m.x, a.y - m.y) - 0.15); if (d < bd + KIND[a.k].r * 0.6) { bd = d; best = a; } }
     return best;
   }
@@ -897,7 +900,9 @@
     const d = Math.hypot(a.x - me.x, a.y - me.y) || 1, ux = (a.x - me.x) / d, uy = (a.y - me.y) / d, dashHit = !!me.dash || now - (me.dashEnd || -9) < 0.22;
     game.swing(tool(), combo ? 0.2 : 0.24); me.act.alt = combo; A.play('chop'); A.play('slash'); A.play('thump');
     const [dm, crit0] = dmgOf((3 + 2 * pk('punch')) * (combo ? 1.15 : 1) * (dashHit ? 1.6 : 1)), crit = crit0 || dashHit;
-    me.vx += ux * (dashHit ? 7 : 4.5); me.vy += uy * (dashHit ? 5 : 3.5); // 往前一冲
+    const far = Math.max(0, d - 1.1) * 6; // 离得远：扑过去
+    me.vx += ux * ((dashHit ? 7 : 4.5) + far); me.vy += uy * ((dashHit ? 5 : 3.5) + far); // 往前一冲
+    me.dir = Math.abs(ux) > Math.abs(uy) ? (ux < 0 ? 1 : 2) : uy < 0 ? 3 : 0; // 转身朝着它
     fxs.push({ k: 'slash', x: me.x + ux * 0.5, y: me.y - 0.55 + uy * 0.35, an: Math.atan2(uy * 0.8, ux), t: 0, life: 0.17, crit, flip: combo === 1 });
     R().kick(ux * (crit ? 4 : 2.6), uy * (crit ? 3 : 2)); R().shake(1.5); S.freeze = crit ? 0.1 : 0.065; buzz(crit ? 35 : 18); if (crit) R().punch(0.035);
     hurtFoe(a, dm, me, (4 + 1.5 * pk('punch')) * (dashHit ? 1.5 : 1), 'melee', crit); a.hst = 0.3;
@@ -959,10 +964,11 @@
       if (Math.abs(x + 0.5 - S.me.x) < 0.8 && Math.abs(y + 0.5 - S.me.y) < 0.8) continue;
       spot = [x, y];
     }
-    if (spot) game.setObj(room, spot[0], spot[1], { k: 'f', v: K.cap }); else game.give(K.cap, 1);
+    const pet = !arc() && BI.PT && BI.PT.tame && BI.PT.tame(a.k, a.x, a.y); // 外星伙伴：收编来的跟着你走（3 分钟围城里还是变成炮塔）
+    if (!pet) { if (spot) game.setObj(room, spot[0], spot[1], { k: 'f', v: K.cap }); else game.give(K.cap, 1); }
     const h = hero(); h.cap = (h.cap || 0) + 1; if (sg) sg.cap++; towerT = 0;
     const ar = arc(); if (ar) { ar.score += 200; ar.tamed = (ar.tamed || 0) + 1; }
-    game.fx('spark', a.x, a.y - 0.6, 20, '#6af8e0'); A.play('fanfare'); banner('收编成功！', '它现在是你的炮塔了', 'won');
+    game.fx('spark', a.x, a.y - 0.6, 20, '#6af8e0'); A.play('fanfare'); banner('收编成功！', pet ? '它成了你的伙伴，会跟着你走' : '它现在是你的炮塔了', 'won');
     Z.xp(K.xp); game.touch();
   }
   function upCost(lv) { return 4 * lv; }
@@ -980,11 +986,14 @@
   const xa0 = X().actInfo;
   X().actInfo = function () {
     if (S.started && armed() && isle() && !S.fishing) {
-      const A_ = game.A_, a = frontFoe();
+      const A_ = game.A_, a = frontFoe(), md = game.mode && game.mode();
       if (a) {
-        if (X().mode() === 1 && capOk(a)) return A_('cap', '收编' + KIND[a.k].n, 'g_grav', () => capture(a));
-        return A_('hit', '打外星人', 'cd_fist', () => melee(a), { hold: holdHit });
+        // 收编：互动键（或智能键）对着打残的外星人；攻击键永远是打
+        if (md !== 'atk' && capOk(a) && (md || X().mode() === 1)) return A_('cap', '收编' + KIND[a.k].n, 'g_grav', () => capture(a));
+        if (md === 'tame' || md === 'use') return null;
+        return A_('hit', '打外星人', 'cd_fist', () => melee(a), { hold: holdHit, atk: 1 });
       }
+      if (md === 'tame') return null;
       const f = game.front(), o = W.objAt(S.island, f.x, f.y, S.t);
       if (o && o.k === 'f' && TW[o.v]) {
         const i = f.y * S.island.S + f.x, at = { x: f.x, y: f.y }, pick = game.pickInfo && game.pickInfo(o, at);

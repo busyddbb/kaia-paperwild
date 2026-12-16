@@ -58,6 +58,10 @@
         try { app.setPointerCapture(e.pointerId); } catch (_) {}
         return;
       }
+      if (e.pointerType === 'mouse' && e.button === 0 && game().inCombat && game().inCombat()) { // 打架时左键 = 朝鼠标方向打
+        const R = BI.R, wx = (e.clientX / R.zoom + R.cx) / 16, wy = (e.clientY / R.zoom + R.cy) / 16, m = S.me, dx = wx - m.x, dy = wy - (m.y - 0.5);
+        m.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0; game().press('atk'); game().release(); return;
+      }
       tapWorld(e);
     });
     app.addEventListener('pointermove', (e) => {
@@ -65,7 +69,7 @@
       if (!fl.moved && Math.hypot(e.clientX - fl.x, e.clientY - fl.y) > 10) { fl.moved = true; pid = fl.id; ox = fl.x; oy = fl.y; pad.style.left = ox - 66 + 'px'; pad.style.top = oy - 66 + 'px'; pad.classList.add('on'); S.auto = null; }
       if (fl.moved) setJoy(e);
     });
-    const flEnd = (e) => { if (!fl || e.pointerId !== fl.id) return; const f = fl; fl = null; if (f.moved) { pid = null; S.joy.x = S.joy.y = 0; nub.style.transform = ''; pad.classList.remove('on'); } else if (e.type === 'pointerup' && performance.now() - f.t < 450) tapWorld(f.ev); };
+    const flEnd = (e) => { if (!fl || e.pointerId !== fl.id) return; const f = fl; fl = null; if (f.moved) { pid = null; S.joy.x = S.joy.y = 0; nub.style.transform = ''; pad.classList.remove('on'); pad.style.left = pad.style.top = ''; } else if (e.type === 'pointerup' && performance.now() - f.t < 450) tapWorld(f.ev); };
     app.addEventListener('pointerup', flEnd); app.addEventListener('pointercancel', flEnd);
     [...$('topbtns').children].forEach((b, i) => (b.title = BI.plain(tips[i])));
     // 触屏（摇杆本身在上面的浮动摇杆里出现）
@@ -78,6 +82,8 @@
     let aid = null;
     $('btnA').addEventListener('pointerdown', (e) => { e.preventDefault(); aid = e.pointerId; try { $('btnA').setPointerCapture(aid); } catch (_) {} game().press(); });
     for (const ev of ['pointerup', 'pointercancel']) $('btnA').addEventListener(ev, (e) => { if (e.pointerId === aid) { aid = null; game().release(); } });
+    let xid = null; const xb = $('btnX');
+    if (xb) { xb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); xid = e.pointerId; try { xb.setPointerCapture(xid); } catch (_) {} game().press('atk'); }); for (const ev of ['pointerup', 'pointercancel']) xb.addEventListener(ev, (e) => { if (e.pointerId === xid) { xid = null; game().release(); } }); }
     const bd = $('btnD'); if (bd) { bd.replaceChildren(h('b', null, '»'), h('small', null, '冲刺')); bd.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); game().dash(); }); }
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     if (coarse) document.body.classList.add('touch');
@@ -133,7 +139,7 @@
   };
   const WICON = { clear: '☀️', cloud: '☁️', rain: '🌧️', snow: '❄️' };
   const slotWas = [];
-  let dailyKey = '', shownCoins = null, coinGoal = 0, lastDlgClose = 0, goalKey = null, goalOpen = false, clockKey = '', beltKey = '', actKey = '';
+  let atkKey = '', dailyKey = '', shownCoins = null, coinGoal = 0, lastDlgClose = 0, goalKey = null, goalOpen = false, clockKey = '', beltKey = '', actKey = '';
   // 工具腰带：五个小图标（没有的变暗）、档位小点、耐久细条；钝了的条变红、图标上一个小感叹号
   function beltTip(id) {
     const g = game(), tl = g.tool(id);
@@ -174,13 +180,16 @@
       if (ck !== clockKey) { clockKey = ck; $('clock').replaceChildren(ic(wi), h('div', { class: 'cdate' }, h('small', null, `第${t.year}年`), h('span', { class: 'sea s' + t.season }, D.SEASONS[t.season] + ' ' + t.dos + '日')), h('b', { class: 'ctime' }, String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'))); }
     }
     if (promptT <= 0) {
-      promptT = 0.12; const a = U.blocking() ? null : game().actInfo(); U.lastAct = a;
+      promptT = 0.12; const a = U.blocking() ? null : game().smartInfo(); U.lastAct = a;
       const p = a && a.label ? a.label + (a.hint ? ' · 长按收起' : '') : '';
       if (p !== lastPrompt) { lastPrompt = p; $('prompt').replaceChildren(h('kbd', null, 'Space'), ...BI.rich(p || '')); $('prompt').style.opacity = p ? 1 : 0; }
       // 行动键上：要做的事的小图标 + 两三个字
       const dim = !!(a && (a.dim || a.bad)), short = a && (a.label || a.want) ? tx((a.label || a.want).replace(/（.*?）/g, '')) : '', lbl = !short ? '' : BI.lang === 'zh' ? (short.length <= 6 ? short : short.slice(0, 5) + '…') : short.length <= 15 ? short : short.slice(0, 14) + '…';
       const ak = (a ? a.icon : '') + '|' + lbl + '|' + dim;
       if (ak !== actKey) { actKey = ak; const b = $('btnA'); b.replaceChildren(ic(a && a.icon ? a.icon : 'ui_hand'), h('small', null, lbl || '·')); b.classList.toggle('idle', !lbl); b.classList.toggle('dim', dim); }
+      // 攻击键：图标跟着要打的东西变（拳头 / 斧头 / 铲子）
+      const xb = $('btnX');
+      if (xb && document.body.classList.contains('touch')) { const x = U.blocking() ? null : game().pickAct('atk'), xk = (x ? x.icon + (x.air ? '' : '!') : '') + BI.lang; if (xk !== atkKey) { atkKey = xk; xb.replaceChildren(ic(x && x.icon ? x.icon : 'cd_fist'), h('small', null, x && !x.air ? tx(x.label.replace(/（.*?）/g, '')).slice(0, BI.lang === 'zh' ? 4 : 9) : '攻击')); xb.classList.toggle('live', !!(x && !x.air)); } }
     }
     if (dlg && dlg.i < dlg.text.length) {
       dlg.acc += dt * 38;
@@ -295,7 +304,7 @@
     A.play('open');
     if (name === 'board' && tab != null) state.boardTab = tab;
     if (name === 'shop') state.shopMode = tab || '';
-    ({ inv: openInv, shop: openShop, craft: openCraft, museum: openMuseum, board: openBoard, book: openBook, help: openHelp, settings: openSettings, map: openMap, ranch: openRanch, menu: openMenu })[name]();
+    ({ inv: openInv, shop: openShop, craft: openCraft, museum: openMuseum, board: openBoard, book: openBook, help: openHelp, settings: openSettings, map: openMap, ranch: openRanch, menu: openMenu })[name] ? ({ inv: openInv, shop: openShop, craft: openCraft, museum: openMuseum, board: openBoard, book: openBook, help: openHelp, settings: openSettings, map: openMap, ranch: openRanch, menu: openMenu })[name]() : U.ext[name](tab);
     if (modal) { modal.name = name; if (PAGES.some((p) => p[0] === name)) addPages(name); }
   };
   // 背包 / 手册 / 地图 之间一点就切，不用先关窗口
@@ -305,6 +314,8 @@
     t.after(h('div', { class: 'pages' }, PAGES.map(([k, icn, label]) => h('button', { class: 'tab page' + (k === cur ? ' on' : ''), on: { click: () => { if (k === cur) return; A.play('sel', { dir: 1 }); const m = modal; modal = null; if (m && m.onClose) m.onClose(); U.open(k); } } }, ic(icn, 'sm'), h('span', null, label)))));
   }
   // 顶部按钮再点一下就关上
+  U.ext = {}; // 别的模块加的窗口（外星伙伴……）
+  U.kit = () => ({ h, ic, btn, coin, sec, tabs, win, tx, state, refresh: () => modal && modal.refresh && modal.refresh() });
   U.toggle = (name) => (modal && modal.name === name ? U.close() : U.open(name));
 
   /* 背包 */
@@ -645,7 +656,7 @@
     const loop = h('div', { class: 'loop' },
       step(1, 'root', '开荒', '砍树、挖树根、敲石头、拔草，清出空地，攒材料'),
       step(2, 'ui_hammer', '建造', '工作台做工具、家具和炮塔；公告板盖房子、修码头'),
-      step(3, 'ui_alien', '守岛', '外星虫会来偷袭：拳头加炮塔打回去，掉晶体和经验'),
+      step(3, 'ui_paw', '收编伙伴', '打残的外星虫、喂果子的小毛球都能变成伙伴，派它们种地、开荒、守岛'),
       step(4, 'ui_coin', '变强', '升级、选能力卡、开荒等级提升、新邻居搬来——再去开更大的荒'));
     win('🍓 欢迎来到莓果岛', h('div', { class: 'wbody help' }, loop,
       h('div', { class: 'today' }, ic('ui_list', 'sm'), h('span', null, '每天 3 分钟：看左上角「清单」做 3 件小事 → 清几个树桩和碎石堆 → 守住一波外星虫。')),
@@ -655,7 +666,8 @@
       sec('操作'),
       h('ul', null,
         h('li', null, k('W'), k('A'), k('S'), k('D'), ' / 方向键：走路（触屏用左下角摇杆）'),
-        h('li', null, k(BI.L('空格')), ' / ', k('J'), ' / ', k('E'), '：行动键——看面前是什么就做什么：说话、捡东西、收获、浇水、摇树、砍树、敲石头、捕虫、钓鱼、进门、放下选中的东西。按住可以连着砍、敲、浇。'),
+        h('li', null, k('J'), ' / ', k('Z'), '：攻击键——只打：外星虫、野兽、树、石头、树桩，没东西就空挥。打架时鼠标左键朝鼠标方向打。', ' ', k('F'), '：互动键——只用手：说话、捡、收获、种、喂伙伴、收编。', ' ', k('Shift'), ' / ', k('K'), '：冲刺。'),
+        h('li', null, k(BI.L('空格')), ' / ', k('E'), '：行动键——看面前是什么就做什么（附近有外星虫时只会打或收编，不会误种、误钓）：说话、捡东西、收获、浇水、摇树、砍树、敲石头、捕虫、钓鱼、进门、放下选中的东西。按住可以连着砍、敲、浇。'),
         h('li', null, '长按行动键：把自己摆的家具、营火、工作台、公告板、栅栏、铺路砖、花和帐篷收起来，换个地方再摆。'),
         h('li', null, k('1'), '–', k('8'), ' / ', k('Q'), ' ', k('R'), ' 或滚轮：选快捷栏（只放种子、家具这些要用掉或摆出来的东西）　', k('I'), ' 背包　', k('B'), ' 手册　', k('M'), ' 地图　', k('H'), ' 回家'),
         h('li', null, '👆 手机或鼠标：点一下地面就会走过去；点树、东西、居民或房门，会自己走到旁边并互动。')),
@@ -732,7 +744,7 @@
       let sure = false;
       const nb = btn('重新开始', () => { if (!sure) { sure = true; nb.textContent = tx('确定删除旧存档？再点一次'); return; } N.wipe(); location.reload(); }, 'ghost');
       content = [logo(), h('div', { class: 'cont' }, h('img', { class: 'por', src: G.portrait(G.lookToOpts(save.look)), alt: '' }), h('div', null, h('b', null, save.name), h('div', { class: 'dim sm' }, coin((Number.isFinite(save.coins) ? save.coins : 0).toLocaleString()), ' · 图鉴 ' + Object.keys(save.dex).length))), h('div', { class: 'brow' }, btn('继续游戏', () => go(save), 'pri big'), nb)];
-    } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '走到哪，按一下行动键，面前是什么就做什么。')];
+    } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '走到哪，按一下行动键，面前是什么就做什么。'), h('div', { class: 'dim sm tc' }, '打残的外星虫、草地上的小毛球……都能变成帮你干活的伙伴。')];
     const lb = relook ? null : h('button', { class: 'btn sm langbtn', on: { click: () => { A.play('ui'); BI.setLang(BI.lang === 'zh' ? 'en' : 'zh'); U.init(); U.title(save); } } }, ic('ui_lang', 'sm'), document.createTextNode(BI.lang === 'zh' ? ' English' : ' 中文'));
     const big = relook ? null : content[0] && content[0].classList && content[0].classList.contains('logo') ? content.shift() : null;
     if (big) big.classList.add('tlogo');
@@ -787,5 +799,5 @@
     const timer = setInterval(draw, 90); setTimeout(draw, 0);
     return cv;
   }
-  function logo() { return h('div', { class: 'logo' }, h('div', { class: 'l1' }, ic('berry', 'big'), h('span', null, '莓果岛')), h('div', { class: 'l3' }, 'BERRY ISLE'), h('div', { class: 'l2' }, '从一顶帐篷开始的小岛生活')); }
+  function logo() { return h('div', { class: 'logo' }, h('div', { class: 'l1' }, ic('berry', 'big'), h('span', null, '莓果岛')), h('div', { class: 'l3' }, 'BERRY ISLE'), h('div', { class: 'l2' }, '收编外星小怪，一起把荒岛变成家')); }
 })();

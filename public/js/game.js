@@ -247,7 +247,9 @@
     for (const [ox, oy] of [[-0.28, -0.3], [0.28, -0.3], [-0.28, 0.1], [0.28, 0.1]]) if (W.solidAt(r, Math.floor(x + ox), Math.floor(y + oy), t)) return false;
     return true;
   }
+  let fOv = null; // 智能选目标时临时换掉「面前那格」
   function front() {
+    if (fOv) return fOv;
     const m = S.me, px = Math.floor(m.x), py = Math.floor(m.y - 0.1);
     return { x: px + DX[m.dir], y: py + DY[m.dir], px, py };
   }
@@ -519,7 +521,7 @@
     const it = S.save.inv[S.save.sel], def = it && item(it.id);
     if (out) {
       if (it && it.id === 'gong' && BI.M.gongNear()) return A_('gong', '敲锣', 'gong', () => BI.M.gong());
-      if (BI.M.swingTarget()) { const tl = game.hasTool('axe') ? 'axe' : 'shovel'; return A_('hit', '赶走它', tl, () => BI.M.swing(tl)); }
+      if (BI.M.swingTarget()) { const tl = game.hasTool('axe') ? 'axe' : 'shovel'; return A_('hit', '赶走它', tl, () => BI.M.swing(tl), { atk: 1 }); }
       const p = frontPerson(f); if (p) return A_('talk', '和' + p.def.n + '说话', 'ui_talk', () => game.talk(p));
       const mp = BI.M.prompt(); if (mp) return A_('mob', mp, 'ui_hand', () => BI.M.interact());
     }
@@ -547,16 +549,16 @@
           const st = W.treeStage(o, t.gm);
           if (st < 1) return A_('none', '小树苗', D.TREES[o.v].fruit || 's_' + o.v, () => U().toast('小芽正在努力长大（长按可以移栽）'), { pick });
           if (W.hasFruit(o, t.gm)) return A_('shake', '摇树摘果子', D.TREES[o.v].fruit, () => shakeTree(o, at));
-          return A_('chop', '砍树', 'axe', () => chop(o, f), { repeat: 1 });
+          return A_('chop', '砍树', 'axe', () => chop(o, f), { repeat: 1, atk: 1 });
         }
         case 'cut': { // 树桩：斧头或铲子都能把树根挖出来，挖掉的地方就空出来了
           const tool = game.hasTool('axe') ? 'axe' : game.hasTool('shovel') ? 'shovel' : null;
-          if (!tool) return A_('root', '挖树根', 'root', () => toolMissing('axe'), { dim: 1 });
-          return A_('root', '挖树根', 'root', () => digRoot(o, f, tool), { repeat: 1 });
+          if (!tool) return A_('root', '挖树根', 'root', () => toolMissing('axe'), { dim: 1, atk: 1 });
+          return A_('root', '挖树根', 'root', () => digRoot(o, f, tool), { repeat: 1, atk: 1 });
         }
-        case 'rub': return A_(game.hasTool('shovel') ? 'dig' : 'pick', '扒开碎石堆', 'rubble', () => clearRub(o, f), { repeat: 1 });
-        case 'rock': return A_('rock', o.d === t.day && o.n >= rockMax() ? '石头（今天敲完了）' : '敲石头', 'shovel', () => hitRock(f, o), { repeat: 1 });
-        case 'dig': return A_('dig', '挖宝', 'shovel', () => digSpot(f));
+        case 'rub': return A_(game.hasTool('shovel') ? 'dig' : 'pick', '扒开碎石堆', 'rubble', () => clearRub(o, f), { repeat: 1, atk: 1 });
+        case 'rock': return A_('rock', o.d === t.day && o.n >= rockMax() ? '石头（今天敲完了）' : '敲石头', 'shovel', () => hitRock(f, o), { repeat: 1, atk: 1 });
+        case 'dig': return A_('dig', '挖宝', 'shovel', () => digSpot(f), { atk: 1 });
         case 'fl': return A_('none', item(o.v).n, o.v, () => U().toast(item(o.v).n + '开得正好（长按可以移栽）'), { pick });
         case 'pub': {
           if (o.v === 'spot') break;
@@ -591,38 +593,94 @@
     return null;
   }
   game.actInfo = actInfo; game.pickInfo = pickInfo; game.A_ = A_;
+  /* ---------- 三种按键 ----------
+     攻击键（J / Z / 手机「攻击」）：只打——外星人、野兽 → 树、石头、树桩、碎石堆 → 没东西就空挥一下。绝不会种东西、甩鱼竿。
+     互动键（F）：只用手——说话、捡、收获、种、浇水、摆放、钓鱼、收编……
+     智能键（空格 / E / 回车 / 手机大按钮）：平时做面前最该做的事；附近有外星人或野兽时，自动变成攻击。
+     选目标：面前那格没有能做的事，就看看斜前方、身边那格（人站在两格之间时更靠近的那边），不用站得很正。 */
+  let curMode = null;
+  game.mode = () => curMode;
+  const OKM = { atk: (a) => !!a.atk, use: (a) => !a.atk };
+  function cands() {
+    const m = S.me, px = Math.floor(m.x), py = Math.floor(m.y - 0.1), d = m.dir, F = { x: px + DX[d], y: py + DY[d], px, py };
+    const out = [F], side = d === 1 || d === 2 ? [0, 1] : [1, 0], off = side[0] ? m.x - (px + 0.5) : m.y - 0.1 - (py + 0.5), sg = off >= 0 ? 1 : -1;
+    out.push({ x: F.x + side[0] * sg, y: F.y + side[1] * sg, px, py }); // 斜前方（靠近的那边）
+    out.push({ x: px + side[0] * sg, y: py + side[1] * sg, px, py, beside: 1 }); // 身边
+    if (Math.abs(off) < 0.2) out.push({ x: F.x - side[0] * sg, y: F.y - side[1] * sg, px, py }); // 正中间：另一边的斜前方也看看
+    return out;
+  }
+  const inCombat = () => !S.room.interior && ((BI.Z && BI.Z.foeNear && BI.Z.foeNear(4.5)) || (BI.M.hostileNear && BI.M.hostileNear(3.2)));
+  game.inCombat = inCombat;
+  function airSwing() {
+    const tl = game.hasTool('axe') ? 'axe' : game.hasTool('shovel') ? 'shovel' : 'ui_hand';
+    return A_('swing', '挥一下', tl === 'ui_hand' ? 'cd_fist' : tl, () => { game.swing(tl === 'ui_hand' ? 'ui_glove' : tl, 0.2); A.play('whoosh'); BI.R.kick(DX[S.me.dir] * 1.2, DY[S.me.dir] * 1); }, { atk: 1, air: 1 });
+  }
+  function pickAct(mode) {
+    if (!S.started) return null;
+    if (S.fishing || S.carry) return actInfo(); // 收竿、扔东西：照旧
+    if (mode !== 'use' && inCombat()) { // 打架的时候：智能键只打（打残了的能收编），不会去种树、钓鱼
+      if (!mode) { curMode = 'tame'; try { const t = actInfo(); if (t && t.k === 'cap') return t; } finally { curMode = null; } }
+      mode = 'atk';
+    }
+    curMode = mode;
+    try {
+      const list = cands(); let first = null;
+      for (let i = 0; i < list.length; i++) {
+        fOv = i ? list[i] : null; let a;
+        try { a = actInfo(); } finally { fOv = null; }
+        if (a && mode && !OKM[mode](a)) a = null;
+        if (a && i && (a.k === 'cast' || a.k === 'door' || a.k === 'exit' || a.k === 'throw' || a.k === 'reel' || (a.foot && !a.atk))) a = null; // 钓鱼、进门、摆东西只认正前方
+        if (!i) first = a;
+        if (a && a.k !== 'none' && !a.dim) { if (i) a.at = list[i]; return a; }
+      }
+      if (first) return first;
+      return mode === 'atk' ? airSwing() : null;
+    } finally { curMode = null; }
+  }
+  game.pickAct = pickAct;
+  game.smartInfo = () => pickAct(null);
+  function faceAt(t) { if (!t) return; const m = S.me, dx = t.x - t.px, dy = t.y - t.py; if (dx || dy) m.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0; }
+  function runAt(a, fn) {
+    if (!a.at) return fn();
+    faceAt(a.at); fOv = a.at.beside ? null : a.at; // 身边那格：先转过去，转过去以后它就是正前方
+    try { return fn(); } finally { fOv = null; }
+  }
+  game.runAt = runAt;
   // 立刻执行（测试和点击走路用）；长按的东西请用 game.longPress
   game.act = function () {
     if (S.fishing) return reel();
     if (busy()) return;
-    const a = actInfo(); if (a && a.run) a.run();
+    const a = pickAct(null); if (a && a.run) runAt(a, a.run);
     return a ? a.k : null;
   };
   game.use = game.act; game.interact = game.act; // 老名字：都只是同一个行动键
-  game.longPress = function () { if (busy()) return false; const a = actInfo(), p = a && (a.pick || a.pickAt); if (!p) return false; p(); touch(); U().hud(); return true; };
+  game.longPress = function () { if (busy()) return false; const a = pickAct('use'), p = a && (a.pick || a.pickAt); if (!p) return false; runAt(a, p); touch(); U().hud(); return true; };
   // 按下 / 松开行动键：能长按收起的东西，等松手（或按满 0.45 秒）再决定
   const LONG = 0.45;
   let press = null, realDt = 0;
   // 按键缓冲：挥砍、冲刺还没结束时按的那一下先记住（0.2 秒内），一能动就立刻接上——连招不会吞键
   let pBuf = null, dBuf = 0;
-  game.press = function () {
+  game.press = function (mode) {
     if (!S.started) return;
+    mode = mode === 'atk' || mode === 'use' ? mode : null;
     S.holdStop = 0;
     if (S.fishing) { reel(); return; }
-    if (S.me.lock > 0 && !S.hold && !U().blocking()) { pBuf = { t: 0.2, held: true }; press = { t: 0, a: null, rep: true }; return; }
+    if (S.me.lock > 0 && !S.hold && !U().blocking()) { pBuf = { t: 0.2, held: true, mode }; press = { t: 0, a: null, rep: true, mode }; return; }
     pBuf = null;
-    if (busy()) { press = { t: 0, a: null, rep: true }; return; }
-    const a = actInfo();
-    press = { t: 0, a, rep: !!(a && a.repeat) };
+    if (busy()) { press = { t: 0, a: null, rep: true, mode }; return; }
+    const a = pickAct(mode);
+    press = { t: 0, a, rep: !!(a && a.repeat), mode };
     if (a && (a.pick || a.pickAt)) return; // 等松手
     if (a && a.hold) a.hold.start();
-    if (a && a.run) a.run();
+    if (a && a.run) runAt(a, a.run);
   };
+  game.attack = () => { game.press('atk'); };
+  game.useKey = () => { game.press('use'); };
   game.release = function () {
     if (pBuf) pBuf.held = false;
     const p = press; press = null;
     if (p && p.a && p.a.hold) p.a.hold.end(p.t);
-    if (p && p.a && (p.a.pick || p.a.pickAt) && p.t < LONG && !busy()) p.a.run();
+    if (p && p.a && (p.a.pick || p.a.pickAt) && p.t < LONG && !busy()) runAt(p.a, p.a.run);
   };
   game.pressing = () => !!press;
   // 冲刺闪避：朝摇杆方向（没按方向就朝面前）一冲，前一小段无敌；冲完 0.2 秒内出手是「冲刺斩」
@@ -646,7 +704,7 @@
     if (!pBuf) return;
     if ((pBuf.t -= dt) <= 0 || U().blocking()) { pBuf = null; return; }
     if (S.me.lock > 0 || S.hold) return;
-    const held = pBuf.held; pBuf = null; game.press(); if (!held) game.release();
+    const held = pBuf.held, md = pBuf.mode; pBuf = null; game.press(md); if (!held) game.release();
   }
   game.updBuf = updBuf;
   function updPress(dt) {
@@ -655,13 +713,13 @@
     if (U().blocking()) { if (p.a && p.a.hold) p.a.hold.end(0); press = null; return; }
     if (p.a && p.a.hold) { p.a.hold.tick(p.t); return; } // 按住蓄力
     if (p.a && (p.a.pick || p.a.pickAt)) {
-      if (p.t >= LONG) { press = null; (p.a.pick || p.a.pickAt)(); touch(); U().hud(); BI.R.shake(1); }
+      if (p.t >= LONG) { press = null; runAt(p.a, p.a.pick || p.a.pickAt); touch(); U().hud(); BI.R.shake(1); }
       return;
     }
     // 按住不放：砍树、敲石头、浇水一下接一下
     if (p.rep && p.t > 0.3 && S.me.lock <= 0 && !S.auto && !S.fishing) {
       if (S.holdStop) { S.holdStop = 0; press = null; return; } // 树砍倒了：按住不会接着去挖树根，要再按一次
-      const a = actInfo(); if (a && a.repeat && a.run && !a.dim) a.run(); else if (p.t > 1.2) press = null;
+      const a = pickAct(p.mode); if (a && a.repeat && a.run && !a.dim) runAt(a, a.run); else if (p.t > 1.2) press = null;
     }
   }
 
@@ -1746,7 +1804,10 @@
   };
 
   /* ---------- 输入 ---------- */
-  const ACT_KEYS = [' ', 'j', 'J', 'z', 'Z', 'e', 'E', 'k', 'K', 'x', 'X', 'Enter']; // 都是同一个行动键
+  const ACT_KEYS = [' ', 'e', 'E', 'x', 'X', 'Enter']; // 智能键
+  const ATK_KEYS = ['j', 'J', 'z', 'Z']; // 攻击键
+  const USE_KEYS = ['f', 'F']; // 互动键
+  const ALL_KEYS = ACT_KEYS.concat(ATK_KEYS, USE_KEYS);
   BI.input = function () {
     const typing = (e) => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
     window.addEventListener('keydown', (e) => {
@@ -1757,7 +1818,9 @@
       S.keys[k] = true;
       if (e.repeat) return;
       if (ACT_KEYS.includes(k)) game.press();
-      else if (k === 'Shift' || k === 'l' || k === 'L' || k === 'c' || k === 'C') game.dash();
+      else if (ATK_KEYS.includes(k)) game.press('atk');
+      else if (USE_KEYS.includes(k)) game.press('use');
+      else if (k === 'Shift' || k === 'k' || k === 'K' || k === 'l' || k === 'L' || k === 'c' || k === 'C') game.dash();
       else if (k >= '1' && k <= '8') { A.play('sel', { dir: Math.sign(+k - 1 - S.save.sel) }); game.select(+k - 1); }
       else if (k === 'q' || k === 'Q') { game.select((S.save.sel + D.HOT - 1) % D.HOT); A.play('sel', { dir: -1 }); }
       else if (k === 'r' || k === 'R') { game.select((S.save.sel + 1) % D.HOT); A.play('sel', { dir: 1 }); }
@@ -1765,9 +1828,9 @@
       else if (k === 'b' || k === 'B') U().open('book');
       else if (k === 'h' || k === 'H') game.goHome();
       else if (k === 'm' || k === 'M') U().open('map');
-      else if ((k === 'f' || k === 'F') && BI.X) BI.X.cycle();
+      else if ((k === 'g' || k === 'G') && BI.X) BI.X.cycle();
     });
-    window.addEventListener('keyup', (e) => { S.keys[e.key] = false; if (ACT_KEYS.includes(e.key) && !ACT_KEYS.some((q) => S.keys[q])) game.release(); });
+    window.addEventListener('keyup', (e) => { S.keys[e.key] = false; if (ALL_KEYS.includes(e.key) && !ALL_KEYS.some((q) => S.keys[q])) game.release(); });
     window.addEventListener('blur', () => { S.keys = {}; game.release(); });
     window.addEventListener('wheel', (e) => { if (!S.started || U().blocking()) return; game.select((S.save.sel + (e.deltaY > 0 ? 1 : D.HOT - 1)) % D.HOT); }, { passive: true });
   };
