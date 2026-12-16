@@ -96,16 +96,18 @@
     [...$('hotbar').children].forEach((el, i) => {
       const it = s.inv[i];
       el.classList.toggle('sel', i === s.sel); el.classList.toggle('has', !!it);
-      [...el.querySelectorAll('.ic,.cnt')].forEach((x) => x.remove());
-      if (it) { el.append(ic(it.id)); if (it.n > 1) el.append(h('span', { class: 'cnt' }, it.n)); }
       const n = it ? it.id + ':' + it.n : '', was = slotWas[i]; slotWas[i] = n; // 东西进了这一格：图标弹一下
+      if (n !== was || !el.querySelector('.ic') !== !it) { // 只在这一格的东西变了时才重画（打怪时每一下都会刷新 HUD）
+        [...el.querySelectorAll('.ic,.cnt')].forEach((x) => x.remove());
+        if (it) { el.append(ic(it.id)); if (it.n > 1) el.append(h('span', { class: 'cnt' }, it.n)); }
+      }
       if (was != null && it && n !== was && (!was || was.split(':')[0] !== it.id || +was.split(':')[1] < it.n)) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
     });
     const dl = game().daily(), dp = $('daily');
     dp.style.display = W.has('board') ? '' : 'none'; // 公告板立起来以后才有每日清单
     { // 清单小卡：直接写出下一件要做的事和进度，不再是三个看不懂的小方块
-      const nx = dl.tasks.find((q) => !q.done);
-      dp.replaceChildren(ic('ui_list', 'sm'), h('b', { class: 'dn' }, dl.n + '/3'), nx ? h('span', { class: 'dt' }, nx.label) : h('span', { class: 'dt' }, '今天的清单全部完成！'), nx ? h('span', { class: 'dc' }, nx.cur + '/' + nx.goal) : null);
+      const nx = dl.tasks.find((q) => !q.done), dk = dl.n + '|' + (nx ? nx.label + nx.cur : '') + '|' + BI.lang;
+      if (dk !== dailyKey) { dailyKey = dk; dp.replaceChildren(ic('ui_list', 'sm'), h('b', { class: 'dn' }, dl.n + '/3'), nx ? h('span', { class: 'dt' }, nx.label) : h('span', { class: 'dt' }, '今天的清单全部完成！'), nx ? h('span', { class: 'dc' }, nx.cur + '/' + nx.goal) : null); }
       dp.classList.toggle('done', dl.all);
     }
     wolfPill();
@@ -131,7 +133,7 @@
   };
   const WICON = { clear: '☀️', cloud: '☁️', rain: '🌧️', snow: '❄️' };
   const slotWas = [];
-  let shownCoins = null, coinGoal = 0, lastDlgClose = 0, goalKey = null, goalOpen = false, clockKey = '', beltKey = '', actKey = '';
+  let dailyKey = '', shownCoins = null, coinGoal = 0, lastDlgClose = 0, goalKey = null, goalOpen = false, clockKey = '', beltKey = '', actKey = '';
   // 工具腰带：五个小图标（没有的变暗）、档位小点、耐久细条；钝了的条变红、图标上一个小感叹号
   function beltTip(id) {
     const g = game(), tl = g.tool(id);

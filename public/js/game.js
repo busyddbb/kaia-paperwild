@@ -603,10 +603,14 @@
   // 按下 / 松开行动键：能长按收起的东西，等松手（或按满 0.45 秒）再决定
   const LONG = 0.45;
   let press = null, realDt = 0;
+  // 按键缓冲：挥砍、冲刺还没结束时按的那一下先记住（0.2 秒内），一能动就立刻接上——连招不会吞键
+  let pBuf = null, dBuf = 0;
   game.press = function () {
     if (!S.started) return;
     S.holdStop = 0;
     if (S.fishing) { reel(); return; }
+    if (S.me.lock > 0 && !S.hold && !U().blocking()) { pBuf = { t: 0.2, held: true }; press = { t: 0, a: null, rep: true }; return; }
+    pBuf = null;
     if (busy()) { press = { t: 0, a: null, rep: true }; return; }
     const a = actInfo();
     press = { t: 0, a, rep: !!(a && a.repeat) };
@@ -615,6 +619,7 @@
     if (a && a.run) a.run();
   };
   game.release = function () {
+    if (pBuf) pBuf.held = false;
     const p = press; press = null;
     if (p && p.a && p.a.hold) p.a.hold.end(p.t);
     if (p && p.a && (p.a.pick || p.a.pickAt) && p.t < LONG && !busy()) p.a.run();
@@ -623,17 +628,27 @@
   // 冲刺闪避：朝摇杆方向（没按方向就朝面前）一冲，前一小段无敌；冲完 0.2 秒内出手是「冲刺斩」
   game.dash = function () {
     const m = S.me;
+    if (S.started && !U().blocking() && !m.dash && (m.dashCd || 0) > 0 && m.dashCd < 0.2) { dBuf = 0.2; return false; } // 冲刺快结束时按的也记住
     if (!S.started || U().blocking() || S.fishing || S.hold || S.carry || m.dash || (m.dashCd || 0) > 0 || S.room.interior) return false;
+    dBuf = 0;
     const k = S.keys;
     let ix = (k.ArrowRight || k.d || k.D ? 1 : 0) - (k.ArrowLeft || k.a || k.A ? 1 : 0) + S.joy.x, iy = (k.ArrowDown || k.s || k.S ? 1 : 0) - (k.ArrowUp || k.w || k.W ? 1 : 0) + S.joy.y;
     if (Math.hypot(ix, iy) < 0.25) { ix = m.dir === 1 ? -1 : m.dir === 2 ? 1 : 0; iy = m.dir === 3 ? -1 : m.dir === 0 ? 1 : 0; }
     const d = Math.hypot(ix, iy) || 1;
-    m.dash = { t: 0, ux: ix / d, uy: iy / d }; m.dashCd = 0.48; m.inv = 0.24; m.lock = 0; m.act = null; S.auto = null;
+    m.dash = { t: 0, ux: ix / d, uy: iy / d }; m.dashCd = 0.42; m.inv = 0.26; m.lock = 0; m.act = null; S.auto = null;
     if (Math.abs(ix) > Math.abs(iy) * 1.2) m.dir = ix < 0 ? 1 : 2; else m.dir = iy < 0 ? 3 : 0;
     A.play('whoosh'); fx('puff', m.x, m.y - 0.05, 4, '#e8f4d0');
     if (BI.Z && BI.Z.xp) { /* 冲刺本身不给经验 */ }
     return true;
   };
+  function updBuf(dt) {
+    if (dBuf > 0) { dBuf -= dt; if (!S.me.dash && !(S.me.dashCd > 0)) { dBuf = 0; game.dash(); } }
+    if (!pBuf) return;
+    if ((pBuf.t -= dt) <= 0 || U().blocking()) { pBuf = null; return; }
+    if (S.me.lock > 0 || S.hold) return;
+    const held = pBuf.held; pBuf = null; game.press(); if (!held) game.release();
+  }
+  game.updBuf = updBuf;
   function updPress(dt) {
     const p = press; if (!p) return;
     p.t += dt;
@@ -1178,6 +1193,7 @@
     if (S.fade > 0) S.fade -= dt * 2.2;
     if (t.day !== daySeen) { daySeen = t.day; ensureDaily(); U().hud(); } // 新的一天：换一张清单
     updPress(realDt || dt); // 行动键：长按收起 / 按住连砍
+    updBuf(realDt || dt); // 缓冲的挥砍、冲刺
     if (BI.X) BI.X.update(dt);
     // 移动
     let ix = 0, iy = 0;
@@ -1211,7 +1227,8 @@
       }
     }
     // 起步和停下都带一点缓冲，不会一顿一顿的
-    const ak = Math.min(1, dt * (tvx || tvy ? 15 : 24));
+    // 起步约 0.07 秒到速、松手约 0.06 秒停住；反方向推摇杆时直接掉头，不会先滑一段
+    const rev = (tvx || tvy) && m.vx * tvx + m.vy * tvy < 0, ak = rev ? 1 : Math.min(1, dt * (tvx || tvy ? 34 : 40));
     if (m.dash) { // 冲刺：先猛后缓
       const q = (m.dash.t += dt) / 0.2;
       if (q >= 1) { m.dash = null; m.dashEnd = performance.now() / 1000; m.vx *= 0.35; m.vy *= 0.35; }
@@ -1221,8 +1238,10 @@
     if (!tvy && Math.abs(m.vy) < 0.25) m.vy = 0;
     if (m.vx || m.vy) {
       const dx = m.vx * dt, dy = m.vy * dt;
-      if (dx) { if (canStand(m.x + dx, m.y)) { m.x += dx; moved = true; } else m.vx = 0; }
-      if (dy) { if (canStand(m.x, m.y + dy)) { m.y += dy; moved = true; } else m.vy = 0; }
+      // 被树角、墙角挡住时，看旁边错开一点能不能过：能就顺着滑过去，不会卡住
+      const slide = (bx, by, px, py) => { for (const o of [0.14, 0.28, 0.42]) for (const sg of [1, -1]) { const ox = px * o * sg, oy = py * o * sg; if (canStand(m.x + bx + ox, m.y + by + oy) && canStand(m.x + ox * 0.5, m.y + oy * 0.5)) { const st = Math.min(o, 3.2 * dt); m.x += px * st * sg; m.y += py * st * sg; return true; } } return false; };
+      if (dx) { if (canStand(m.x + dx, m.y)) { m.x += dx; moved = true; } else if (!dy && !m.dash && slide(dx, 0, 0, 1)) moved = true; else m.vx = 0; }
+      if (dy) { if (canStand(m.x, m.y + dy)) { m.y += dy; moved = true; } else if (!dx && !m.dash && slide(0, dy, 1, 0)) moved = true; else m.vy = 0; }
       if (moved) {
         m.moving = Math.hypot(m.vx, m.vy) > 0.8; m.walkT += dt * (m.dash ? 2.2 : m.run || 1); m.push = 0;
         stepT -= dt; if (stepT <= 0) { stepT = 0.3; const gt = W.gAt(S.room, Math.floor(m.x), Math.floor(m.y)), GT = W.G; A.play('step', gt === GT.SAND ? 'sand' : gt === GT.PLAZA || gt === GT.PATH || gt === GT.PAVE ? 'stone' : gt === GT.BRIDGE || gt === GT.FLOOR ? 'wood' : 'grass'); }

@@ -9,6 +9,7 @@
   const R = (BI.R = { season: -1, zoom: 3, cx: 0, cy: 0, fancy: true });
   const T = 16, PI = Math.PI;
   let cv, g, ga, cf, gb, pv, pg, ov, og, lm, lg, gl, hg, ground, gg, shC, sg, vig, vw = 320, vh = 180, dpr = 1, clock = 0;
+  let lookX = 0, lookY = 0, sq = 0, sqV = 0, sqDash = null, sqAct = null, sqMove = false;
   let camX = 0, camY = 0, camRoom = null, lastCX = 0, lastCY = 0, shakeT = 0, first = true, kickX = 0, kickY = 0, punchK = 0, punchOn = false;
   let cloudK = 0, rainK = 0, snowK = 0, flash = 0, flash2 = -1, boltT = 5, smokeT = 0;
   const weatherP = [], marks = [], prints = [], smoke = [], motes = [], birds = [];
@@ -281,7 +282,9 @@
     const m = S.me, room = S.room, t = S.t, in_ = room.interior, fancy = R.fancy, z = R.zoom;
     const RW = room.W * T, RH = room.H * T, VW = vw + 1, VH = vh + 1;
     // 镜头：平滑跟随 + 震动；整数部分用于绘制，小数部分交给 CSS
-    let tx = m.x * T - vw / 2, ty = (m.y - 0.6) * T - vh / 2;
+    // 镜头往跑的方向多看一点（冲刺时不追，免得镜头甩）；慢慢跟上，不会一跑一停就晃
+    { const k = 1 - Math.exp(-dt * 3.2), lx = m.dash ? lookX : clamp((m.vx || 0) * T * 0.16, -18, 18), ly = m.dash ? lookY : clamp((m.vy || 0) * T * 0.12, -12, 12); lookX += (lx - lookX) * k; lookY += (ly - lookY) * k; }
+    let tx = m.x * T - vw / 2 + (in_ ? 0 : lookX), ty = (m.y - 0.6) * T - vh / 2 + (in_ ? 0 : lookY);
     if (in_) { tx = RW <= vw - 32 ? (RW - vw) / 2 : clamp(tx, -16, RW - vw + 16); ty = RH + 48 <= vh ? (RH - 24 - vh) / 2 : clamp(ty, -40, RH - vh + 24); }
     else { tx = clamp(tx, 0, RW - vw); ty = clamp(ty, 0, RH - vh); }
     if (first || camRoom !== room || Math.abs(tx - camX) > 110 || Math.abs(ty - camY) > 110 || S.fade > 0.95) { camX = tx; camY = ty; if (camRoom !== room) { marks.length = 0; smoke.length = 0; } camRoom = room; }
@@ -524,7 +527,15 @@
       pg.clearRect(0, 0, 64, 72); g = pg;
       pg.drawImage(G.misc.shadow, 24, 51);
       if (swing && m.dir === 3) special(me, px - 32, py - 56, halos);
-      { const ps = BI.Z && BI.Z.pose && BI.Z.pose(), fr = meFrame(m); pg.drawImage(fr, 16, 15 - (ps ? ps.y : 0), 32, 44); if (!m.dash) feet(m.x, m.y, 0, fr, m.moving);
+      { const ps = BI.Z && BI.Z.pose && BI.Z.pose(), fr = meFrame(m); // 挤压拉伸：冲出去时身子拉长，急停、落刀时压扁一下，再弹回来
+        if (m.dash && m.dash !== sqDash) sqV -= 9; else if (!m.dash && sqDash) sqV += 7;
+        if (m.act && m.act !== sqAct && m.act.k === 'swing') sqV += m.act.spin ? 6 : 4;
+        if (sqMove && !m.moving && !m.dash) sqV += 2.5;
+        sqDash = m.dash; sqAct = m.act; sqMove = m.moving;
+        sqV += (-sq * 420 - sqV * 22) * Math.min(dt, 0.03); sq = clamp(sq + sqV * Math.min(dt, 0.03), -0.2, 0.18);
+        if (Math.abs(sq) < 0.004 && Math.abs(sqV) < 0.05) sq = sqV = 0;
+        if (sq) { const w = Math.round(32 * (1 + sq) / 2) * 2, h = Math.round(44 * (1 - sq * 0.9)); pg.drawImage(fr, 32 - w / 2, 59 - h - (ps ? ps.y : 0), w, h); }
+        else pg.drawImage(fr, 16, 15 - (ps ? ps.y : 0), 32, 44); if (!m.dash) feet(m.x, m.y, 0, fr, m.moving);
         // 残影：冲刺和旋风斩时，身后留下几道淡青色的影子
         if ((m.dash || (m.act && m.act.spin)) && (ghostT -= dt) <= 0) { ghostT = 0.028; ghosts.push({ x: px, y: py, s: fr, t: 0 }); }
         const ck = BI.Z && BI.Z.chargeK ? BI.Z.chargeK() : 0; // 蓄力：脚下一圈金光

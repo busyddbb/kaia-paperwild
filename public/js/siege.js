@@ -214,7 +214,7 @@
       '打外星人': 'Hit the alien', '提升到满级了': 'Max level', '外星晶体不够': 'Not enough alien crystals',
       '3 分钟外星围城': '3-Min Siege', '每日挑战': 'Daily challenge', '今天的波次和能力卡大家都一样': "Everyone gets the same waves and powers today",
       '基地被毁！': 'Base destroyed!', '外星人从海滩登陆，守住飞船舱': 'Aliens land on the beach. Defend the pod!',
-      '击倒': 'Kills', '大眼王暴怒了！': 'The Eye King is furious!', '它会更快、更狠': 'Faster and meaner now', '奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打': 'Obi gave you a laser tower. Put it next to the pod and it will help fight the aliens', '等级': 'Level', '收编': 'Tamed',
+      '击倒': 'Kills', '大眼王暴怒了！': 'The Eye King is furious!', '它会更快、更狠': 'Faster and meaner now', '招式会连着来': 'Attacks come in chains now', '奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打': 'Obi gave you a laser tower. Put it next to the pod and it will help fight the aliens', '等级': 'Level', '收编': 'Tamed',
     });
     const pat = BI.I18N.en.pat, N_ = '(\\d[\\d,.]*)';
     pat.unshift(
@@ -417,7 +417,7 @@
       foes.length = 0;
     }
     for (const g of gems) g.home = 1; // 地上的经验都飞过来
-    orbs.length = 0; sg = null; cd = 200 + rnd() * 100; hudKey = '';
+    orbs.length = 0; hz.length = 0; sg = null; cd = 200 + rnd() * 100; hudKey = '';
     A.fast = !!a; game.touch();
   }
 
@@ -427,6 +427,7 @@
     if (a.dead || a.cap) return;
     const K = KIND[a.k]; if (src === 'bolt' && K.armor) n *= K.armor;
     if (a.frz > 0) { n *= 1.5; if (src === 'melee' || src === 'throw') { a.frz = 0; burst(a, 0, 0, ICE, 10); A.play('freeze'); } } // 冻住的怪更脆，一拳就碎冰
+    if (a.daze > 0) { n *= 1.5; if (src === 'melee') crit = true; } // 首领砸完地晕着：这时候打最疼
     a.hp -= n; a.flash = 0.1; a.sq = Math.min(1, a.sq + (n >= 3 ? 1 : 0.55));
     let ux = 0, uy = 0;
     if (from) { const d = Math.hypot(a.x - from.x, a.y - from.y) || 1, k = (kb || 2) * (K.boss ? 0.15 : K.armor ? 0.5 : 1); ux = (a.x - from.x) / d; uy = (a.y - from.y) / d; a.kx += ux * k; a.ky += uy * k; }
@@ -513,7 +514,7 @@
       if (a) { if (arcTowers && S.save.ufo && S.save.ufo.met) { arcTowers = 0; giveArcTowers(); } if (a.t > 6) startSiege(); }
       else if (!U.blocking() && !S.fishing && !(M().raid && M().raid()) && !(X() && (X().event() || X().crashing())) && !(P() && P().event && P().event())) { if ((cd -= dt) <= 0) startSiege(); }
     } else if (!Z.hold) updSiege(dt);
-    updFoes(dt); updBolts(dt); updOrbs(dt); updGems(dt); updTowers(dt); fire(dt); updBits(dt);
+    updFoes(dt); updHz(dt); updBolts(dt); updOrbs(dt); updGems(dt); updTowers(dt); fire(dt); updBits(dt);
     for (let i = fxs.length - 1; i >= 0; i--) if ((fxs[i].t += dt) > fxs[i].life) fxs.splice(i, 1);
   }
   function updSiege(dt) {
@@ -549,6 +550,7 @@
       if (a.cap) { a.cap -= dt; if (a.cap <= 0) finishCapture(a); continue; }
       if (a.slowT > 0) a.slowT -= dt; if (a.zapT > 0) a.zapT -= dt; if (a.spkT > 0) a.spkT -= dt;
       const knock = () => { a.x += a.kx * dt; a.y += a.ky * dt; a.kx *= Math.pow(0.0015, dt); a.ky *= Math.pow(0.0015, dt); a.x = Math.max(1, Math.min(room.W - 1, a.x)); a.y = Math.max(1, Math.min(room.H - 1, a.y)); };
+      if (K.boss && bossTick(a, dt, knock)) continue; // 首领出招中：自己控制走位
       if (a.frz > 0) { a.frz -= dt; knock(); if (a.frz <= 0) burst(a, 0, 0, ICE, 5); continue; } // 冻住：只会被打飞
       if (a.stun > 0) { a.stun -= dt; knock(); continue; } // 撞晕了
       if (a.hst > 0) { a.hst -= dt; knock(); continue; } // 挨打硬直：被打的一瞬间动不了
@@ -614,11 +616,103 @@
           a.aim = 0; a.shoot = 2.2 + rnd(); a.sq = 0.6;
         }
       }
-      if (K.boss) {
-        if (!a.rage && a.hp < a.max * 0.5) { a.rage = 1; banner('大眼王暴怒了！', '它会更快、更狠', 'warn'); A.play('rage'); R().shake(9); R().punch(0.08); buzz(160); emote(a, 'anger', 1e9); a.shoot = Math.min(a.shoot, 1); }
-        if ((a.shoot -= dt) <= 0) { const n = a.rage ? 14 : 10; a.shoot = a.rage ? 3 : 4.5; for (let k = 0; k < n; k++) { const an = (k / n) * PI * 2 + a.t; orbs.push({ x: a.x, y: a.y - 1, vx: Math.cos(an) * 3.4, vy: Math.sin(an) * 3.4, t: 0, tgMe: true }); } A.play('zap'); R().shake(3); a.sq = 1; }
-        if ((a.sum = (a.sum || 6) - dt) <= 0) { a.sum = a.rage ? 5 : 7; for (let k = 0; k < 3; k++) { const g = spawn('grub', a.x + (rnd() - 0.5) * 2, a.y + 0.6); g.rise = 0.3; } A.play('portal'); }
-      }
+    }
+  }
+  /* ================= 首领「大眼王」：每一招都有预警，看准了就能躲 =================
+     凝视光束：先亮一道细线跟着你转，锁定时闪白，再扫过一片——往光束扫的反方向跑，或冲刺穿过去
+     陨眼重砸：升空，地上亮红圈追着你，落地砸出一圈冲击波——冲刺的无敌时间正好能穿过波纹；砸完会晕一下，是还手的时候
+     泪弹螺旋：缩一下蓄力，喷出几条旋转的泪弹，弹幕之间留着缝
+     暴怒（半血）：招式连着出、更快；残血时连砸三下 */
+  const hz = []; // 首领的危险区：光束、冲击波
+  Z.hazards = hz;
+  function bossTick(a, dt, knock) {
+    const me = S.me, rg = a.rage ? 1 : 0;
+    if (a.daze > 0) a.daze -= dt;
+    if (!a.rage && a.hp < a.max * 0.5) { a.rage = 1; a.bp = null; a.bpT = 1.2; banner('大眼王暴怒了！', '招式会连着来', 'warn'); A.play('rage'); R().shake(9); R().punch(0.08); buzz(160); emote(a, 'anger', 1e9); }
+    const bp = a.bp;
+    if (!bp) {
+      if (a.bpT == null) a.bpT = 2.2;
+      if ((a.bpT -= dt) > 0) return false; // 空档：慢慢飘过来，也会贴身撞你
+      const q = a.bq && a.bq.length ? a.bq : (a.bq = nextPlan(a));
+      start(a, q.shift()); return true;
+    }
+    bp.t += dt; a.kx *= Math.pow(0.02, dt); a.ky *= Math.pow(0.02, dt);
+    const d2me = Math.hypot(me.x - a.x, me.y - a.y) || 1;
+    if (bp.k === 'gaze') {
+      if (bp.ph === 'aim') { // 细线慢慢跟着主角转
+        const want = Math.atan2(me.y - 0.5 - (a.y - 1), me.x - a.x); let da = want - bp.an; while (da > PI) da -= PI * 2; while (da < -PI) da += PI * 2; bp.an += da * Math.min(1, dt * (rg ? 5 : 3.5));
+        a.dir = Math.cos(bp.an) < 0 ? -1 : 1;
+        if (bp.t > (rg ? 0.62 : 0.8)) { bp.ph = 'lock'; bp.t = 0; A.play('aim'); bp.sw = (Math.random() < 0.5 ? -1 : 1) * (rg ? 1.15 : 0.85); }
+      } else if (bp.ph === 'lock') { if (bp.t > 0.2) { bp.ph = 'fire'; bp.t = 0; A.play('laser'); A.play('zap'); R().shake(3); a.sq = 1; } }
+      else if (bp.ph === 'fire') {
+        const dur = rg ? 0.75 : 0.85, k = Math.min(1, bp.t / dur), an = bp.an - bp.sw / 2 + bp.sw * (k * k * (3 - 2 * k));
+        bp.cur = an; R().shake(0.6);
+        beamHit(a, an, 9); if (rg) beamHit(a, an + PI, 9);
+        if (bp.t > dur) { bp.ph = 'rest'; bp.t = 0; }
+      } else if (bp.t > (rg ? 0.25 : 0.45)) return done(a);
+      return true;
+    }
+    if (bp.k === 'slam') {
+      if (bp.ph === 'up') { a.bz = Math.min(2.4, (a.bz || 0) + dt * 6); moveTo(a, me.x, me.y, dt, 3.2); if (bp.t > 0.45) { bp.ph = 'mark'; bp.t = 0; A.play('charge'); bp.tx = me.x; bp.ty = me.y; } }
+      else if (bp.ph === 'mark') { // 红圈先跟着主角，最后 0.25 秒锁死
+        const lockT = rg ? 0.42 : 0.6;
+        if (bp.t < lockT - 0.25) { bp.tx += (me.x - bp.tx) * Math.min(1, dt * 7); bp.ty += (me.y - bp.ty) * Math.min(1, dt * 7); }
+        moveTo(a, bp.tx, bp.ty, dt, 9);
+        if (bp.t > lockT) { bp.ph = 'drop'; bp.t = 0; A.play('whoosh'); }
+      } else if (bp.ph === 'drop') {
+        a.bz = Math.max(0, a.bz - dt * 26); a.x = bp.tx; a.y = bp.ty;
+        if (a.bz <= 0) {
+          A.play('boom'); A.play('stomp'); R().shake(rg ? 10 : 8); R().punch(0.06); buzz(90); S.freeze = 0.05;
+          game.fx('dust', a.x, a.y, 18, '#b8a890'); decal('scorch', a.x, a.y, 1.4, '40,26,40');
+          if (Math.hypot(me.x - a.x, me.y - a.y) < 1.6) hurtMe(2, a);
+          hz.push({ k: 'wave', x: a.x, y: a.y, r: 0.6, R: rg ? 6 : 5.2, sp: 6.5, t: 0, hit: false });
+          bp.n = (bp.n || 1) - 1;
+          if (bp.n > 0) { bp.ph = 'up'; bp.t = 0; } else { bp.ph = 'daze'; bp.t = 0; a.daze = rg ? 1.0 : 1.5; emote(a, '?', 1); }
+        }
+      } else if (bp.ph === 'daze') { knock(); if (bp.t > (rg ? 1.0 : 1.5)) return done(a); }
+      return true;
+    }
+    if (bp.k === 'tears') {
+      if (bp.ph === 'wind') { a.sq = Math.max(a.sq, 0.5 + bp.t); if (bp.t > 0.45) { bp.ph = 'spray'; bp.t = 0; bp.e = 0; bp.rot = Math.random() * PI * 2; A.play('zap'); } }
+      else if (bp.ph === 'spray') {
+        const arms = rg ? 4 : 3, dur = rg ? 1.5 : 1.3;
+        if ((bp.e -= dt) <= 0) { bp.e = rg ? 0.085 : 0.11; bp.rot += (rg ? 0.32 : 0.26) * (bp.dir || 1); for (let k = 0; k < arms; k++) { const an = bp.rot + (k / arms) * PI * 2; orbs.push({ x: a.x, y: a.y - 1, vx: Math.cos(an) * 3.6, vy: Math.sin(an) * 3.6, t: 0, tgMe: true }); } A.play('pew', { em: 'subtle' }); }
+        if (bp.t > dur) { bp.ph = 'rest'; bp.t = 0; }
+      } else if (bp.t > 0.5) return done(a);
+      return true;
+    }
+    if (bp.k === 'call') { if (bp.t > 0.5) { for (let k = 0; k < (rg ? 3 : 2); k++) { const g = spawn('grub', a.x + (rnd() - 0.5) * 2.4, a.y + 0.8); g.rise = 0.3; } A.play('portal'); return done(a); } return true; }
+    return done(a);
+  }
+  function nextPlan(a) {
+    const low = a.hp < a.max * 0.2, rg = a.rage;
+    a.cyc = (a.cyc || 0) + 1;
+    if (low && !a.last3) { a.last3 = 1; return [{ k: 'slam', n: 3 }]; } // 残血：连砸三下
+    const pool = ['gaze', 'slam', 'tears'].filter((k) => k !== a.lastK);
+    const first = pool[Math.floor(rnd() * pool.length)];
+    const plan = [{ k: first }];
+    if (rg) { const p2 = ['gaze', 'slam', 'tears'].filter((k) => k !== first); plan.push({ k: p2[Math.floor(rnd() * p2.length)] }); } // 暴怒：两招连着来
+    if (a.cyc % 3 === 0 && foes.length < 8) plan.push({ k: 'call' });
+    return plan;
+  }
+  function start(a, p) {
+    a.lastK = p.k; a.atk = 1.2;
+    const me = S.me;
+    a.bp = { k: p.k, t: 0, n: p.n || (p.k === 'slam' && a.rage ? 2 : 1), ph: p.k === 'gaze' ? 'aim' : p.k === 'slam' ? 'up' : p.k === 'tears' ? 'wind' : 'go', an: Math.atan2(me.y - 0.5 - (a.y - 1), me.x - a.x), dir: rnd() < 0.5 ? -1 : 1 };
+    if (p.k === 'slam') A.play('whoosh');
+    if (p.k === 'gaze') { emote(a, '!', 0.6); A.play('aim'); }
+  }
+  function done(a) { a.bp = null; a.bz = 0; a.bpT = a.bq && a.bq.length ? 0.35 : a.rage ? 0.7 : 1.2; return true; }
+  function moveTo(a, x, y, dt, sp) { const d = Math.hypot(x - a.x, y - a.y); if (d < 0.02) return; const k = Math.min(d, sp * dt); a.x += ((x - a.x) / d) * k; a.y += ((y - a.y) / d) * k; a.dir = x < a.x ? -1 : 1; }
+  function beamHit(a, an, L) { // 主角离光束的线段多近
+    const me = S.me, ox = a.x, oy = a.y - 1, px = me.x - ox, py = me.y - 0.5 - oy, ux = Math.cos(an), uy = Math.sin(an), along = px * ux + py * uy;
+    if (along < 0 || along > L) return; if (Math.abs(px * uy - py * ux) < 0.5) hurtMe(2, { x: me.x - ux, y: me.y - uy });
+  }
+  function updHz(dt) {
+    const me = S.me;
+    for (let i = hz.length - 1; i >= 0; i--) {
+      const h = hz[i]; h.t += dt;
+      if (h.k === 'wave') { h.r += h.sp * dt; if (h.r > h.R) { hz.splice(i, 1); continue; } if (!h.hit && Math.abs(Math.hypot(me.x - h.x, (me.y - h.y) / 0.8) - h.r) < 0.32) { h.hit = me.inv > 0 ? 'dodge' : true; hurtMe(1, h); } }
     }
   }
   function updOrbs(dt) {
@@ -950,6 +1044,7 @@
       const K = KIND[a.k], f = a.k === 'grub' ? Math.floor((((a.ph % 1) + 1) % 1) * 4) : ((Math.floor(a.ph * 2) % 4) + 4) % 4, s0 = SPR[a.k][f], fl = a.flash > 0, s = fl ? G.white(s0) : s0;
       const X0 = a.x * T, Y0 = a.y * T, rise = a.rise > 0 ? a.rise / 0.5 : 0, capK = a.cap ? a.cap / 0.6 : 1;
       let hov = K.fly ? 6 + Math.sin(a.t * 4 + a.x) * 2 : 0, sx = 1, sy = 1, ox = 0, oy = 0;
+      if (a.bz) hov += a.bz * T; if (a.daze > 0) { hov = Math.max(0, hov - 6); sx += 0.08; sy -= 0.1; }
       if (a.k === 'grub' && a.frz <= 0 && !a.rise) { const hp_ = Math.abs(Math.sin(a.ph * PI)); hov += Math.round(hp_ * (a.fear > 0 ? 4 : 3)); if (hp_ < 0.25) { sx += 0.14; sy -= 0.14; } } // 一蹦一蹦
       if (a.k === 'jelly' && a.frz <= 0) { const w = Math.sin(a.t * 7 + a.ph) * 0.09; sx += w; sy -= w; } // 果冻一摇一摆
       if (a.k === 'boss' && a.rage) ox = Math.round((vr() - 0.5) * 2);
@@ -993,6 +1088,39 @@
         g.strokeStyle = 'rgba(255,80,130,' + (0.25 + 0.6 * k + (a.shoot < 0.15 ? 0.15 : 0)).toFixed(2) + ')'; g.lineWidth = a.shoot < 0.15 ? 2 : 1; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(Math.round(X0 - cx), Math.round(ey - cy)); g.lineTo(Math.round(a.atx * T - cx), Math.round(a.aty * T - cy)); g.stroke(); g.setLineDash([]);
         g.fillStyle = 'rgba(255,80,130,0.9)'; g.fillRect(Math.round(a.atx * T - cx) - 1, Math.round(a.aty * T - cy) - 1, 3, 3);
       } }); halos.push([X0, ey, 5 + k * 6, '255,80,130', 0.7, 0]); }
+    }
+    // 首领：凝视光束（细线 → 闪白 → 光束）、重砸红圈、冲击波
+    for (const a of foes) {
+      const bp = a.bp; if (!bp || !KIND[a.k].boss) continue;
+      const ox0 = a.x * T, oy0 = (a.y - 1) * T - (a.bz || 0) * T - 6;
+      if (bp.k === 'gaze') {
+        const L = 9 * T, ph = bp.ph, an = ph === 'fire' ? bp.cur : bp.an, two = a.rage && ph === 'fire';
+        list.push({ z: 1e6 - 2, fn: (g, cx, cy) => {
+          const x0 = Math.round(ox0 - cx), y0 = Math.round(oy0 - cy);
+          const ray = (an2) => { const x1 = x0 + Math.cos(an2) * L, y1 = y0 + Math.sin(an2) * L;
+            if (ph === 'aim') { g.strokeStyle = 'rgba(255,80,130,' + (0.3 + 0.4 * Math.min(1, bp.t / 0.8)).toFixed(2) + ')'; g.lineWidth = 1; g.setLineDash([3, 3]); g.lineDashOffset = -bp.t * 30; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); }
+            else if (ph === 'lock') { const on = Math.floor(bp.t * 30) % 2 === 0; g.strokeStyle = on ? 'rgba(255,255,255,0.95)' : 'rgba(255,80,130,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+              // 扫的方向：一排小箭头
+              const sa = an2 + Math.sign(bp.sw) * 0.35; g.fillStyle = 'rgba(255,200,220,0.8)'; for (let j = 2; j < 9; j += 2) g.fillRect(Math.round(x0 + Math.cos(sa) * j * T) - 1, Math.round(y0 + Math.sin(sa) * j * T) - 1, 2, 2); }
+            else if (ph === 'fire') { g.lineCap = 'round'; g.strokeStyle = 'rgba(255,70,140,0.45)'; g.lineWidth = 14; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(255,150,200,0.9)'; g.lineWidth = 7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.lineCap = 'butt'; } };
+          ray(an); if (two) ray(an + PI);
+        } });
+        if (ph === 'fire') { halos.push([ox0, oy0, 26, '255,90,150', 0.9, 1]); for (const an2 of two ? [an, an + PI] : [an]) for (let j = 2; j <= 8; j += 3) halos.push([ox0 + Math.cos(an2) * j * T, oy0 + Math.sin(an2) * j * T, 14, '255,90,150', 0.55, 1]); }
+        else halos.push([ox0, oy0, 6 + bp.t * 8, '255,80,130', 0.8, 0]);
+      }
+      if (bp.k === 'slam' && (bp.ph === 'mark' || bp.ph === 'drop')) {
+        const lockT = a.rage ? 0.42 : 0.6, k = bp.ph === 'drop' ? 1 : Math.min(1, bp.t / lockT), X0 = bp.tx * T, Y0 = bp.ty * T, r = 1.6 * T;
+        list.push({ z: -1e8 + 3, fn: (g, cx, cy) => {
+          const x = Math.round(X0 - cx), y = Math.round(Y0 - cy), fl = Math.floor(bp.t * 16) % 2 ? 0.2 : 0;
+          g.fillStyle = 'rgba(255,50,70,' + (0.12 + 0.22 * k + fl * k).toFixed(2) + ')'; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, PI * 2); g.fill();
+          g.strokeStyle = 'rgba(255,90,90,0.9)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, PI * 2); g.stroke();
+          g.strokeStyle = 'rgba(255,230,230,0.9)'; g.beginPath(); g.ellipse(x, y, r * k, r * k * 0.6, 0, 0, PI * 2); g.stroke(); // 里圈长满就砸下来
+        } });
+      }
+    }
+    for (const h of hz) if (h.k === 'wave') {
+      const X0 = h.x * T, Y0 = h.y * T, al = 1 - h.r / h.R;
+      list.push({ z: -1e8 + 4, fn: (g, cx, cy) => { const x = Math.round(X0 - cx), y = Math.round(Y0 - cy), r = h.r * T; g.strokeStyle = 'rgba(255,120,150,' + (0.35 * al).toFixed(2) + ')'; g.lineWidth = 6; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, PI * 2); g.stroke(); g.strokeStyle = 'rgba(255,240,240,' + (0.9 * al).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, PI * 2); g.stroke(); } });
     }
     // 地上的经验
     for (const gm of gems) {
