@@ -220,7 +220,12 @@
   game.houseDoc = () => N.docs['h.me'];
 
   /* ---------- 特效 ---------- */
-  function float(text, col) { S.floats.push({ text, col: col || '#fff', x: S.me.x, y: S.me.y - 1.6 - S.floats.filter((f) => f.t < 0.4).length * 0.45, t: 0 }); }
+  function float(text, col) {
+    // 同一样东西连着进账（连锁、摇树）合成一行「+3 樱桃」，不堆成一长串
+    const m = /^\+(\d+) (.+)$/.exec(text);
+    if (m) { const same = S.floats.find((f) => f.item === m[2] && f.t < 0.6); if (same) { same.n += +m[1]; same.text = '+' + same.n + ' ' + m[2]; same.t = Math.min(same.t, 0.12); return; } }
+    S.floats.push({ text, col: col || '#fff', x: S.me.x, y: S.me.y - 1.6 - S.floats.filter((f) => f.t < 0.4).length * 0.45, t: 0, item: m ? m[2] : null, n: m ? +m[1] : 0 });
+  }
   game.float = float;
   function fx(kind, x, y, n, col) {
     for (let i = 0; i < (n || 6); i++) {
@@ -232,6 +237,8 @@
       S.fx.push(p);
     }
   }
+  // 每一下有收获的动作都报给快节奏模块（手速连击、限时挑战、冲分）
+  const hit = (k, x, y) => { if (BI.P) BI.P.hit(k, x, y); };
   game.fx = fx; game.setGround = setGround; game.setObj = setObj; game.removeObj = removeObj; game.touch = touch;
 
   /* ---------- 位置 / 碰撞 ---------- */
@@ -638,13 +645,13 @@
   }
   function harvest(o, at) {
     const room = S.room;
-    removeObj(room, at.x, at.y); const n = rnd() < 0.25 ? 2 : 1; game.give(o.v, n); stat('crop'); A.play('pick'); fx('leaf', at.x + 0.5, at.y + 0.3, 5); fx('spark', at.x + 0.5, at.y, 4, '#fffbe0');
+    removeObj(room, at.x, at.y); const n = rnd() < 0.25 ? 2 : 1; game.give(o.v, n); stat('crop'); A.play('pick'); fx('leaf', at.x + 0.5, at.y + 0.3, 5); fx('spark', at.x + 0.5, at.y, 4, '#fffbe0'); hit('crop', at.x + 0.5, at.y);
   }
   function shakeTree(o, at) {
     const room = S.room, t = S.t, i = at.y * room.S + at.x;
     S.shakes.set(i, 0.5); A.play('shake'); fx('leaf', at.x + 0.5, at.y - 1, 6); S.me.lock = 0.35;
     const v = { k: 'tree', v: o.v, s: t.gm }; if (o.p != null) v.p = o.p;
-    setObj(room, at.x, at.y, v); game.spill(D.TREES[o.v].fruit, 3, at.x + 0.5, at.y + 0.3, 1.7); stat('fruit', 3);
+    setObj(room, at.x, at.y, v); game.spill(D.TREES[o.v].fruit, 3, at.x + 0.5, at.y + 0.3, 1.7); stat('fruit', 3); hit('shake', at.x + 0.5, at.y - 1);
   }
   function usePub(o) {
     if (BI.M.pub(o.v.replace('_', ''))) return;
@@ -660,7 +667,7 @@
   function hitRock(f, o) {
     const t = S.t, used = o.d === t.day ? o.n : 0;
     swing('shovel');
-    A.play('rock'); fx('dust', f.x + 0.5, f.y + 0.5, 5, '#b8bcc4'); fx('spark', f.x + 0.5, f.y + 0.3, 2, '#ffffff'); BI.R.shake(1.8);
+    A.play('rock'); fx('dust', f.x + 0.5, f.y + 0.5, 5, '#b8bcc4'); fx('spark', f.x + 0.5, f.y + 0.3, 2, '#ffffff'); BI.R.shake(1.8); S.shakes.set(f.y * S.room.S + f.x, 0.2); S.freeze = Math.max(S.freeze || 0, 0.035);
     if (used >= rockMax()) { U().toast('这块石头今天已经敲不出东西了，明天再来'); return; }
     wear('shovel');
     setObj(S.room, f.x, f.y, { k: 'rock', d: t.day, n: used + 1 }); // 钝铲子敲空了也算一下
@@ -669,6 +676,7 @@
     const odds = [[0.56, 0.76, 0.96, 0.985], [0.5, 0.7, 0.94, 0.97], [0.4, 0.58, 0.9, 0.95]][lv]; // 石头 / 黏土 / 铁矿 / 钱袋 / 金矿
     const id = r < odds[0] ? 'stone' : r < odds[1] ? 'clay' : r < odds[2] ? 'iron' : r < odds[3] ? 'coinbag' : 'gold';
     game.spill(id, 1, f.x + 0.5, f.y + 0.4, 0.4); if (id === 'gold') { A.play('fanfare'); fx('spark', f.x + 0.5, f.y + 0.2, 12); }
+    hit('rock', f.x + 0.5, f.y);
   }
   function digSpot(f) {
     const room = S.room;
@@ -678,13 +686,13 @@
     let got;
     if (r < 0.6) { const fr = rnd(); got = fr < 0.25 ? 'fo_ammo' : fr < 0.5 ? 'fo_trilo' : fr < 0.72 ? 'fo_amber' : fr < 0.87 ? 'fo_tooth' : fr < 0.96 ? 'fo_egg' : 'fo_skull'; }
     else got = r < 0.8 ? 'coinbag' : r < 0.9 ? 'clay' : r < 0.97 ? 'iron' : 'gold';
-    game.give(got); stat('fossil'); A.play('pick'); fx('spark', f.x + 0.5, f.y + 0.3, 6);
+    game.give(got); stat('fossil'); A.play('pick'); fx('spark', f.x + 0.5, f.y + 0.3, 6); hit('dig', f.x + 0.5, f.y);
     if (item(got).t === 'fossil' && !S.save.dex[got]) { S.save.dex[got] = 1; U().toast('挖到了' + item(got).n + '！可以捐给博物馆'); }
   }
   function chop(o, f) {
     const room = S.room, t = S.t, i = f.y * room.S + f.x, st = W.treeStage(o, t.gm);
     swing('axe');
-    A.play('chop'); S.shakes.set(i, 0.3); fx('leaf', f.x + 0.5, f.y - 0.8, 4); BI.R.shake(1.5);
+    A.play('chop'); S.shakes.set(i, 0.3); fx('leaf', f.x + 0.5, f.y - 0.8, 4); BI.R.shake(1.5); S.freeze = Math.max(S.freeze || 0, 0.04); hit('chop', f.x + 0.5, f.y - 0.5);
     S.hits[i] = (S.hits[i] || 0) + 1; wear('axe');
     const need = axeHits(), h = S.hits[i], last = h >= need;
     fx('chip', f.x + 0.5, f.y + 0.1, 5, '#d9a45c');
@@ -697,7 +705,7 @@
       if (W.hasFruit(o, t.gm)) { game.spill(D.TREES[o.v].fruit, 3, f.x + 0.5, f.y + 0.3, 1.7); stat('fruit', 3); }
       S.falls.push({ x: f.x, y: f.y, v: o.v, st, t: 0, dir: S.me.dir === 1 ? -1 : S.me.dir === 2 ? 1 : f.x % 2 ? 1 : -1 });
       if (o.p == null) setObj(room, f.x, f.y, { k: 'cut', v: o.v, t: t.gm }); else removeObj(room, f.x, f.y);
-      fx('dust', f.x + 0.5, f.y + 0.5, 6, '#c8914a'); fx('leaf', f.x + 0.5, f.y - 1.2, 8);
+      fx('dust', f.x + 0.5, f.y + 0.5, 6, '#c8914a'); fx('leaf', f.x + 0.5, f.y - 1.2, 8); S.freeze = 0.075;
     }
   }
   function castRod(f) {
@@ -751,7 +759,7 @@
     }
     s.dex[id] = (s.dex[id] || 0) + 1;
     game.add(id, 1); stat(kind);
-    S.hold = { id, t: 0, dur: 1.5 }; S.me.dir = 0; A.play(isNew ? 'fanfare' : 'catch'); fx('spark', S.me.x, S.me.y - 2.1, isNew ? 16 : 8);
+    S.hold = { id, t: 0, dur: 1.5 }; S.me.dir = 0; A.play(isNew ? 'fanfare' : 'catch'); fx('spark', S.me.x, S.me.y - 2.1, isNew ? 16 : 8); hit('catch', S.me.x, S.me.y - 1);
     U().catchPopup(id, isNew, kind);
   }
 
@@ -1117,12 +1125,14 @@
     }
     const mag = Math.hypot(ix, iy), want = mag > 0.25 && m.lock <= 0 && !S.hold;
     let tvx = 0, tvy = 0, moved = false;
-    m.moving = false;
+    m.moving = false; if (!want) { m.runT = 0; m.run = 1; }
     if (want) {
       if (S.fishing) reel();
       else {
         if (Math.abs(ix) > Math.abs(iy) * 1.2) m.dir = ix < 0 ? 1 : 2; else if (Math.abs(iy) > Math.abs(ix) * 1.2 || (m.dir !== 1 && m.dir !== 2)) m.dir = iy < 0 ? 3 : 0;
-        const sp = 4.6 * Math.min(1, mag); tvx = (ix / mag) * sp; tvy = (iy / mag) * sp;
+        // 一直往前走会越走越快（最多 1.45 倍），停下或转身就回到走路速度
+        m.runT = (m.runT || 0) + dt; const run = S.room.interior || S.auto ? 1 : 1 + 0.45 * Math.min(1, Math.max(0, (m.runT - 0.45) / 0.5)); m.run = run;
+        const sp = 4.6 * Math.min(1, mag) * run; tvx = (ix / mag) * sp; tvy = (iy / mag) * sp;
       }
     }
     // 起步和停下都带一点缓冲，不会一顿一顿的
@@ -1135,14 +1145,14 @@
       if (dx) { if (canStand(m.x + dx, m.y)) { m.x += dx; moved = true; } else m.vx = 0; }
       if (dy) { if (canStand(m.x, m.y + dy)) { m.y += dy; moved = true; } else m.vy = 0; }
       if (moved) {
-        m.moving = Math.hypot(m.vx, m.vy) > 0.8; m.walkT += dt; m.push = 0;
+        m.moving = Math.hypot(m.vx, m.vy) > 0.8; m.walkT += dt * (m.run || 1); m.push = 0;
         stepT -= dt; if (stepT <= 0) { stepT = 0.3; const gt = W.gAt(S.room, Math.floor(m.x), Math.floor(m.y)), GT = W.G; A.play('step', gt === GT.SAND ? 'sand' : gt === GT.PLAZA || gt === GT.PATH || gt === GT.PAVE ? 'stone' : gt === GT.BRIDGE || gt === GT.FLOOR ? 'wood' : 'grass'); }
         printT -= dt;
         if (printT <= 0 && m.moving) { // 脚印和脚边的尘土
           printT = 0.15; side = !side; BI.R.step(m.x, m.y, m.dir, side);
           const q = W.gAt(S.room, Math.floor(m.x), Math.floor(m.y));
           const pc = S.room.interior ? null : q === Gd.SAND ? '#f6e8bc' : q === Gd.PATH ? '#e2cda4' : q === Gd.SOIL ? '#a87850' : S.t.season === 3 && q === Gd.GRASS ? '#ffffff' : null;
-          if (pc) fx('puff', m.x, m.y - 0.05, 1, pc);
+          if (pc) fx('puff', m.x, m.y - 0.05, m.run > 1.3 ? 2 : 1, pc); else if (m.run > 1.3 && !S.room.interior) fx('puff', m.x, m.y - 0.05, 1, '#e8f4d0');
           if (S.weather === 'rain' && !S.room.interior) fx('drop', m.x, m.y - 0.05, 1, '#d4e8ff');
         }
       }
@@ -1185,7 +1195,7 @@
     const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
     const sdt = dt * (BI.X && BI.X.ts ? BI.X.ts(dt) : 1); // 慢动作（连锁、打下飞碟）
     realDt = dt; // 长按、按住连砍按真实时间算，不受慢动作影响
-    if (S.started) { if (S.freeze > 0) S.freeze -= dt; else update(sdt); BI.R.draw(sdt); } // freeze：打中时的一瞬停顿
+    if (S.started) { if (S.freeze > 0) S.freeze -= dt; else update(sdt); if (BI.P) BI.P.frame(dt); if (S.started) BI.R.draw(sdt); } // freeze：打中时的一瞬停顿；P：快节奏（按真实时间）
     requestAnimationFrame(loop);
   }
   // 当前面对的东西能做什么（屏幕下方的提示和行动键上的字）

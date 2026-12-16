@@ -122,12 +122,14 @@
     twang: (t, v, o) => { tone(660 * o.p, t, 0.1, 'triangle', v * 0.2, null, 240); noise(t, 0.04, v * 0.2, 2400, 1); },
     thud: (t, v, o) => { noise(t, 0.06, v * 0.35, 500 * o.p, 0.9); tone(140, t, 0.07, 'triangle', v * 0.25, null, 80); },
     bash: (t, v, o) => { noise(t, 0.1, v * 0.5, 320 * o.p, 0.9); tone(95, t, 0.1, 'triangle', v * 0.35, null, 55); },
+    tick: (t, v) => { wood(t, v * 0.22, 1900, 0); },
+    star: (t, v, o) => { glass(t, v * 0.1, N(91 + Math.min(o.rep, 6)), 0.35); glass(t + 0.05, v * 0.07, N(98 + Math.min(o.rep, 6)), 0.5); },
     thunder: (t, v) => { noise(t, 0.5, v * 0.9, 220, 0.5); noise(t + 0.12, 1.9, v * 0.8, 85, 0.6); noise(t + 0.5, 2.6, v * 0.5, 55, 0.5); },
   };
   // 每个音最短间隔（秒）；没列出的是 0.04
   const GAP = { siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
   // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
-  const RUN = { pick: 1.1, coin: 1.1 };
+  const RUN = { pick: 1.1, coin: 1.1, star: 1.4 };
   const FIXED = { siren: 1, combo: 1, meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
   const last = {};
   // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }
@@ -149,7 +151,7 @@
   A.night = false;
   function sched() {
     if (!ctx || A.musVol <= 0 || ctx.state !== 'running') { nextT = 0; return; }
-    const spb = A.night ? 0.42 : 0.3;
+    const spb = A.night ? 0.42 : A.fast ? 0.21 : 0.3; // A.fast：冲分模式，节奏快一些
     if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
     while (nextT < ctx.currentTime + 0.3) {
       const bar = Math.floor(step / 8) % 8, ch = CH[bar % 4], s = step % 8, W = BI.W;

@@ -24,10 +24,12 @@
   }
   const later = () => { if (!timer) timer = setTimeout(flush, 800); };
   N.flush = flush;
-  N.writeSave = function (s) { dirtyS = s; later(); };
+  // N.arcade：3 分钟冲分用的临时岛，什么都不往本机存，正式存档不受影响
+  N.writeSave = function (s) { if (N.arcade) return; dirtyS = s; later(); };
   N.patch = function (key, fields) {
     const d = N.docs[key] || (N.docs[key] = {});
     Object.assign(d, fields);
+    if (N.arcade) return;
     dirtyW = true; later();
   };
   N.presence = function () {};

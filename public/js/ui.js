@@ -24,6 +24,7 @@
 
   let modal = null, dlg = null, titleOn = true, clockT = 0, promptT = 0, lastPrompt = null;
   U.blocking = () => !!(modal || dlg || titleOn);
+  U.closeTitle = () => { titleOn = false; const box = $('title'); box.style.display = 'none'; box.replaceChildren(); };
 
   /* ---------- 初始化 ---------- */
   U.init = function () {
@@ -33,6 +34,7 @@
     for (let i = 0; i < D.HOT; i++) hb.append(h('div', { class: 'slot', 'data-i': i, on: { click: () => { A.play('sel', { dir: Math.sign(i - S.save.sel) }); game().select(i); } } }, h('span', { class: 'key' }, i + 1)));
     // 像素边框交给 CSS：--f-paper、--f-btn……（见 style.css 里的 .fr）
     for (const k of G.FRAMES) document.documentElement.style.setProperty('--f-' + k, `url(${G.frame(k)})`);
+    for (const k of G.DISCS) document.documentElement.style.setProperty('--d-' + k, `url(${G.disc(k)})`);
     const tb = (icon, label, fn) => btn([ic(icon), h('small', null, label)], fn, 'sq');
     $('topbtns').replaceChildren(tb('ui_bag', '背包', () => U.open('inv')), tb('ui_book', '手册', () => U.open('book')), tb('ui_home', '回家', () => game().goHome()), tb('ui_map', '地图', () => U.open('map')), tb('ui_gear', '设置', () => U.open('settings')), tb('ui_menu', '菜单', () => U.open('menu')));
     const tips = ['背包 (I)', '手册 (B)', '回家 (H)', '地图 (M)', '设置', '菜单'];
@@ -92,9 +94,11 @@
     coinGoal = s.coins;
     [...$('hotbar').children].forEach((el, i) => {
       const it = s.inv[i];
-      el.classList.toggle('sel', i === s.sel);
+      el.classList.toggle('sel', i === s.sel); el.classList.toggle('has', !!it);
       [...el.querySelectorAll('.ic,.cnt')].forEach((x) => x.remove());
       if (it) { el.append(ic(it.id)); if (it.n > 1) el.append(h('span', { class: 'cnt' }, it.n)); }
+      const n = it ? it.id + ':' + it.n : '', was = slotWas[i]; slotWas[i] = n; // 东西进了这一格：图标弹一下
+      if (was != null && it && n !== was && (!was || was.split(':')[0] !== it.id || +was.split(':')[1] < it.n)) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
     });
     const dl = game().daily(), dp = $('daily');
     dp.style.display = W.has('board') ? '' : 'none'; // 公告板立起来以后才有每日清单
@@ -121,6 +125,7 @@
     if (modal && modal.refresh) modal.refresh();
   };
   const WICON = { clear: '☀️', cloud: '☁️', rain: '🌧️', snow: '❄️' };
+  const slotWas = [];
   let shownCoins = null, coinGoal = 0, lastDlgClose = 0, goalKey = null, goalOpen = false, clockKey = '', beltKey = '', actKey = '';
   // 工具腰带：五个小图标（没有的变暗）、档位小点、耐久细条；钝了的条变红、图标上一个小感叹号
   function beltTip(id) {
@@ -298,10 +303,10 @@
         const d = item(it.id);
         info.append(h('div', { class: 'irow' }, ic(it.id, 'big'), h('div', null, h('b', null, d.n + (it.n > 1 ? ' ×' + it.n : '')), h('div', { class: 'dim' }, d.d || (d.sp ? '可以卖掉，或者捐给博物馆。' : '')), d.t !== 'kit' && h('div', { class: 'dim' }, '售价 ', coin(game().sellPrice(it.id))))),
           h('div', { class: 'brow' }, sel >= D.HOT && btn('放到快捷栏', () => { game().swap(sel, s.sel); state.invSel = s.sel; draw(); }), sel < D.HOT && btn('拿在手上', () => { game().select(sel); U.close(); }), btn('放在地上', () => { game().drop(sel); if (!s.inv[sel]) state.invSel = -1; draw(); }), it.n > 1 && btn('全部放下', () => { game().drop(sel, true); state.invSel = -1; draw(); })));
-      } else info.append(h('div', { class: 'dim' }, '点一个物品查看；再点另一个格子可以交换位置。带数字的 8 格是快捷栏。'));
+      } else info.classList.add('empty');
       // 储物柜：只有在自己家里才能存取
       const st = s.store || (s.store = []), home = S.inHouse, sx = home && state.stSel >= 0 ? st[state.stSel] : null;
-      if (sx) info.replaceChildren(h('div', { class: 'irow' }, ic(sx.id, 'big'), h('div', null, h('b', null, item(sx.id).n + ' ×' + sx.n), h('div', { class: 'dim' }, '存在储物柜里。'))),
+      if (sx) info.classList.remove('empty'), info.replaceChildren(h('div', { class: 'irow' }, ic(sx.id, 'big'), h('div', null, h('b', null, item(sx.id).n + ' ×' + sx.n), h('div', { class: 'dim' }, '存在储物柜里。'))),
         h('div', { class: 'brow' }, btn('取出', () => { game().unstash(state.stSel); if (!st[state.stSel]) state.stSel = -1; draw(); }), sx.n > D.MAXSTACK && btn('全部取出', () => { game().unstash(state.stSel, true); if (!st[state.stSel]) state.stSel = -1; draw(); })));
       else if (it && home) info.lastChild.append(btn('存进储物柜', () => { if (game().stash(sel)) state.invSel = -1; draw(); }, 'pri'));
       const store = h('div', { class: 'store' }, sec('🗄️ 储物柜' + (home || st.length ? ` ${st.length}/${D.STORE}` : '')),
@@ -332,7 +337,7 @@
     const body = h('div', { class: 'wbody' });
     const draw = () => {
       const g = game(), s = S.save, stock = g.shopStock(), hot = g.hotType();
-      const row = (id) => { const d = item(id); return h('div', { class: 'lrow' }, ic(id), h('div', { class: 'lname' }, h('b', null, d.n), h('div', { class: 'dim sm' }, d.d || '')), coin(d.b), btn('买', () => { g.buy(id); }, '', s.coins < d.b)); };
+      const row = (id) => { const d = item(id); return h('div', { class: 'lrow' }, ic(id), h('div', { class: 'lname' }, h('b', null, d.n), h('div', { class: 'dim sm' }, d.d || '')), btn([ic('ui_coin', 'sm'), String(d.b)], () => { g.buy(id); }, 'price' + (s.coins < d.b ? ' poor' : ''), s.coins < d.b)); };
       let content;
       if (stock.stall && state.shopTab > 1) state.shopTab = 0;
       if (state.shopTab === 0) content = stock.stall
@@ -674,7 +679,9 @@
       content = [logo(), h('div', { class: 'cont' }, h('img', { class: 'por', src: G.portrait(G.lookToOpts(save.look)), alt: '' }), h('div', null, h('b', null, save.name), h('div', { class: 'dim sm' }, coin((Number.isFinite(save.coins) ? save.coins : 0).toLocaleString()), ' · 图鉴 ' + Object.keys(save.dex).length))), h('div', { class: 'brow' }, btn('继续游戏', () => go(save), 'pri big'), nb)];
     } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '走到哪，按一下行动键，面前是什么就做什么。')];
     const lb = relook ? null : h('button', { class: 'btn sm langbtn', on: { click: () => { A.play('ui'); BI.setLang(BI.lang === 'zh' ? 'en' : 'zh'); U.init(); U.title(save); } } }, ic('ui_lang', 'sm'), document.createTextNode(BI.lang === 'zh' ? ' English' : ' 中文'));
-    box.replaceChildren(...[relook ? null : titleScene(box), h('div', { class: 'tcard' }, lb, content)].filter(Boolean));
+    const big = relook ? null : content[0] && content[0].classList && content[0].classList.contains('logo') ? content.shift() : null;
+    if (big) big.classList.add('tlogo');
+    box.replaceChildren(...[relook ? null : titleScene(box), big, lb, h('div', { class: 'tcard' }, content)].filter(Boolean));
     redraw();
   };
   // 标题画面的背景：一幅会动的像素小景（天空、云、海、沙滩、营地）
@@ -725,5 +732,5 @@
     const timer = setInterval(draw, 90); setTimeout(draw, 0);
     return cv;
   }
-  function logo() { return h('div', { class: 'logo' }, h('div', { class: 'l1' }, ic('berry', 'big'), '莓果岛'), h('div', { class: 'l2' }, '从一顶帐篷开始的小岛生活')); }
+  function logo() { return h('div', { class: 'logo' }, h('div', { class: 'l1' }, ic('berry', 'big'), h('span', null, '莓果岛')), h('div', { class: 'l3' }, 'BERRY ISLE'), h('div', { class: 'l2' }, '从一顶帐篷开始的小岛生活')); }
 })();

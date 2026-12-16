@@ -5,6 +5,9 @@
   const OUT = '#3b2a26';
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   G.mk = mk;
+  // 同一张图的纯白剪影（被砍中、被敲中时闪一下）
+  const whites = new WeakMap();
+  G.white = (s) => { let w = whites.get(s); if (!w) { w = mk(s.width, s.height); const g = w.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fffdf4'; g.fillRect(0, 0, s.width, s.height); whites.set(s, w); } return w; };
 
   /* 小画板 */
   class P {
@@ -584,6 +587,8 @@
     btn: ['#5a3a22', '#fff6e2', '#ffffff', '#d9bf8f', 2], btng: ['#2f6a2a', '#6cc04e', '#a4e284', '#4a9a3a', 2], btnp: ['#a8324c', '#f4728e', '#ffaabc', '#d04e6c', 2], btnr: ['#8a2c22', '#fbd4cc', '#ffffff', '#eaa89c', 2],
     dark: ['#241812', '#4c362a', '#6a4e3c', '#38261c', 1], green: ['#2f6a2a', '#eaf7dc', '#ffffff', '#c2e0a6', 1], night: ['#1a1024', '#3c2a4e', '#5a4470', '#2a1c38', 1], red: ['#7a1c18', '#d8443a', '#f08a7c', '#a82c26', 1],
     tab: ['#b89a66', '#f1e2c0', '#fbf0d6', '#dcc698', 1], gold: ['#a87410', '#ffe9a0', '#fffbe0', '#f0c850', 2],
+    // 界面 2.0：莓红主按钮、深色木牌、空格子
+    berry: ['#7a1832', '#ee4f74', '#ff9ab2', '#c0345a', 2], plank: ['#3a2214', '#7a4a2a', '#9a6a40', '#5a361e', 2], sock: ['#8a6a44', '#e9d6ae', '#dcc394', '#f4e6c6', 0],
   };
   const frameURL = {};
   G.frame = function (k) {
@@ -599,6 +604,20 @@
     return (frameURL[k] = c.toDataURL());
   };
   G.FRAMES = Object.keys(FRAMES);
+  // 圆形像素按钮（行动键、手套、关闭）：24×24 的像素圆，放大 4 倍
+  const DISCS = { berry: ['#6a1430', '#ee4f74', '#ff9ab2', '#b8305a'], teal: ['#123c44', '#2ab8a0', '#8af8e0', '#1a8478'], cream: ['#4a2e1a', '#fff6e2', '#ffffff', '#dcc394'], red: ['#6a1a14', '#e0483a', '#ff8a7a', '#a82c22'], green: ['#1f4a1c', '#5fb04a', '#a4e284', '#3a8a30'] };
+  const discURL = {};
+  G.disc = function (k) {
+    if (discURL[k]) return discURL[k];
+    const [out, fill, hi, lo] = DISCS[k], N = 24, c = mk(N, N + 3), g = c.getContext('2d');
+    const dot = (cx, cy, r, col) => { g.fillStyle = col; for (let y = 0; y < N + 3; y++) for (let x = 0; x < N; x++) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) g.fillRect(x, y, 1, 1); };
+    dot(12, 14.5, 12, 'rgba(30,16,10,0.35)'); // 底下的影子
+    dot(12, 12, 12, out); dot(12, 12.6, 10.6, lo); dot(12, 11.4, 10.4, fill);
+    g.fillStyle = hi; g.fillRect(6, 4, 5, 2); g.fillRect(4, 6, 2, 4); g.fillRect(5, 5, 2, 2);
+    const big = mk(N * 4, (N + 3) * 4), bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, N * 4, (N + 3) * 4);
+    return (discURL[k] = big.toDataURL());
+  };
+  G.DISCS = Object.keys(DISCS);
   const sprURL = new WeakMap();
   G.url = (c) => { let u = sprURL.get(c); if (!u) sprURL.set(c, (u = c.toDataURL())); return u; };
 

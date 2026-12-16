@@ -1,0 +1,243 @@
+/* ================= 界面 2.0 =================
+   一套语言：像素字体 BerryPixel（12 / 16 / 24 / 36 px，在普通屏上也清楚）+ 同一套九宫格像素框
+   + 三种颜色（奶油纸、木头、莓红）。这里只做覆盖，旧的 style.css 不动。 */
+@font-face{font-family:BerryPixel;src:url(fonts/berrypixel.woff2) format('woff2');font-display:block}
+:root{--berry:#ee4f74;--berryd:#7a1832;--cream:#fff6e2;--ink:#3b2418;--wood:#7a4a2a;
+  --t-s:12px;--t-m:16px;--t-l:24px;--t-xl:36px;
+  --pix:BerryPixel,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  /* 深色描边字（像素风标题、数字） */
+  --ol:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink)}
+html,body,button,input,textarea,select,kbd{font-family:var(--pix);font-synthesis:none;-webkit-font-smoothing:none;-moz-osx-font-smoothing:auto;text-rendering:optimizeSpeed}
+html,body{font-size:var(--t-m);color:var(--ink)}
+*{font-weight:400!important;letter-spacing:0}
+b,strong{color:#2a160c}
+
+/* ---------- 字号统一成 12 / 16 / 24 ---------- */
+.dim,.sm,.btn.sm,.tab,.slot .nm,.cs,.gdet,.needs,.cost,.tag,.bar,.bar.sm,.hearts,.rstat span,.rwarn,.rlost,.mlab,.dskip,#daily,#wolf,.cdate small,.grow1,.gstory,#guide .gmore,.new,kbd,.slot .key,.dim.sm,.lockt,.warn.sm,.bcard{font-size:var(--t-s)!important;line-height:1.5}
+.btn,.lname,.dtext,.toast,#prompt,.mbig,.sec,.inp,.ct,.sea,.cdate,.lrow,.info b,.keeper b,#coins,.irow,.ctime,#glove small,#abtn #btnA small{font-size:var(--t-m)!important}
+.wtitle,.btn.big,#area,h2{font-size:var(--t-l)!important}
+.dtext{line-height:1.6}
+
+/* ---------- HUD 左上：一块木牌 = 天气 · 季节日期 · 时间 · 莓币 ---------- */
+#tl{left:10px;top:10px;gap:6px}
+#hudbar{display:flex;align-items:center;gap:8px;padding:4px 12px 8px 6px;border-image-source:var(--f-plank);color:var(--cream)}
+#hudbar #clock,#hudbar #coins{border:0;border-image:none;background:none;padding:0;filter:none;display:flex;align-items:center;gap:6px}
+#hudbar .ic{width:32px;height:32px}
+#hudbar .cdate small{display:none}
+#hudbar .sea{color:#ffe0a0!important}
+#hudbar .ctime{border:0;padding:0;color:#fff;font-size:var(--t-l)!important;text-shadow:0 2px 0 rgba(0,0,0,.35);font-variant-numeric:normal}
+#hudbar #coins{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);font-size:var(--t-l)!important}
+#hudbar #coins .ic.sm{width:24px;height:24px;vertical-align:0}
+#hudbar #coins .coin{gap:6px}
+.hsep{width:3px;align-self:stretch;margin:4px 2px 2px;background:#5a361e;box-shadow:1px 0 0 #9a6a40}
+#hudbar.bump,#coins.bump{animation:bump .3s}
+#belt{display:none!important}
+#guide{border-image-source:var(--f-paper);max-width:min(64vw,380px);padding:4px 12px 8px 10px}
+#guide .grow1{font-size:var(--t-s)!important}
+#guide .gone .ic{width:16px;height:16px}
+#daily{border-image-source:var(--f-paper)}
+.pill{filter:drop-shadow(0 3px 0 rgba(30,16,10,.35))}
+
+/* ---------- HUD 右上：只留背包和菜单两个大按钮 ---------- */
+#topbtns{right:10px;top:10px;gap:8px}
+#topbtns .btn:nth-child(2),#topbtns .btn:nth-child(3),#topbtns .btn:nth-child(4),#topbtns .btn:nth-child(5){display:none!important}
+#topbtns .btn:last-child{display:flex!important}
+#topbtns .btn.sq{width:56px;height:58px;padding:2px 0 8px;border-image-source:var(--f-paper)}
+#topbtns .btn.sq .ic{width:36px;height:36px}
+#topbtns .btn.sq small{display:none}
+
+/* ---------- 快捷栏：有东西的格子是凸起的木格，空格子只是浅浅的凹槽 ---------- */
+#hotbar{border-image-source:var(--f-plank);padding:6px 8px 11px;gap:5px}
+#hotbar .slot{border-image-source:var(--f-paper);width:50px;height:50px}
+#hotbar .slot:not(.has){border-image-source:var(--f-sock);opacity:.8}
+#hotbar .slot:not(.has) .key{opacity:.45}
+#hotbar .slot.sel{border-image-source:var(--f-slotsel);opacity:1}
+#hotbar .slot.has.sel .ic{animation:selpop .25s}
+.slot .key{color:#8a6a44;font-size:var(--t-s)!important;top:1px;left:5px}
+.slot .cnt{font-size:var(--t-s)!important;color:#fff;text-shadow:var(--ol);right:5px;bottom:3px}
+#held{font-size:var(--t-s)!important;color:#fff;text-shadow:var(--ol)}
+#prompt{border-image-source:var(--f-plank);color:#fff;padding:4px 14px 8px;gap:8px}
+#prompt kbd{background:var(--cream);color:var(--ink);box-shadow:0 2px 0 #5a361e;padding:1px 6px;font-size:var(--t-s)!important;line-height:16px}
+
+/* ---------- 手机：圆形大行动键 ---------- */
+#abtn #btnA{width:96px;height:108px;border:0;border-image:none;background:var(--d-berry) center top/96px 108px no-repeat;opacity:1!important;filter:none;padding:0 0 14px;color:#fff;margin-bottom:22px}
+#abtn #btnA .ic{width:44px;height:44px;filter:drop-shadow(0 2px 0 rgba(60,10,30,.45))}
+#abtn #btnA small{font-size:var(--t-s)!important;text-shadow:var(--ol);margin-top:2px;max-width:80px}
+#abtn #btnA.idle{background-image:var(--d-cream);color:var(--ink)}
+#abtn #btnA.idle small{text-shadow:none;color:#8a6a44}
+#abtn #btnA.dim{filter:saturate(.55)}
+#abtn #btnA:active{transform:translateY(4px);filter:brightness(.92)}
+#glove{border:0;border-image:none;background:var(--d-teal) center top/100% 100% no-repeat;color:#fff;width:76px;height:86px;padding:0 0 12px}
+#glove small{text-shadow:var(--ol);font-size:var(--t-s)!important}
+#glove .ic{width:36px;height:36px}
+#glove .gdots{top:10px}
+#glove:active{transform:translateY(3px)}
+body.touch #glove{right:120px;bottom:98px;width:68px;height:76px}
+
+/* ---------- 窗口：木头标题条 + 圆形关闭键 + 弹出动画 ---------- */
+#modal{background:rgba(26,16,22,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fadein .18s}
+@keyframes fadein{from{opacity:0}}
+.win{border-image-source:var(--f-paper);padding:0 4px 8px;animation:winPop .28s cubic-bezier(.2,1.5,.4,1);filter:drop-shadow(0 8px 0 rgba(20,10,6,.45))}
+@keyframes winPop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
+.wtitle{position:relative;margin:-14px -18px 6px;padding:8px 56px 13px;justify-content:center;border-image-source:var(--f-plank);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.wtitle>span{text-shadow:0 2px 0 rgba(0,0,0,.4);gap:10px}
+.wtitle>span .ic{width:32px;height:32px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.btn.x{position:absolute;right:6px;top:50%;margin-top:-26px;width:44px;height:50px;padding:0 0 6px;border:0;border-image:none;background:var(--d-red) center top/44px 50px no-repeat;color:#fff;font-size:var(--t-l)!important;text-shadow:0 2px 0 rgba(0,0,0,.3);line-height:44px}
+.btn.x:active{transform:translateY(3px)}
+.wbody{padding:12px 14px 10px;gap:12px}
+.sec{color:var(--wood);margin:8px 2px 0;font-size:var(--t-m)!important}
+.sec .ic.sm{width:16px;height:16px}
+.info.empty{display:none}
+.info{padding:8px 12px 12px}
+.lrow{padding:8px 12px 10px}
+.lrow .ic,.irow .ic:not(.big){width:32px;height:32px}
+.lrow:hover{filter:brightness(1.03)}
+.keeper{gap:12px}
+.keeper .por{width:64px;height:72px}
+.tabs{gap:6px}
+.tab{padding:4px 14px 8px}
+
+/* ---------- 按钮：统一按下手感；主按钮莓红 ---------- */
+.btn{border-image-source:var(--f-btn);padding:6px 16px 11px;transition:transform .06s,filter .1s}
+.btn:active:not(:disabled){transform:translateY(3px)}
+.btn.pri{border-image-source:var(--f-berry);color:#fff;text-shadow:0 2px 0 rgba(90,10,30,.45)}
+.btn.big{padding:10px 34px 16px}
+.btn.price{display:inline-flex;align-items:center;gap:5px;min-width:88px;justify-content:center;border-image-source:var(--f-gold)}
+.btn.price .ic.sm{width:16px;height:16px;vertical-align:0}
+.btn.price.poor{border-image-source:var(--f-btn);opacity:.55}
+.btn:disabled{opacity:.5}
+.tab.on,.dname{border-image-source:var(--f-berry)}
+
+/* ---------- 格子 ---------- */
+.grid{gap:6px}
+.slot{border-image-source:var(--f-paper)}
+.grid .slot:empty,.grid .slot:not(:has(.ic)){border-image-source:var(--f-sock);opacity:.42}
+.slot.sel{border-image-source:var(--f-slotsel)}
+.grid.dex .slot{border-image-source:var(--f-paper)}
+.grid.dex .slot.unk{border-image-source:var(--f-sock)}
+.slot.unk .ic{filter:brightness(0) opacity(.18)}
+
+/* ---------- 对话框：大头像、莓红名牌、闪烁的小箭头 ---------- */
+#dialog{padding:0 12px calc(92px + env(safe-area-inset-bottom))}
+.dbox{width:min(680px,100%);padding:26px 20px 16px;filter:drop-shadow(0 6px 0 rgba(20,10,6,.42))}
+.dbox.in{animation:dlgIn .26s cubic-bezier(.2,1.4,.4,1)}
+@keyframes dlgIn{from{transform:translateY(24px) scale(.96);opacity:0}}
+.dname{top:-22px;left:18px;padding:3px 18px 9px;font-size:var(--t-m)!important;color:#fff;text-shadow:0 2px 0 rgba(90,10,30,.45)}
+.drow{gap:16px;min-height:72px;align-items:center}
+.dbox .dtext{font-size:18px!important;line-height:1.55}
+@media (max-width:560px){.dbox .dtext{font-size:16px!important}.dbox{padding:24px 14px 12px}}
+.drow .por{width:80px;height:90px;border:0;border-image:var(--f-slot) 12 fill/12px/0 stretch;padding:4px;object-fit:contain}
+.dmore{color:var(--berry);font-size:var(--t-m)!important;align-self:flex-end}
+.dopts{gap:10px;margin-top:10px}
+.dopt{min-width:96px}
+.dopt.hi{border-image-source:var(--f-berry);color:#fff;text-shadow:0 2px 0 rgba(90,10,30,.45)}
+.dskip{top:-24px;right:16px}
+
+/* ---------- 提示 / 捕获 / 区域名 / 连锁大字 ---------- */
+.toast{border-image-source:var(--f-plank);color:#fff;padding:6px 16px 10px;filter:drop-shadow(0 3px 0 rgba(20,10,6,.3))}
+.catch{border-image-source:var(--f-paper)}
+.ct{font-size:var(--t-l)!important}
+#area{border-image-source:var(--f-plank);letter-spacing:.15em}
+#combo b{font-family:var(--pix)}
+#ufobar{border-radius:0;border:0;border-image:var(--f-red) 12 fill/12px/0 stretch;background:none;padding:5px 16px 9px;font-size:var(--t-m)}
+
+/* ---------- 菜单 ---------- */
+.mbig{border-image-source:var(--f-paper);min-height:96px}
+.mbig .ic{width:48px;height:48px}
+
+/* ---------- 标题画面：大 Logo 放在天上，卡片在下面 ---------- */
+.tlogo{position:absolute;left:0;right:0;top:max(6vh,24px);z-index:2;pointer-events:none;text-align:center;animation:logoIn .7s cubic-bezier(.2,1.5,.4,1)}
+@keyframes logoIn{from{transform:translateY(-30px) scale(.9);opacity:0}}
+.tlogo .l1{font-size:72px!important;letter-spacing:6px;color:var(--berry);gap:12px;
+  text-shadow:4px 0 0 var(--berryd),-4px 0 0 var(--berryd),0 4px 0 var(--berryd),0 -4px 0 var(--berryd),4px 4px 0 var(--berryd),-4px 4px 0 var(--berryd),4px -4px 0 var(--berryd),-4px -4px 0 var(--berryd),0 8px 0 var(--berryd),4px 8px 0 var(--berryd),-4px 8px 0 var(--berryd),0 12px 0 rgba(40,10,20,.3)}
+.tlogo .l1{color:#ff6f92}
+#title>.langbtn{position:absolute;right:12px;top:12px;z-index:3;margin:0}
+.tlogo .l1 .ic.big{width:64px;height:64px;animation:berryBob 1.6s ease-in-out infinite;filter:drop-shadow(0 4px 0 rgba(40,10,20,.3))}
+@keyframes berryBob{50%{transform:translateY(-6px) rotate(-6deg)}}
+.tlogo .l3{margin-top:14px;font-size:var(--t-m)!important;letter-spacing:.5em;color:#fff;text-shadow:var(--ol)}
+.tlogo .l2{margin-top:8px;border-image-source:var(--f-plank);color:#fff;font-size:var(--t-m)!important;padding:3px 16px 8px}
+.tcard{border-image-source:var(--f-paper);gap:12px}
+.tcard .btn.big{min-width:220px}
+#title .btn.pri.big{position:relative;overflow:hidden}
+#title .btn.pri.big::after{content:'';position:absolute;top:-4px;bottom:-4px;left:-40%;width:24%;background:rgba(255,255,255,.35);transform:skewX(-20deg);animation:shine 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,55%{left:-40%}100%{left:130%}}
+
+/* ---------- 地图 / 设置 / 其他 ---------- */
+.mapwrap{border:0;border-image:var(--f-slot) 12 fill/12px/0 stretch;padding:6px}
+input[type=range]{accent-color:var(--berry)}
+.inp{font-size:var(--t-m)!important}
+
+@media (max-width:560px){
+  :root{--t-m:15px}
+  #hudbar{gap:6px;padding:3px 10px 7px 5px}
+  #hudbar .ic{width:26px;height:26px}
+  #hudbar .ctime,#hudbar #coins{font-size:20px!important}
+  #hudbar #coins .ic.sm{width:20px;height:20px}
+  #topbtns .btn.sq{width:50px;height:52px}
+  #topbtns .btn.sq .ic{width:32px;height:32px}
+  #hotbar{gap:2px;padding:5px 6px 10px}
+  #hotbar .slot{width:42px;height:42px}
+  #guide{max-width:calc(100vw - 20px)!important}
+  .tlogo{top:max(4vh,16px)}
+  .tlogo .l1{font-size:52px!important;letter-spacing:3px}
+  .tlogo .l1 .ic.big{width:48px;height:48px}
+  .drow .por{width:64px;height:72px}
+  .wtitle{margin:-14px -16px 6px}
+  .btn.price{min-width:76px}
+}
+@media (max-height:620px){.tlogo{display:none}}
+@media (min-width:900px){#guide .grow1,#guide .gdet,.toast,#daily,#wolf{font-size:var(--t-m)!important}#guide{max-width:420px}#guide .gone .ic{width:24px;height:24px}}
+body.en .tlogo .l3{display:none}
+body.en .tlogo .l1{font-size:60px!important;letter-spacing:2px}
+@media (max-width:560px){body.en .tlogo .l1{font-size:40px!important}}
+
+/* 连锁 / 打退 UFO 的大字：像素字只用 36 / 48 */
+#combo b{font-size:36px!important}
+#combo.big b,#combo.won b{font-size:48px!important}
+#combo small{font-size:var(--t-m)!important}
+@media (max-width:560px){#combo b{font-size:30px!important}#combo.big b,#combo.won b{font-size:36px!important}}
+@media (min-width:561px){#combo{top:150px}}
+
+/* ===== 快节奏：飞进钱包的莓币、事件进度条、冲分计时条、结算、标题上的冲分按钮 ===== */
+.flycoin{position:fixed;left:-12px;top:-12px;width:24px!important;height:24px!important;pointer-events:none;z-index:40;image-rendering:pixelated}
+#pacebar{position:absolute;left:50%;top:76px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:5px 16px 10px;border-image:var(--f-plank) 12 fill/12px/0 stretch;color:#fff;font-size:var(--t-m);white-space:nowrap;pointer-events:none;text-shadow:var(--ol)}
+#pacebar.on{display:flex;animation:fadein .25s}
+#pacebar i{display:block;width:84px;height:10px;background:#3a2214;border:2px solid #24140c;position:relative}
+#pacebar i b{position:absolute;left:0;top:0;bottom:0;background:#ffd34a;transition:width .3s}
+#pacebar .sec{color:#ffe0a0;min-width:3.2em;text-align:right}
+#pacebar.hurry .sec{color:#ff8a8a}
+#pacebar .ic.sm{width:24px;height:24px}
+body.arcade #guide,body.arcade #daily,body.arcade #wolf,body.arcade #hudbar #clock,body.arcade #hudbar .hsep{display:none!important}
+#arcbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:4px 18px 10px;border-image:var(--f-berry) 12 fill/12px/0 stretch;color:#fff;font-size:var(--t-l);white-space:nowrap;pointer-events:none;text-shadow:var(--ol)}
+#arcbar .ic.sm{width:28px;height:28px}
+#arcbar b{color:#fff;font-weight:400}
+#arcbar .atime{min-width:2.6em}
+#arcbar .alab{font-size:var(--t-m);color:#ffd8e2}
+#arcbar b.ascore{color:#ffe070;min-width:3em}
+#arcbar .hsep{display:block;width:2px;height:22px;background:rgba(0,0,0,.3)}
+#arcbar.hurry{animation:hurry .5s steps(2) infinite}
+@keyframes hurry{0%{filter:none}100%{filter:brightness(1.35) saturate(1.3)}}
+#arcres{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(24,14,30,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fadein .3s}
+#arcres .arcwin{min-width:min(340px,92vw);text-align:center;padding:14px 18px 18px;animation:winPop .4s cubic-bezier(.2,1.6,.4,1)}
+#arcres .arcrow{display:flex;justify-content:center;align-items:flex-end;gap:28px;margin:10px 0 6px}
+#arcres small{display:block;font-size:var(--t-m);color:#8a6a4a}
+#arcres .arcscore b{display:block;font-size:48px;line-height:1.1;color:#ee4f74}
+#arcres .arcrank b{display:block;font-size:72px;line-height:1;color:#ffb020;text-shadow:0 4px 0 #7a4a10}
+#arcres .arcrank.rS b{color:#ff6f92;text-shadow:0 4px 0 #7a1832}
+#arcres .arcstat{font-size:var(--t-m);color:#5a3a28;margin-top:4px}
+#arcres .arcbest{margin:10px 0 4px;font-size:var(--t-m);color:#8a6a4a}
+#arcres .arcbest.isnew{color:#ee4f74;font-size:var(--t-l);animation:bump .5s 3}
+#arcres .brow{justify-content:center;margin-top:12px}
+.arcrow0{justify-content:center}
+.btn.arcbtn{display:inline-flex;align-items:center;gap:8px;border-image-source:var(--f-gold)!important;padding:8px 20px 12px;font-size:var(--t-m);color:#5a3410}
+.btn.arcbtn small{font-size:var(--t-s);color:#8a5a20;margin-left:4px}
+.btn.arcbtn .ic.sm{width:24px;height:24px}
+@media (max-width:560px){
+  #arcbar{left:12px;top:64px;transform:none;font-size:var(--t-m);padding:3px 12px 8px}
+  #arcbar .ic.sm{width:20px;height:20px}
+  #pacebar{top:112px;font-size:var(--t-s);padding:4px 12px 8px}
+  body:not(.arcade) #pacebar{top:118px}
+  #pacebar i{width:60px}
+  #arcres .arcscore b{font-size:36px}#arcres .arcrank b{font-size:56px}
+}
+.slot.pop .ic{animation:bump .32s}

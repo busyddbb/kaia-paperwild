@@ -11,7 +11,8 @@
   let cv, g, ga, cf, gb, pv, pg, ov, og, lm, lg, gl, hg, ground, gg, shC, sg, vig, vw = 320, vh = 180, dpr = 1, clock = 0;
   let camX = 0, camY = 0, camRoom = null, lastCX = 0, lastCY = 0, shakeT = 0, first = true;
   let cloudK = 0, rainK = 0, snowK = 0, flash = 0, flash2 = -1, boltT = 5, smokeT = 0;
-  const weatherP = [], marks = [], prints = [], smoke = [], motes = [];
+  const weatherP = [], marks = [], prints = [], smoke = [], motes = [], birds = [];
+  let birdT = 12;
   const BLEND = !!(window.CSS && CSS.supports && CSS.supports('mix-blend-mode', 'multiply'));
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const sstep = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -34,9 +35,9 @@
     // 缩放：手机竖屏大约横着看到 10 格、电脑大约 20 格；按设备像素取整，像素点才不会糊
     const w = window.innerWidth, h = window.innerHeight, dp = window.devicePixelRatio || 1, want = Math.max(2, Math.min(6, Math.sqrt(w * h) / 240));
     const z = (R.zoom = Math.max(1, Math.round(want * dp)) / dp); R.dp = dp;
-    vw = Math.ceil(w / z); vh = Math.ceil(h / z);
+    vw = Math.ceil(w / z); vh = Math.ceil(h / z); R.vw = vw; R.vh = vh;
     for (const c of [cv, cf]) { c.width = vw + 1; c.height = vh + 1; c.style.width = (vw + 1) * z + 'px'; c.style.height = (vh + 1) * z + 'px'; }
-    shC.width = vw + 1; shC.height = vh + 1; pv.style.width = pv.style.height = 64 * z + 'px';
+    shC.width = Math.ceil((vw + 1) / 2); shC.height = Math.ceil((vh + 1) / 2); /* 影子画在半分辨率上，放大时被抹柔 */ pv.style.width = pv.style.height = 64 * z + 'px';
     for (const c of [lm, gl]) { c.width = vw; c.height = vh; c.style.width = vw * z + 'px'; c.style.height = vh * z + 'px'; }
     vig.width = vw; vig.height = vh;
     const vg = vig.getContext('2d'), gr = vg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.56);
@@ -49,7 +50,7 @@
   R.setSeason = function (s) { R.season = s; G.buildTiles(s); texCache = null; groundRect(0, 0, W.MW, W.MH); prints.length = 0; };
   R.redrawTile = function (x, y) { groundRect(x - 1, y - 1, x + 2, y + 2); };
   R.bolt = function () { flash = 1; flash2 = 0.14; }; // 一道闪电
-  let ping = null;
+  let ping = null, lastFancy = null;
   R.ping = function (x, y) { ping = { x, y, t: 0 }; }; // 点击位置的小圈
   R.shake = function (n) { if (R.fancy) shakeT = Math.max(shakeT, n); };
   /* 沙滩和雪地上的脚印 */
@@ -72,7 +73,7 @@
   const ih32 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const smo = (f) => f * f * (3 - 2 * f);
   function vnoise(x, y, sc, seed) { const gx = x / sc, gy = y / sc, i = Math.floor(gx), j = Math.floor(gy), fx = smo(gx - i), fy = smo(gy - j); const a = ih32(i, j, seed), b = ih32(i + 1, j, seed), c = ih32(i, j + 1, seed), d = ih32(i + 1, j + 1, seed); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
-  let texCache = null;
+  let texCache = null, shoreL = null, shoreT = null, shoreW = 0, waveC = null, wg = null, waveImg = null, wave32 = null;
   function texData() {
     if (texCache) return texCache;
     const get = (c) => c.getContext('2d').getImageData(0, 0, 16, 16).data;
@@ -84,6 +85,9 @@
     const r = S.island; if (!r) return;
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(r.W, x1); y1 = Math.min(r.H, y1); if (x1 <= x0 || y1 <= y0) return;
     const MWt = r.W, MHt = r.H, cl = new Uint8Array((x1 - x0 + 2) * (y1 - y0 + 2) + 64);
+    // 海浪要用的「离岸程度」：每个靠海的像素记一个 0~1 的值（0 = 深水，0.5 = 水边线，1 = 干沙）
+    if (!shoreL || shoreW !== MWt * T || shoreL.length !== MWt * T * MHt * T) { shoreW = MWt * T; shoreL = new Uint8Array(MWt * T * MHt * T); shoreT = new Uint8Array(MWt * MHt); }
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) shoreT[j * MWt + i] = 0;
     const cls = (x, y) => CLS(W.gAt(r, Math.max(0, Math.min(MWt - 1, x)), Math.max(0, Math.min(MHt - 1, y))));
     // 水离岸多远（格），用来给深海加深颜色
     const depth = (x, y) => { if (cls(x, y) !== 0) return 0; for (let d = 1; d <= 5; d++) for (let k = -d; k <= d; k++) { if (cls(x + k, y - d) || cls(x + k, y + d) || cls(x - d, y + k) || cls(x + d, y + k)) return d; } return 6; };
@@ -111,6 +115,7 @@
           wGrassUp = (cA === 2 ? 1 - sx : 0) + (cB === 2 ? sx : 0);
         } else wWater = cA === 0 ? 1 : 0;
         const o = ((py - y0 * T) * bx + (px - x0 * T)) * 4; win[o >> 2] = best;
+        { const l = 1 - wWater, si = py * shoreW + px; if ((best === 0 || best === 1) && l > 0.03 && l < 0.9) { shoreL[si] = 1 + Math.round(l * 250); shoreT[(py >> 4) * MWt + (px >> 4)] = 1; } else shoreL[si] = 0; }
         if (best === 0) {
           const land = 1 - wWater, dp = dtab[kA] * wA + dtab[kB] * wB + dtab[kC] * wC + dtab[kD] * wD;
           if (land > 0.02 && margin < 0.05) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 250; D[o + 3] = 205; }
@@ -145,6 +150,27 @@
         const ok = (x, y) => win[(ly + y) * bx + lx + x] === 2 && win[(ly + y) * bx + lx + x + 2] === 2 && win[(ly + y + 2) * bx + lx + x] === 2;
         if (h1 < 0.42) { const x = 2 + Math.floor(ih32(i, j, 73) * 10), y = 3 + Math.floor(ih32(i, j, 74) * 9); if (ok(x, y)) { put(lx + x, ly + y + 2, dk); put(lx + x + 1, ly + y + 1, dk); put(lx + x + 1, ly + y + 2, dk); put(lx + x + 2, ly + y, dk); put(lx + x + 2, ly + y + 2, dk); put(lx + x + 3, ly + y + 1, lt); } }
         if (h2 < 0.075) { const x = 3 + Math.floor(ih32(i, j, 75) * 9), y = 3 + Math.floor(ih32(i, j, 76) * 9), c = FL[Math.floor(ih32(i, j, 77) * 4)]; if (ok(x - 1, y - 1)) { put(lx + x, ly + y - 1, c); put(lx + x - 1, ly + y, c); put(lx + x + 1, ly + y, c); put(lx + x, ly + y + 1, c); put(lx + x, ly + y, [250, 200, 60]); } }
+      }
+    }
+    // 沙滩上的细节：风吹出的沙纹、亮一点的沙粒、偶尔一小片贝壳碎；草地上再加几丛三叶草
+    {
+      const putS = (x, y, k, want) => { if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== want) return; const o = (y * bx + x) * 4; D[o] = Math.min(255, D[o] * k); D[o + 1] = Math.min(255, D[o + 1] * k); D[o + 2] = Math.min(255, D[o + 2] * k); };
+      const putC = (x, y, c, want) => { if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== want) return; const o = (y * bx + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; };
+      const dry = (x, y) => { const si = (y0 * T + y) * shoreW + x0 * T + x; return !shoreL[si] || shoreL[si] > 225; };
+      const clov = hexRGB(G.shade(pal.g[2], 1.08)), clovD = hexRGB(G.shade(pal.g[1], 0.86));
+      for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+        const q = W.gAt(r, i, j), lx = (i - x0) * T, ly = (j - y0) * T, h = ih32(i, j, 91);
+        if (q === Gd.SAND) {
+          if (h < 0.4) { // 沙纹：一道浅浅的弧，下沿带一点阴影
+            const x = lx + 2 + Math.floor(ih32(i, j, 92) * 7), y = ly + 3 + Math.floor(ih32(i, j, 93) * 10), n = 4 + Math.floor(ih32(i, j, 94) * 4);
+            for (let k = 0; k < n; k++) { const yy = y + (k === 0 || k === n - 1 ? 1 : 0); if (dry(x + k, yy)) { putS(x + k, yy, 1.07, 1); putS(x + k, yy + 1, 0.93, 1); } }
+          }
+          for (let k = 0; k < 3; k++) { const x = lx + Math.floor(ih32(i, j, 95 + k) * 16), y = ly + Math.floor(ih32(i, j, 99 + k) * 16); if (dry(x, y)) putS(x, y, k ? 0.9 : 1.1, 1); }
+          if (h > 0.93) { const x = lx + 4 + Math.floor(ih32(i, j, 103) * 8), y = ly + 4 + Math.floor(ih32(i, j, 104) * 8); if (dry(x, y) && dry(x + 1, y + 1)) { const c = ih32(i, j, 105) < 0.5 ? [250, 214, 214] : [255, 246, 232]; putC(x, y, c, 1); putC(x + 1, y, c, 1); putC(x, y + 1, [214, 170, 150], 1); } }
+        } else if (q === Gd.GRASS && season < 3 && h > 0.84) { // 三叶草
+          const x = lx + 3 + Math.floor(ih32(i, j, 106) * 8), y = ly + 3 + Math.floor(ih32(i, j, 107) * 8);
+          for (const [dx, dy] of [[0, 0], [2, 0], [1, -1], [1, 1], [4, 2], [5, 1], [5, 3], [3, 4], [2, 5], [4, 5]]) putC(x + dx, y + dy, dy === 5 || (dx === 5 && dy === 3) ? clovD : clov, 2);
+        }
       }
     }
     gg.clearRect(x0 * T, y0 * T, bx, by); gg.putImageData(img, x0 * T, y0 * T);
@@ -209,6 +235,7 @@
   const push = (s, x, y, z, a, sx, sw, cut) => list.push({ s, x, y, z, a, sx, sw, cut });
   R.draw = function (dt) {
     clock += dt;
+    if (R.fancy !== lastFancy) { lastFancy = R.fancy; document.body.classList.toggle('nofx', !R.fancy); }
     const m = S.me, room = S.room, t = S.t, in_ = room.interior, fancy = R.fancy, z = R.zoom;
     const RW = room.W * T, RH = room.H * T, VW = vw + 1, VH = vh + 1;
     // 镜头：平滑跟随 + 震动；整数部分用于绘制，小数部分交给 CSS
@@ -240,7 +267,7 @@
     const windAmp = fancy && !in_ ? 0.85 + rainK * 1.1 + cloudK * 0.25 : 0;
     const wind = (x, y) => { const v = Math.sin(clock * 1.7 + x * 0.83 + y * 0.57) * (0.6 + 0.4 * Math.sin(clock * 0.37 + x * 0.13 + y * 0.07)) * windAmp; return v > 0.5 ? (v > 1.5 ? 2 : 1) : v < -0.5 ? (v < -1.5 ? -2 : -1) : 0; };
     const shadowOn = !in_ && fancy && sun.a > 0.01;
-    if (shadowOn) { sg.clearRect(0, 0, VW, VH); sg.fillStyle = '#000'; }
+    if (shadowOn) { sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, shC.width, shC.height); sg.setTransform(0.5, 0, 0, 0.5, 0, 0); sg.fillStyle = '#000'; }
     const cast = (bx, by, hw, hgt) => {
       if (!shadowOn) return;
       const len = hgt * sun.L;
@@ -299,6 +326,7 @@
         if (f.sp.shape === 'shark') g.drawImage(G.misc.fin, Math.round(f.x * T - cx) - 4, Math.round(f.y * T - cy) - 9);
       }
       g.drawImage(ground, cx, cy, VW, VH, 0, 0, VW, VH);
+      if (fancy) waves(cx, cy, VW, VH, dark);
       groundMarks(dt, cx, cy);
     }
     // 物件
@@ -313,9 +341,12 @@
           const k = S.shakes.get(i);
           const sw = k ? Math.round(Math.sin(k * 46) * 2.2 * Math.min(1, k * 5)) : st >= 1 ? wind(x, y) : 0;
           cast(bx, by - 1, st === 3 ? 9 : st === 2 ? 6 : st === 1 ? 4 : st === 0 ? 2 : 5, st === 3 ? 34 : st === 2 ? 22 : st === 1 ? 11 : 4);
-          push(s, bx - 16, by - 47, zz, 1, 1, sw, st === 3 ? 30 : st === 2 ? 35 : 41); if (o.g) { list[list.length - 1].sc = 2; cast(bx, by - 1, 16, 60); } continue;
+          push(s, bx - 16, by - 47, zz, 1, 1, sw, st === 3 ? 30 : st === 2 ? 35 : 41); if (o.g) { list[list.length - 1].sc = 2; cast(bx, by - 1, 16, 60); }
+          if (k > 0.2 && o.k === 'tree') { const q = Object.assign({}, list[list.length - 1]); q.s = G.white(s); q.a = Math.min(0.85, (k - 0.2) * 9); q.z += 0.01; list.push(q); } // 刚砍中的一瞬闪白
+          continue;
         }
-        case 'rock': s = G.misc.rock; cast(bx, by - 2, 6, 6); if (o.g) { list.push({ s, x: bx - 8, y: by - 16, z: zz, sc: 2 }); continue; } break;
+        case 'rock': { s = G.misc.rock; cast(bx, by - 2, 6, 6); if (o.g) { list.push({ s, x: bx - 8, y: by - 16, z: zz, sc: 2 }); continue; }
+          const k = S.shakes.get(i); if (k) { const j = Math.round(Math.sin(k * 90) * 1.4); push(s, bx - 8 + j, by - 16, zz); if (k > 0.12) push(G.white(s), bx - 8 + j, by - 16, zz + 0.01, Math.min(0.85, (k - 0.12) * 10)); continue; } break; }
         case 'weed': push(G.misc.weed, bx - 8, by - 16, zz, 1, 1, wind(x, y), 10); continue;
         case 'mush': s = G.misc.mush; break;
         case 'twig': push(G.misc.twig, bx - 8, by - 16, by - 15); continue;
@@ -430,6 +461,7 @@
       }
     }
     if (BI.X && !in_) BI.X.draw(push, list, halos, lights, clock, lit);
+    if (BI.P && !in_) BI.P.draw(push, list, halos, lights, clock);
     // 玩家
     {
       const f = m.moving ? [1, 0, 2, 0][Math.floor(m.walkT * 8) % 4] : blinkNow(0) && !(m.act && m.act.k === 'swing') ? 3 : 0, px = m.x * T, py = m.y * T;
@@ -447,7 +479,7 @@
       lights.push([px, py - 8, in_ ? 42 : 50, WHITE, 0.55, 0.86, 0]);
     }
     // 影子（先全部画到一张图上再半透明盖上去，重叠处不会变得更黑）
-    if (shadowOn) { g.globalAlpha = sun.a; g.drawImage(shC, 0, 0); g.globalAlpha = 1; }
+    if (shadowOn) { g.globalAlpha = sun.a * 1.08; g.imageSmoothingEnabled = true; g.drawImage(shC, 0, 0, shC.width * 2, shC.height * 2); g.imageSmoothingEnabled = false; g.globalAlpha = 1; }
     // 掉落物（蹦出来的木头、石头、水果）和倒下的树
     for (const d of S.drops) { if (d.t < 0) continue; const ic = G.icon(d.id), X = d.x * T, Y = d.y * T; cast(X, Y + 1, 3, 2); list.push({ s: ic, x: X - 8, y: Y - 13 - d.z * T, z: Y + 2 }); }
     for (const f of S.falls) {
@@ -499,12 +531,29 @@
       }
       g.globalAlpha = 1;
     }
+    // 天上偶尔飞过一小群鸟（白天、不下雨），地上跟着一串影子
+    if (!in_ && fancy) {
+      birdT -= dt;
+      if (birdT <= 0 && !birds.length && dark < 0.4 && rainK < 0.3) {
+        birdT = 18 + Math.random() * 26; const dir = Math.random() < 0.5 ? 1 : -1, y = cy + vh * (0.15 + Math.random() * 0.5), n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) birds.push({ x: (dir > 0 ? cx - 30 : cx + vw + 30) - dir * (i * 9 + Math.random() * 5), y: y + (i % 2 ? 6 : -4) * Math.ceil(i / 2) + Math.random() * 3, v: dir * (46 + Math.random() * 4), ph: Math.random() * 6 });
+      }
+      for (let i = birds.length - 1; i >= 0; i--) {
+        const b = birds[i]; b.x += b.v * dt; b.y -= dt * 3;
+        if ((b.v > 0 && b.x > cx + vw + 60) || (b.v < 0 && b.x < cx - 60)) { birds.splice(i, 1); continue; }
+        const X = Math.round(b.x - cx), Y = Math.round(b.y - cy), up = Math.sin(clock * 11 + b.ph) > 0;
+        g.globalAlpha = 0.16; g.fillStyle = '#1a2a30'; g.fillRect(X + 14, Y + 34, 4, 1); g.fillRect(X + 15, Y + 35, 2, 1);
+        g.globalAlpha = 1; g.fillStyle = '#3a3040';
+        if (up) { g.fillRect(X, Y - 1, 1, 1); g.fillRect(X + 1, Y, 1, 1); g.fillRect(X + 2, Y + 1, 1, 1); g.fillRect(X + 3, Y, 1, 1); g.fillRect(X + 4, Y - 1, 1, 1); }
+        else { g.fillRect(X, Y + 1, 1, 1); g.fillRect(X + 1, Y, 3, 1); g.fillRect(X + 2, Y + 1, 1, 1); g.fillRect(X + 4, Y + 1, 1, 1); }
+      }
+    } else if (birds.length) birds.length = 0;
     // 目标格提示
     if (!BI.U.blocking() && !S.fishing && !S.hold) {
       const it = S.save.inv[S.save.sel];
       { const dd = it && D.ITEMS[it.id] && D.ITEMS[it.id].def, rr = dd === 'sling' ? 5.5 : dd === 'scare' ? 4.2 : dd === 'torch' ? 2.6 : 0;
         if (rr) { const f = BI.game.front(), ox = (f.x + 0.5) * T - cx, oy = (f.y + 0.5) * T - cy, n = Math.round(rr * 9), sp = clock * 0.35; g.fillStyle = dd === 'sling' ? 'rgba(255,240,160,0.75)' : dd === 'scare' ? 'rgba(190,240,170,0.75)' : 'rgba(255,190,120,0.75)'; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + sp; g.fillRect(Math.round(ox + Math.cos(an) * rr * T), Math.round(oy + Math.sin(an) * rr * T), 1, 1); } } }
-      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking() && !S.carry && !(BI.X && BI.X.busy && BI.X.busy())) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : ok ? 'rgba(150,255,130,' + (al + 0.12) + ')' : 'rgba(236,52,52,' + (al + 0.2) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : ok ? 'rgba(235,255,215,0.9)' : 'rgba(255,120,110,0.95)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
+      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking() && !S.carry && !(BI.X && BI.X.busy && BI.X.busy())) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; if (!ok && !door) { g.fillStyle = 'rgba(255,236,224,' + (0.35 + al) + ')'; for (let k = 0; k < T; k += 4) { g.fillRect(X + k, Y, 2, 1); g.fillRect(X + k, Y + T - 1, 2, 1); g.fillRect(X, Y + k, 1, 2); g.fillRect(X + T - 1, Y + k, 1, 2); } continue; } g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : 'rgba(150,255,130,' + (al + 0.12) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : 'rgba(235,255,215,0.9)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
       const ca = BI.U.lastAct; if (ca && ca.label && ca.k !== 'talk' && ca.k !== 'mob' && ca.k !== 'hit' && ca.k !== 'reel') { const f = BI.game.front(), a = 0.4 + 0.22 * Math.sin(clock * 5), e = Math.round(Math.sin(clock * 5) * 0.6), X = f.x * T - cx - e, Y = f.y * T - cy - e, q = 15 + e * 2; g.fillStyle = 'rgba(255,255,255,' + a + ')'; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.fillRect(X + (ax ? q - 3 : 0), Y + (ay ? q : 0), 4, 1); g.fillRect(X + (ax ? q : 0), Y + (ay ? q - 3 : 0), 1, 4); } }
     }
     if (S.rings) for (const q of S.rings) { // 敲锣的声波
@@ -558,6 +607,41 @@
       } else { g.fillStyle = p.col || '#fff'; g.fillRect(X, Y, p.k === 'drop' ? 1 : 2, 2); }
       g.globalAlpha = 1;
     }
+  }
+
+  /* 海浪：一层层推上沙滩，留下一道白沫，再退回去。逐像素按「离岸程度」算，只算屏幕里靠海的格子。 */
+  function waves(cx, cy, VW, VH, dark) {
+    const r = S.island; if (!shoreL || S.room !== r) return;
+    if (!waveC || waveC.width !== VW || waveC.height !== VH) { waveC = G.mk(VW, VH); wg = waveC.getContext('2d'); waveImg = wg.createImageData(VW, VH); wave32 = new Uint32Array(waveImg.data.buffer); }
+    const tx0 = Math.max(0, Math.floor(cx / T)), ty0 = Math.max(0, Math.floor(cy / T)), tx1 = Math.min(r.W - 1, Math.floor((cx + VW - 1) / T)), ty1 = Math.min(r.H - 1, Math.floor((cy + VH - 1) / T));
+    const nite = dark > 0.5, FOAM = nite ? 0xd8e8d0c8 : 0xf0fffffa, FOAM2 = nite ? 0x80e8d0c8 : 0x90fffffa, FILM = nite ? 0x40a08a70 : 0x58e8e0a8, DOT = nite ? 0x90e8d0c8 : 0xc0fffffa;
+    const tm = clock * 0.19;
+    let any = false;
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      if (!shoreT[ty * r.W + tx]) continue;
+      if (!any) { wave32.fill(0); any = true; }
+      const pyA = Math.max(ty * T, cy), pyB = Math.min(ty * T + T, cy + VH), pxA = Math.max(tx * T, cx), pxB = Math.min(tx * T + T, cx + VW);
+      for (let py = pyA; py < pyB; py++) {
+        const row = py * shoreW, orow = (py - cy) * VW - cx;
+        for (let px = pxA; px < pxB; px++) {
+          const q = shoreL[row + px]; if (!q) continue;
+          const l = (q - 1) / 250, ph = 0.14 * Math.sin(px * 0.043 + py * 0.017) + 0.1 * Math.sin(py * 0.061 - px * 0.011);
+          let u = tm + ph; u -= Math.floor(u);
+          const up = u < 0.5, run = up ? smo(u * 2) : 1 - smo((u - 0.5) * 2), Lf = 0.05 + 0.76 * run, d = Lf - l;
+          let c = 0;
+          if (d >= 0 && d < 0.05) c = up || ih32(px, py, Math.floor(u * 12)) > 0.4 ? FOAM : 0; // 浪头的白沫（退的时候碎成点）
+          else if (d >= 0.05 && l > 0.47) c = FILM; // 漫上沙滩的一层薄水
+          else { // 外面再跟一道小浪
+            let u2 = u + 0.5; u2 -= Math.floor(u2); const r2 = u2 < 0.5 ? smo(u2 * 2) : 1 - smo((u2 - 0.5) * 2), d2 = 0.05 + 0.34 * r2 - l;
+            if (d2 >= 0 && d2 < 0.022 && l < 0.47) c = u2 < 0.5 ? FOAM2 : 0;
+            else if (!up && d < 0 && d > -0.03 && l > 0.45 && ih32(px, py, 7) > 0.72) c = DOT; // 退潮后留在沙上的泡沫点
+          }
+          if (c) wave32[orow + px] = c;
+        }
+      }
+    }
+    if (!any) return;
+    wg.putImageData(waveImg, 0, 0); g.drawImage(waveC, 0, 0);
   }
 
   /* 地面上的痕迹：脚印、雨点砸出的涟漪和水花（画在物件下面） */
@@ -703,8 +787,8 @@
     const z = R.zoom, m = S.me, WW = ov.width / dpr, HH = ov.height / dpr;
     og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, WW, HH);
     og.textAlign = 'center'; og.lineJoin = 'round';
-    const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
-    const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = '800 ' + size + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
+    const FONT = 'BerryPixel,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+    const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = Math.round(size) + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
     const fs = Math.max(12, Math.min(16, z * 4.2));
     if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 30) * z, '#fff8e0', fs, (5 - d) * 1.6); }
     // 目标卡指着的地方离得远时，主角身边画一个小箭头
@@ -722,6 +806,7 @@
     if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 32) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
     if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
     if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }
+    if (BI.P) BI.P.overlay(og, text, cx, cy, z, clock, fs);
     // 转场：以主角为圆心张开的圆
     if (S.fade > 0) {
       const f = Math.min(1, S.fade), k = 1 - f;
