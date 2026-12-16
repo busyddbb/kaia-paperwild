@@ -241,3 +241,57 @@ body.arcade #guide,body.arcade #daily,body.arcade #wolf,body.arcade #hudbar #clo
   #arcres .arcscore b{font-size:36px}#arcres .arcrank b{font-size:56px}
 }
 .slot.pop .ic{animation:bump .32s}
+
+/* ===== 手机：操作界面整体缩小（约 3/4），给画面让出地方 ===== */
+@media (max-width:560px){
+  #hudbar{gap:5px;padding:2px 9px 6px 4px}
+  #hudbar .ic{width:20px;height:20px}
+  #hudbar .ctime,#hudbar #coins{font-size:16px!important}
+  #hudbar #coins .ic.sm{width:16px;height:16px}
+  #hudbar .sea,#hudbar .cdate{font-size:12px!important}
+  #hudbar .hsep{height:16px}
+  #topbtns{gap:4px}
+  #topbtns .btn.sq{width:40px;height:42px;padding:1px 0 6px}
+  #topbtns .btn.sq .ic{width:24px;height:24px}
+  #daily,#wolf{font-size:12px!important;padding:2px 8px 5px}
+  #guide{max-width:74vw!important;padding:3px 9px 6px 8px}
+  #guide .grow1{font-size:12px!important}
+  #hotbar{gap:2px;padding:4px 5px 8px}
+  #hotbar .slot{width:34px;height:34px}
+  #hotbar .slot .ic{width:24px;height:24px}
+  #hotbar .slot .cnt,#hotbar .slot .key{font-size:10px!important}
+  body.touch #abtn{right:10px;bottom:62px}
+  #abtn #btnA{width:72px;height:81px;background-size:72px 81px;padding:0 0 10px;margin-bottom:14px}
+  #abtn #btnA .ic{width:32px;height:32px}
+  #abtn #btnA small{font-size:11px!important;max-width:64px;line-height:1.1}
+  body.touch #glove{right:88px;bottom:70px;width:54px;height:61px;padding:0 0 9px}
+  #glove .ic{width:26px;height:26px}
+  #glove small{font-size:10px!important}
+  #glove .gdots{top:6px}
+  body.touch #pad{width:104px;height:104px}
+  #nub{width:42px;height:42px;margin:-21px}
+  /* 窗口 */
+  .wtitle{font-size:16px!important;padding:6px 44px 10px;margin:-12px -14px 6px}
+  .wtitle>span .ic{width:22px;height:22px}
+  .btn.x{width:34px;height:38px;background-size:34px 38px;margin-top:-20px;padding:0 0 4px;font-size:14px!important}
+  .grid{gap:3px;grid-template-columns:repeat(8,1fr)!important}
+  .grid.dex{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))!important}
+  .grid .slot .ic{width:26px;height:26px}
+  .lrow,.info,.keeper{font-size:13px!important}
+  .mbig{min-height:66px;gap:2px}
+  .mbig .ic{width:32px;height:32px}
+  .btn{font-size:14px!important}
+  .btn.big{font-size:18px!important}
+  /* 对话 */
+  .drow .por{width:52px;height:58px}
+  .dbox .dtext{font-size:14px!important}
+  .dname{font-size:14px!important}
+  .dopt{min-width:76px}
+  /* 冲分条、事件条跟着顶栏变矮 */
+  #arcbar{top:52px;font-size:14px;padding:2px 10px 7px}
+  #arcbar .ic.sm{width:18px;height:18px}
+  #arcbar .alab{font-size:12px}
+  #pacebar{top:92px}
+  body:not(.arcade) #pacebar{top:100px}
+  #combo b{font-size:24px!important}#combo.big b,#combo.won b{font-size:30px!important}#combo small{font-size:12px!important}
+}
