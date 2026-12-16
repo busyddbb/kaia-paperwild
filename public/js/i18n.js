@@ -381,7 +381,7 @@
     // 背包
     '可以卖掉，或者捐给博物馆。': 'Sell it, or donate it to the museum.',
     '售价': 'Sells for',
-    '放到快捷栏': 'To hotbar', '拿在手上': 'Hold', '放在地上': 'Drop', '全部放下': 'Drop all', '拿着走': 'Done', '换位置': 'Move', '取消换位': 'Cancel move', '再点一个格子，和它换位置。': 'Tap another slot to swap with it.', '点一下物品就拿在手上，再点一下收起背包。': 'Tap an item to hold it. Tap it again to close the bag.',
+    '树桩': 'Stump', '放到快捷栏': 'To hotbar', '拿在手上': 'Hold', '放在地上': 'Drop', '全部放下': 'Drop all', '拿着走': 'Done', '换位置': 'Move', '取消换位': 'Cancel move', '再点一个格子，和它换位置。': 'Tap another slot to swap with it.', '点一下物品就拿在手上，再点一下收起背包。': 'Tap an item to hold it. Tap it again to close the bag.',
     '点一个物品查看；再点另一个格子可以交换位置。带数字的 8 格是快捷栏。': 'Tap an item to inspect it; tap another slot to swap places. The 8 numbered slots are your hotbar.',
     '存在储物柜里。': 'Kept in storage.',
     '取出': 'Take out', '全部取出': 'Take all', '存进储物柜': 'Store',

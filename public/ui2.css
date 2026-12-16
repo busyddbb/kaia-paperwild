@@ -309,3 +309,57 @@ body.arcade #guide,body.arcade #daily,body.arcade #wolf,body.arcade #hudbar #clo
   .page{font-size:13px!important;min-height:36px}
   .page .ic{width:18px;height:18px}
 }
+
+/* ===== 外星围城：等级 / 血 / 经验条 ===== */
+#herobar{display:flex;align-items:center;gap:6px;padding:2px 10px 5px;border-image:var(--f-plank) 12 fill/10px/0 stretch;color:#fff;text-shadow:var(--ol);pointer-events:none!important}
+#herobar .lv{font-size:var(--t-s);color:#ffe070;min-width:2.6em}
+#herobar .hearts{display:flex;gap:2px}
+#herobar .hearts i{width:12px;height:11px;background:#4a2a2a;clip-path:polygon(0 25%,25% 0,50% 20%,75% 0,100% 25%,100% 55%,50% 100%,0 55%)}
+#herobar .hearts i.on{background:#ff5a7a}
+#herobar .xpbar{display:block;width:90px;height:8px;background:#24361c;border:2px solid #142010;position:relative}
+#herobar .xpbar b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#b8f07a,#5cc84a);transition:width .25s}
+#herobar.low .hearts i.on{animation:hurry .5s infinite alternate}
+/* 围城进度条（和小事件的进度条同一个位置） */
+#siegebar{position:absolute;left:50%;top:76px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:5px 14px 10px;border-image:var(--f-berry) 12 fill/12px/0 stretch;color:#fff;font-size:var(--t-m);white-space:nowrap;text-shadow:var(--ol);pointer-events:none}
+#siegebar.on{display:flex;animation:fadein .25s}
+#siegebar .btn{pointer-events:auto;padding:2px 10px 6px;font-size:var(--t-s)}
+#siegebar i{display:block;width:70px;height:10px;background:#3a1420;border:2px solid #24080c;position:relative}
+#siegebar i b{position:absolute;left:0;top:0;bottom:0;background:#6af8e0;transition:width .25s}
+#siegebar i.boss b{background:#ff6a8a}
+#siegebar .sec,#siegebar .clab{color:#ffe0f0;font-size:var(--t-s)}
+#siegebar.hurry i.core b{background:#ff8a6a;animation:hurry .4s infinite alternate}
+#siegebar .ic.sm{width:24px;height:24px}
+/* 升级三选一 */
+#cardov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,10,30,.6);opacity:0;transition:opacity .2s;padding:10px}
+#cardov.on{opacity:1}
+.cardwin{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+.cardtop{text-align:center;color:#fff;text-shadow:var(--ol)}
+.cardtop b{display:block;font-size:30px;color:#ffe070;animation:winPop .4s cubic-bezier(.2,1.5,.4,1)}
+.cardtop small{font-size:var(--t-m)}
+.cards{display:flex;gap:12px}
+.card{position:relative;width:170px;min-height:190px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px 16px;font:inherit;color:#5a3410;cursor:pointer;border:solid transparent;border-width:12px;border-image:var(--f-paper) 12 fill/12px stretch;background:none;animation:winPop .35s cubic-bezier(.2,1.5,.4,1) both;transition:transform .12s}
+.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.14s}
+.card:hover,.card:focus{transform:translateY(-6px) scale(1.04)}
+.card .ic{width:48px;height:48px}
+.card b{font-size:var(--t-l);color:#c2456a}
+.card .cdesc{font-size:var(--t-s);text-align:center;line-height:1.45}
+.card .cpips{margin-top:auto;color:#c2456a;letter-spacing:2px;font-size:12px}
+.card .ckey{position:absolute;left:6px;top:2px;font-size:12px;color:#b09070}
+body.touch .card .ckey{display:none}
+.btn.arcbtn.day{border-image-source:var(--f-teal,var(--f-gold))!important}
+@media (max-width:560px){
+  #herobar{gap:4px;padding:1px 7px 4px}
+  #herobar .hearts i{width:9px;height:8px}
+  #herobar .xpbar{width:60px;height:6px}
+  #siegebar{top:100px;font-size:var(--t-s);padding:3px 10px 8px;gap:5px}
+  body.arcade #siegebar{top:92px}
+  #siegebar i{width:46px;height:8px}
+  #siegebar .ic.sm{width:18px;height:18px}
+  .cards{flex-direction:column;gap:8px;width:100%}
+  .card{width:auto;min-height:0;flex-direction:row;flex-wrap:wrap;padding:6px 10px 8px;gap:2px 10px;text-align:left}
+  .card .ic{width:34px;height:34px;grid-row:span 2}
+  .card b{font-size:var(--t-m)}
+  .card .cdesc{flex-basis:100%;text-align:left}
+  .card .cpips{margin:0 0 0 auto}
+  .cardtop b{font-size:24px}
+}

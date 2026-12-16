@@ -124,13 +124,24 @@
     bash: (t, v, o) => { noise(t, 0.1, v * 0.5, 320 * o.p, 0.9); tone(95, t, 0.1, 'triangle', v * 0.35, null, 55); },
     tick: (t, v) => { wood(t, v * 0.22, 1900, 0); },
     star: (t, v, o) => { glass(t, v * 0.1, N(91 + Math.min(o.rep, 6)), 0.35); glass(t + 0.05, v * 0.07, N(98 + Math.min(o.rep, 6)), 0.5); },
+    // —— 外星围城 ——
+    pew: (t, v, o) => { tone(1320 * o.p, t, 0.07, 'square', v * 0.03, null, 520 * o.p, 0.002); tone(2640 * o.p, t, 0.04, 'sine', v * 0.04, null, 900, 0.002); },
+    ahit: (t, v, o) => { tone(520 * o.p, t, 0.06, 'square', v * 0.05, null, 260, 0.002); noise(t, 0.04, v * 0.12, 2600 * o.p, 1.2); },
+    apop: (t, v, o) => { tone(300 * o.p, t, 0.14, 'sine', v * 0.2, null, 900 * o.p, 0.004); glass(t + 0.05, v * 0.08, N(86 + Math.min(o.rep, 5) * 2), 0.3); noise(t, 0.08, v * 0.2, 1400, 0.8); },
+    hurt: (t, v) => { tone(260, t, 0.16, 'sawtooth', v * 0.12, null, 120, 0.004); noise(t, 0.12, v * 0.3, 700, 0.9); },
+    lvup: (t, v) => { [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => mallet(t + i * 0.055, v * 0.12, N(n), 0.5)); glass(t + 0.4, v * 0.1, N(96), 1.2); },
+    card: (t, v) => { [72, 79, 84].forEach((n, i) => glass(t + i * 0.05, v * 0.1, N(n), 0.6)); },
+    portal: (t, v) => { send(tone(110, t, 1.4, 'sawtooth', v * 0.05, null, 330, 0.3), 0.7); send(tone(1660, t, 1.2, 'sine', v * 0.04, null, 440, 0.2), 0.7); air(t, v * 0.25, 300, 2400, 1.2); },
+    laser: (t, v, o) => { tone(1900 * o.p, t, 0.08, 'sine', v * 0.04, null, 1300 * o.p, 0.002); },
+    shock: (t, v, o) => { noise(t, 0.12, v * 0.18, 4200 * o.p, 2); tone(160, t, 0.12, 'square', v * 0.04, null, 90, 0.003); },
+    capture: (t, v) => { send(tone(300, t, 0.5, 'sine', v * 0.16, null, 1200, 0.01), 0.6); [79, 84, 88, 91].forEach((n, i) => glass(t + 0.35 + i * 0.06, v * 0.1, N(n), 0.5)); },
     thunder: (t, v) => { noise(t, 0.5, v * 0.9, 220, 0.5); noise(t + 0.12, 1.9, v * 0.8, 85, 0.6); noise(t + 0.5, 2.6, v * 0.5, 55, 0.5); },
   };
   // 每个音最短间隔（秒）；没列出的是 0.04
-  const GAP = { siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
+  const GAP = { pew: 0.06, ahit: 0.05, laser: 0.07, shock: 0.08, portal: 1, lvup: 0.8, siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
   // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
-  const RUN = { pick: 1.1, coin: 1.1, star: 1.4 };
-  const FIXED = { siren: 1, combo: 1, meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
+  const RUN = { pick: 1.1, coin: 1.1, star: 1.4, apop: 1.2 };
+  const FIXED = { lvup: 1, card: 1, capture: 1, portal: 1, siren: 1, combo: 1, meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
   const last = {};
   // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }
   A.play = function (name, p) {

@@ -330,10 +330,11 @@
         if (state.invMove >= 0) { const a = state.invMove; state.invMove = -1; if (a !== i) { g.swap(a, i); if (s.sel === a || s.sel === i) g.select(s.sel); } state.invSel = s.inv[i] ? i : -1; return draw(); }
         if (!s.inv[i]) { state.invSel = -1; return draw(); }
         // 已经拿在手上的再点一下：收起背包，直接去用
-        if (state.invSel === i && (i === s.sel || i >= D.HOT)) return U.close();
+        if (state.invTap === i && state.invSel === i && (i === s.sel || i >= D.HOT)) return U.close();
         // 点一下就拿在手上：快捷栏里的直接换手；背包深处的先换到手上那一格
         if (i < D.HOT) { g.select(i); state.invSel = i; }
         else { g.swap(i, s.sel); g.select(s.sel); state.invSel = s.sel; }
+        state.invTap = state.invSel; // 打开背包时预先选好的不算「点过」，第一下不会把背包关掉
         A.play('sel', { dir: 1 });
         draw();
       }, sx ? -1 : sel), info, store);
@@ -341,7 +342,7 @@
     // 腰带上的工具（不占背包格子，也不用选）
     const belt = () => h('div', { class: 'beltrow' }, sec('@axe 腰带上的工具'), h('div', { class: 'belts' }, D.TOOL_IDS.map((id) => { const g = game(), tl = g.tool(id); return h('div', { class: 'bcard' + (tl ? '' : ' off') + (tl && tl.d <= 0 ? ' dull' : '') }, ic(id), h('small', null, tl ? g.toolName(id) : '还没有'), tl && h('i', { class: 'bar' }, h('b', { style: 'width:' + Math.max(tl.d <= 0 ? 100 : 4, Math.round((tl.d / g.toolMax(id)) * 100)) + '%' }))); })));
     const full = () => { draw0(); body.append(belt()); };
-    state.stSel = state.invMove = -1; state.invSel = S.save.inv[S.save.sel] ? S.save.sel : -1; win('🎒 背包', body, {}); full();
+    state.stSel = state.invMove = state.invTap = -1; state.invSel = S.save.inv[S.save.sel] ? S.save.sel : -1; win('🎒 背包', body, {}); full();
   }
   // 选择一个物品（送礼用）
   U.pickItem = function (title, cb) {

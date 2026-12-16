@@ -239,7 +239,7 @@
   function updEvent(dt) {
     const u = XI.ufo();
     if (!ev) {
-      if (!u || !u.met || !XI.isOut() || U().blocking() || S.fishing || (BI.M.raid && BI.M.raid())) return;
+      if (!u || !u.met || !XI.isOut() || U().blocking() || S.fishing || (BI.M.raid && BI.M.raid()) || (BI.Z && BI.Z.active())) return;
       evT += dt;
       const t = S.t;
       if (!u.ev1 ? evT > 35 : u.evDay !== t.day && t.hour >= 9 && t.hour < 18 && evT > 50) startEvent();

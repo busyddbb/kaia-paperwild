@@ -8,7 +8,7 @@
   const BI = window.BI, D = BI.D, W = BI.W, G = BI.G, A = BI.A, S = BI.S, N = BI.N, game = BI.game, U = BI.U;
   const P = (BI.P = {}), T = 16, PI = Math.PI, rnd = Math.random;
   const X = () => BI.X, R = () => BI.R;
-  const KBEST = 'berryisle.arcade.best', KGO = 'berryisle.arcade.go';
+  const KBEST = 'berryisle.arcade.best', KGO = 'berryisle.arcade.go', KDAY = 'berryisle.arcade.day.';
   const banner = (a, b, c) => { if (BI.X && BI.X.banner) BI.X.banner(a, b, c); };
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, kids) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids || []) if (k != null) e.append(typeof k === 'string' ? document.createTextNode(BI.plain(k)) : k); return e; };
@@ -85,6 +85,7 @@
   let combo = 0, comboT = 0, pop = 0, comboX = 0, comboY = 0;
   const WIN = 2.4;
   P.combo = () => combo;
+  P.breakCombo = () => { if (comboT > 0) { comboT = 0; endCombo(); } };
   P.hit = function (k, x, y) {
     if (!S.started) return;
     combo = comboT > 0 ? combo + 1 : 1; comboT = WIN; pop = 1; comboX = x; comboY = y;
@@ -110,7 +111,7 @@
   let ev = null, cd = 45;
   P.event = () => ev; P.things = () => things;
   const out = () => S.room && !S.room.interior;
-  const calm = () => out() && !U.blocking() && !S.fishing && !S.hold && !(X() && (X().busy() || X().event()));
+  const calm = () => out() && !U.blocking() && !S.fishing && !S.hold && !(X() && (X().busy() || X().event())) && !(BI.Z && BI.Z.busy());
   const ready = () => !!arc || !!(S.save && S.save.ufo && S.save.ufo.met);
   function spot(rmin, rmax) {
     const m = S.me, room = S.room, hw = R().vw ? R().vw / T / 2 - 1.2 : 6, hh = R().vh ? R().vh / T / 2 - 1.5 : 4;
@@ -255,18 +256,18 @@
   let arc = null, arcEl = null, arcKey = '';
   P.arcade = () => arc;
   const LEN = 180;
-  const RANKS = [[6000, 'S'], [3500, 'A'], [1800, 'B'], [0, 'C']];
-  P.startArcade = function () {
+  const RANKS = [[22000, 'S'], [14000, 'A'], [8000, 'B'], [0, 'C']]; // 按自动试玩定的：只站桩打、不收编，大约 1 万分
+  P.startArcade = function (daily) {
     N.arcade = true; N.docs = {};
     const look = [Math.floor(rnd() * G.SKINS.length), Math.floor(rnd() * G.HAIRS.length), Math.floor(rnd() * G.STYLES.length), Math.floor(rnd() * G.CLOTHES.length), Math.floor(rnd() * G.PANTS.length), 0, Math.floor(rnd() * G.OUTFITS.length)];
     const s = game.newSave(BI.plain('冲分选手'), look);
     s.intro = 1; s.seenHelp = 1; s.inv = s.inv.map(() => null); s.tools = {};
     D.TOOL_IDS.forEach((id) => (s.tools[id] = { lv: 1, d: D.TOOLS[id].dur[1] }));
-    arc = { left: LEN, t: 0, score: 0, hits: 0, best: 0, loot: 0, ended: false, sec: -1 };
+    arc = { left: LEN, t: 0, score: 0, hits: 0, best: 0, loot: 0, ended: false, sec: -1, daily: !!daily };
     document.body.classList.add('arcade'); A.fast = true;
     combo = 0; comboT = 0; things.length = 0; ev = null; cd = 8;
     game.start(s);
-    banner('冲分开始！', '3 分钟里拿到尽量多的分', 'won');
+    banner(daily ? '每日挑战' : '3 分钟外星围城', daily ? '今天的波次和能力卡大家都一样' : '外星人从海滩登陆，守住飞船舱', 'won');
     arcHud();
   };
   function arcTick(dt, blocking) {
@@ -293,14 +294,18 @@
     arc.ended = true; arc.left = 0; arcHud();
     S.started = false; S.keys = {}; A.fast = false; game.release && game.release();
     A.play('fanfare');
-    let best = 0; try { best = +localStorage.getItem(KBEST) || 0; } catch (e) {}
-    const isNew = arc.score > best; if (isNew) { best = arc.score; try { localStorage.setItem(KBEST, String(best)); } catch (e) {} }
+    const kb = arc.daily ? KDAY + W.time().day : KBEST;
+    let best = 0; try { best = +localStorage.getItem(kb) || 0; } catch (e) {}
+    const isNew = arc.score > best; if (isNew) { best = arc.score; try { localStorage.setItem(kb, String(best)); } catch (e) {} }
+    const zs = BI.Z && BI.Z.arcStats && BI.Z.arcStats();
     const rank = RANKS.find((r) => arc.score >= r[0])[1];
     const again = el('button', 'btn pri big', ['再来一局']), back = el('button', 'btn', ['回到标题']);
-    again.onclick = () => { A.play('ui'); try { sessionStorage.setItem(KGO, '1'); } catch (e) {} location.reload(); };
+    again.onclick = () => { A.play('ui'); try { sessionStorage.setItem(KGO, arc.daily ? 'd' : '1'); } catch (e) {} location.reload(); };
     back.onclick = () => { A.play('ui'); location.reload(); };
-    const box = el('div', 'win arcwin', [el('div', 'wtitle', ['时间到！']),
+    const box = el('div', 'win arcwin', [el('div', 'wtitle', [arc.lost ? '基地被毁！' : '时间到！']),
       el('div', 'arcrow', [el('div', 'arcscore', [el('small', '', ['得分']), el('b', '', [arc.score.toLocaleString()])]), el('div', 'arcrank r' + rank, [el('small', '', ['评价']), el('b', '', [rank])])]),
+      arc.daily ? el('div', 'arcstat', ['每日挑战']) : null,
+      zs ? el('div', 'arcstat', ['击倒 ' + zs.kills + ' · 收编 ' + zs.tamed + ' · 等级 ' + zs.lv]) : null,
       el('div', 'arcstat', ['动手 ' + arc.hits + ' 下 · 最高连击 ×' + arc.best]), arc.loot ? el('div', 'arcstat', ['找到 ' + arc.loot + ' 件宝贝']) : null,
       el('div', 'arcbest' + (isNew ? ' isnew' : ''), [isNew ? '新纪录！' : el('span', '', [BI.plain('最高纪录') + ' ' + best.toLocaleString()])]),
       el('div', 'brow', [again, back])]);
@@ -323,14 +328,17 @@
   U.title = function (save, relook) {
     title0(save, relook);
     if (relook) return;
-    let go = false; try { go = sessionStorage.getItem(KGO) === '1'; sessionStorage.removeItem(KGO); } catch (e) {}
-    if (go) { U.closeTitle(); P.startArcade(); return; }
+    let go = ''; try { go = sessionStorage.getItem(KGO) || ''; sessionStorage.removeItem(KGO); } catch (e) {}
+    if (go) { U.closeTitle(); P.startArcade(go === 'd'); return; }
     const card = document.querySelector('#title .tcard'); if (!card) return;
     let best = 0; try { best = +localStorage.getItem(KBEST) || 0; } catch (e) {}
-    const b = el('button', 'btn arcbtn', [icon('ui_bolt', 'sm'), el('span', '', ['3 分钟冲分']), best ? el('small', '', [BI.plain('最高纪录') + ' ' + best.toLocaleString()]) : null]);
+    const b = el('button', 'btn arcbtn', [icon('ui_alien', 'sm'), el('span', '', ['3 分钟外星围城']), best ? el('small', '', [BI.plain('最高纪录') + ' ' + best.toLocaleString()]) : null]);
     b.onclick = () => { A.init(); A.play('ui'); U.closeTitle(); P.startArcade(); };
+    let dbest = 0; try { dbest = +localStorage.getItem(KDAY + W.time().day) || 0; } catch (e) {}
+    const d = el('button', 'btn arcbtn day', [icon('ui_timer', 'sm'), el('span', '', ['每日挑战']), dbest ? el('small', '', [BI.plain('最高纪录') + ' ' + dbest.toLocaleString()]) : null]);
+    d.onclick = () => { A.init(); A.play('ui'); U.closeTitle(); P.startArcade(true); };
     const rows = card.querySelectorAll('.brow'), row = rows[rows.length - 1];
-    const wrap = el('div', 'brow arcrow0', [b]);
+    const wrap = el('div', 'brow arcrow0', [b, d]);
     if (row) row.after(wrap); else card.append(wrap);
   };
 })();

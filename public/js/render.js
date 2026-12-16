@@ -359,6 +359,7 @@
         case 'f': {
           const def = D.ITEMS[o.v]; s = o.v === 'f_fence' ? G.fenceJ(fenceMask(x, y, t)) : G.furn[o.v]; if (!s) continue;
           push(s, bx - 8, by - 24, def.flat ? by - 15.5 : zz);
+          if (BI.Z && BI.Z.bigAt(i)) list[list.length - 1].sc = 1.5; // 放大手套放大的炮塔
           if (!def.flat) cast(bx, by - 1, 6, 11);
           const L = FLIGHT[o.v];
           if (L) { const r = (def.light || 2.6) * T; lights.push([bx, by - 9, r, L[0], 0.95, 0.82, L[1]]); halos.push([bx, by - 15, o.v === 'f_tv' ? 9 : 12, L[0], 0.8, L[1]]); }
