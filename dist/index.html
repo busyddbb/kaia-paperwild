@@ -3668,8 +3668,8 @@ body.touch .card .ckey{display:none}
 })();
 </script>
 <script>
-/* 莓果岛 — 角色骨架：24×36 精细角色
-   每个角色由几十个部件（头、发、耳、躯干、上臂、前臂、手、腿、鞋、尾巴、饰品）拼成，
+/* 莓果岛 — 角色骨架：Q 版大头角色（32×44 画框，约 25 像素高，和场景同一种像素大小）
+   每个角色由几十个部件（头、发、耳、躯干、手、腿、鞋、尾巴、饰品）拼成，
    每个部件自带三色光影（光从左上来），部件之间自动画一道柔和的分界线，最外圈是带颜色的描边。
    姿势是一组参数（身体起伏、前倾、两只脚、两条手臂的角度、表情……），
    要哪一帧才画哪一帧，画好就缓存。 */
@@ -3796,9 +3796,10 @@ body.touch .card .ckey{display:none}
       const out = new Int32Array(o);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x; if (o[i] >= 0) continue;
-        let n = -1;
-        if (y < h - 1 && o[i + w] >= 0) n = o[i + w]; else if (x > 0 && o[i - 1] >= 0) n = o[i - 1]; else if (x < w - 1 && o[i + 1] >= 0) n = o[i + 1]; else if (y > 0 && o[i - w] >= 0) n = o[i - w];
-        if (n >= 0) out[i] = mix(n, INK, 0.74);
+        let n = -1, k = 0.74;
+        if (y < h - 1 && o[i + w] >= 0) { n = o[i + w]; k = 0.6; } else if (x < w - 1 && o[i + 1] >= 0) { n = o[i + 1]; k = 0.62; } else if (x > 0 && o[i - 1] >= 0) { n = o[i - 1]; k = 0.8; } else if (y > 0 && o[i - w] >= 0) { n = o[i - w]; k = 0.84; }
+        if (!this.sel) k = 0.74; // Q 版：受光的上、左两边描边淡一点（本色最深一级），背光的下、右两边深
+        if (n >= 0) out[i] = mix(n, INK, k);
       }
       const cv = G.mk(w, h), g = cv.getContext('2d'), im = g.createImageData(w, h), d = new Uint32Array(im.data.buffer);
       for (let i = 0; i < w * h; i++) { const v = out[i]; if (v >= 0) d[i] = 0xff000000 | ((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255); }
@@ -3856,8 +3857,7 @@ body.touch .card .ckey{display:none}
     return P;
   }
 
-  /* —— 画一个角色：日式动作 RPG 比例（约 2.8 头身：有脖子、肩、腰、胯、膝盖） ——
-     view: 0 正面 1 侧面（朝左）3 背面。每个居民都有自己的招牌打扮，玩家的衣服按款式各有层次。 */
+  /* —— 角色用到的颜色和画笔 —— view: 0 正面 1 侧面（朝左）3 背面 */
   const PINK = 0xf6a6b8, BLUSH = 0xf28a98, EYE = 0x2a1622, WHITE = 0xffffff, GOLD = 0xf0c040;
   const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   // 锥形管子：沿折线走，半径逐点变化（发缕、尾巴、围巾、披风下摆），整根是一个部件
@@ -3921,429 +3921,284 @@ body.touch .card .ckey{display:none}
     return { an, S: Sk, L: col(o.light || '#ffffff'), T, Pn: col(o.pants), Hr, In: mix(T, 0xfff6ea, 0.8), Bt: an ? mix(Sk, INK, 0.42) : 0x6a4030, Bl: 0x5a3a26,
       iris: an ? 0x3a2438 : mix(Hr, 0x4a7ae0, 0.55), mouth: 0x9a3a46 };
   }
-  function skel(C, view, P) {
-    const B = Object.assign({ legK: 1, wK: 1, headK: 1 }, BODY[C.an] || {}), side = view === 1, lean = side ? P.lean : 0;
-    const ank = 39.2, LEG = 11.4 * B.legK, hipY = ank - LEG + P.by, shY = hipY - 8.8, hr = 6.3 * B.headK;
-    return { B, ank, LEG, hipY, waist: hipY - 2.9, shY, cy: shY - 1.2 - hr * 0.98 + P.hy, cx: 16 + (side ? lean + P.hx - 0.3 : 0), hr, w: B.wK, lean, tx: 16 + lean * 0.6 };
+  /* ================= Q 版大头角色 =================
+     回到最开头那版的比例：大圆头（占全身一半以上）、短短的身子、小短腿，和场景用同一种像素大小（不再是细像素）。
+     细节靠这些来补：每种材质 5 级色阶（暗部偏冷、亮部偏暖），描边分亮暗两边（亮的一侧用本色最深一级，不是一圈死黑），
+     亮晶晶的大眼睛 + 腮红，每位居民的招牌打扮缩成 Q 版小配件，头发、耳朵、尾巴、围巾跟着身体慢半拍地晃。 */
+  const QB = { bear: { bw: 1.12, hk: 1.03 }, penguin: { bw: 1.08 }, frog: { hk: 1.06, rk: 0.9 }, capy: { bw: 1.1, hk: 1.04, rk: 0.92 }, squirrel: {}, rabbit: {}, cat: {}, deer: {} };
+  const pp = (b, x, y, rows, map) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const ch = rows[j][i]; if (ch !== '.' && map[ch] != null) b.hp(x + i, y + j, map[ch]); } };
+  const ppOn = (b, x, y, rows, map, pid) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const ch = rows[j][i]; if (ch !== '.' && map[ch] != null) b.onh(x + i, y + j, map[ch], pid); } };
+  const mir = (rows) => rows.map((r) => r.split('').reverse().join(''));
+  function skQ(C, view, P) {
+    const B = QB[C.an] || {}, side = view === 1, hk = B.hk || 1;
+    const by = P.sit ? 3 + Math.max(0, P.by - 6) * 0.6 : P.by * 0.75;
+    const ank = 40.6, hipY = 36.2 + by, shY = hipY - 7.2, rx = 7.8 * hk, ry = 6.7 * hk * (B.rk || 1);
+    const lean = side ? P.lean * 0.6 : 0, tx = 16 + lean * 0.35;
+    const cy = shY - ry + 1.3 + P.hy * 0.6, cx = 16 + (side ? lean + P.hx * 0.6 - 0.6 : 0);
+    return { ank, hipY, shY, cy, cx, tx, rx, ry, bw: 4.4 * (B.bw || 1), side, back: view === 3, hk };
   }
-  function torsoPts(K, view, top, bot) {
-    const W_ = K.w, x = K.tx, s = K.shY, h = bot != null ? bot : K.hipY + 0.6, wa = K.waist;
-    if (view === 1) return [[x - 1.9, s - 0.4], [x + 2.3, s - 0.4], [x + 2.9, s + 2.4], [x + 2.1, wa], [x + 2.8, h], [x - 2.6, h], [x - 2.0, wa], [x - 3.0, s + 3]];
-    return [[x - 4.3 * W_, s + 0.6], [x - 3.2 * W_, s - 0.5], [x + 3.2 * W_, s - 0.5], [x + 4.3 * W_, s + 0.6], [x + 4.0 * W_, s + 3.4], [x + 3.1 * W_, wa], [x + 3.9 * W_, h], [x - 3.9 * W_, h], [x - 3.1 * W_, wa], [x - 4.0 * W_, s + 3.4]];
-  }
-
-  function draw(o, view, P) {
-    const b = new Buf(), C = pal(o), an = C.an, side = view === 1, back = view === 3, id = o.id || (an === 'capy' ? 'kapi' : an === 'deer' ? 'doc' : '');
-    const Dz = DESIGN[id] || { fit: an ? 'vest' : FITS[o.outfit || 0] }, R = {};
+  function drawQ(o, view, P) {
+    const b = new Buf(W, H, 1), C = pal(o), an = C.an, side = view === 1, back = view === 3, id = o.id || (an === 'capy' ? 'kapi' : an === 'deer' ? 'doc' : '');
+    const Dz = DESIGN[id] || { fit: an ? 'shirt' : FITS[o.outfit || 0] };
     if (Dz.in != null) C.In = Dz.in; if (Dz.pn != null) C.Pn = Dz.pn; if (Dz.bt != null) C.Bt = Dz.bt;
-    if (an === 'penguin') { C.Pn = C.S; }
-    b.ox = P.sx;
-    const K = skel(C, view, P), fit = Dz.fit;
-    // —— 身后：长发、尾巴、披风、背着的东西 ——
-    if (!back) behind(b, o, C, view, P, K, id, fit);
-    if (!an) hairBack(b, o, C, view, P, K);
-    if (an && !back) ears(b, o, C, view, P, K, 'pre');
-    const arms = armGeo(view, P, K);
-    if (side) { b.dim = 1; leg(b, C, view, P, K, 1, Dz); arm(b, C, arms[1], Dz, K); b.dim = 0; }
-    if (back) for (const k of [0, 1]) if (arms[k].depth < -0.3) arm(b, C, arms[k], Dz, K);
-    if (side) leg(b, C, view, P, K, 0, Dz); else { leg(b, C, view, P, K, 0, Dz); leg(b, C, view, P, K, 1, Dz); }
-    body(b, o, C, view, P, K, R, fit, Dz, id);
-    if (back) { behind(b, o, C, view, P, K, id, fit); }
-    const late = (k) => (side ? k === 0 && arms[0].hy < K.shY : arms[k].hy < K.cy + 4 && !(back && arms[k].depth < -0.3));
-    if (side) { if (!late(0)) arm(b, C, arms[0], Dz, K); }
-    else for (const k of [0, 1]) if (!(back && arms[k].depth < -0.3) && !late(k)) arm(b, C, arms[k], Dz, K);
-    // —— 脖子、头 ——
-    b.cap(K.cx + (side ? 0.4 : 0), K.cy + 4.6, K.tx + (side ? 0.2 : 0), K.shY + 0.4, 1.25 * (an === 'bear' || an === 'capy' ? 1.4 : 1), an === 'penguin' ? C.S : C.S, { soft: 1 });
-    if (fit === 'coat' || id === 'xiaoxue') scarf(b, C, view, P, K, id === 'xiaoxue' ? 0xf07898 : 0xd84a4a, id === 'xiaoxue');
-    head(b, o, C, view, P, K, R);
-    if (!back) face(b, o, C, view, P, K, R);
-    if (!an) hairFront(b, o, C, view, P, K, R);
-    if (an) ears(b, o, C, view, P, K, 'post');
-    if (!an) hat(b, o, C, view, P, K);
-    acc(b, o, C, view, P, K, R, id);
-    for (const k of side ? [0] : [0, 1]) if (late(k)) arm(b, C, arms[k], Dz, K);
+    if (an === 'penguin') C.Pn = C.S;
+    b.ox = P.sx * 0.6; b.sel = 1;
+    const K = skQ(C, view, P), fit = Dz.fit;
+    if (!back) qBehind(b, o, C, view, P, K, id, fit);
+    if (!an && !back) qHairBack(b, o, C, view, P, K);
+    const arms = qArmGeo(view, P, K);
+    if (side) { b.dim = 1; qLeg(b, C, view, P, K, 1, Dz); qArm(b, C, arms[1], Dz, K); b.dim = 0; qLeg(b, C, view, P, K, 0, Dz); }
+    else { qLeg(b, C, view, P, K, 0, Dz); qLeg(b, C, view, P, K, 1, Dz); }
+    qBody(b, o, C, view, P, K, fit, Dz, id);
+    const up = (k) => arms[k].hy < K.shY - 1; // 举起来的手画在头上面
+    if (side) { if (!up(0)) qArm(b, C, arms[0], Dz, K); }
+    else for (const k of [0, 1]) if (!up(k)) qArm(b, C, arms[k], Dz, K);
+    if (fit === 'coat' || id === 'xiaoxue') qScarf(b, C, view, P, K, id === 'xiaoxue');
+    if (an && (an === 'rabbit' || back)) qEars(b, o, C, view, P, K, 'pre');
+    qHead(b, o, C, view, P, K);
+    if (!back) qFace(b, o, C, view, P, K);
+    if (!an) qHairFront(b, o, C, view, P, K);
+    if (an && an !== 'rabbit' && !back) qEars(b, o, C, view, P, K, 'post');
+    if (!an) qHat(b, o, C, view, P, K);
+    qAcc(b, o, C, view, P, K, id);
+    if (back) qBehind(b, o, C, view, P, K, id, fit);
+    if (side) { if (up(0)) qArm(b, C, arms[0], Dz, K); }
+    else for (const k of [0, 1]) if (up(k)) qArm(b, C, arms[k], Dz, K);
     return b.done();
   }
-
-  /* —— 手臂：上臂 + 前臂 + 手 —— */
-  function armGeo(view, P, K) {
+  /* —— 手：短短两截 —— */
+  function qArmGeo(view, P, K) {
     const side = view === 1, out = [];
     for (let k = 0; k < 2; k++) {
       const a = P.A[k], s = k === 0 ? -1 : 1;
-      const vec = (o, f, L) => {
-        const so = Math.sin(o * RAD), co = Math.cos(o * RAD), sf = Math.sin(f * RAD), cf = Math.cos(f * RAD);
-        const vx = s * so, vy = co * cf, vz = co * sf;
-        if (side) return [-vz * L, vy * L, k === 0 ? 1 : -1];
-        return [vx * L, vy * L, view === 3 ? -vz : vz];
-      };
-      const sx = side ? K.tx + 0.3 + (k ? 1.1 : 0) : K.tx + s * 4.0 * K.w, sy = K.shY + 1.1;
-      const u = vec(a.o1, a.f1, 4.7), l = vec(a.o2, a.f2, 4.1);
-      out.push({ sx, sy, ex: sx + u[0], ey: sy + u[1], hx: sx + u[0] + l[0], hy: sy + u[1] + l[1], depth: side ? u[2] : (u[2] + l[2]) / 2 });
+      const vec = (o, f, L) => { const so = Math.sin(o * RAD), co = Math.cos(o * RAD), sf = Math.sin(f * RAD), cf = Math.cos(f * RAD); const vx = s * so, vy = co * cf, vz = co * sf; return side ? [-vz * L, vy * L] : [vx * L, vy * L]; };
+      const sx = side ? K.tx + 0.4 + (k ? 1.2 : 0) : K.tx + s * (K.bw - 0.9), sy = K.shY + 1.6;
+      const u = vec(a.o1, a.f1, 2.6), l = vec(a.o2, a.f2, 2.3);
+      out.push({ sx, sy, ex: sx + u[0], ey: sy + u[1], hx: sx + u[0] + l[0], hy: sy + u[1] + l[1] });
     }
     return out;
   }
-  function arm(b, C, g, Dz, K) {
-    const an = C.an, fit = Dz.fit, w = K.w;
-    if (an === 'penguin') { b.path([[g.sx, g.sy], [g.ex, g.ey], [g.hx, g.hy]], [1.6, 1.3, 0.6], C.S); return; }
-    const bare = Dz.bare, short = fit === 'overalls' || fit === 'dress', skin = C.S, sl = fit === 'apron' || fit === 'vest' ? C.In : C.T;
-    const grp = b.k + 1;
-    b.cap(g.sx, g.sy, g.ex, g.ey, 1.4 * w, bare ? skin : sl, { grp });
-    if (short && !bare) { b.ell(g.sx + (g.ex - g.sx) * 0.15, g.sy + (g.ey - g.sy) * 0.15, 1.85 * w, 1.7, sl, { grp }); } // 泡泡袖 / 短袖口
-    const fore = bare || short ? skin : sl;
-    b.cap(g.ex, g.ey, g.hx, g.hy, 1.2 * w, fore, {});
-    if (!bare && !short) { const cx = g.ex + (g.hx - g.ex) * 0.78, cy = g.ey + (g.hy - g.ey) * 0.78; b.cap(cx, cy, g.ex + (g.hx - g.ex) * 0.92, g.ey + (g.hy - g.ey) * 0.92, 1.32 * w, fit === 'sweater' || fit === 'jacket' || fit === 'coat' ? C.In : mix(sl, LIT, 0.25), { grp: b.k }); }
-    if (Dz.bare && an === 'bear') b.cap(g.ex + (g.hx - g.ex) * 0.45, g.ey + (g.hy - g.ey) * 0.45, g.ex + (g.hx - g.ex) * 0.8, g.ey + (g.hy - g.ey) * 0.8, 1.35 * w, 0x6a4028, { grp: b.k }); // 护腕
-    b.ell(g.hx, g.hy, 1.4 * w, 1.4 * w, an ? mix(skin, C.L, 0.35) : skin, { grp: b.k, soft: 1 });
+  function qArm(b, C, g, Dz, K) {
+    const an = C.an, fit = Dz.fit;
+    if (an === 'penguin') { b.path([[g.sx, g.sy], [g.ex, g.ey], [g.hx, g.hy]], [1.5, 1.3, 0.7], C.S); return; }
+    const bare = Dz.bare, sl = fit === 'apron' || fit === 'vest' ? (bare ? C.S : C.In) : C.T, grp = b.k + 1;
+    const wide = fit === 'haori' || fit === 'robe';
+    b.cap(g.sx, g.sy, g.ex, g.ey, wide ? 1.6 : 1.35, bare ? C.S : sl, { grp });
+    b.cap(g.ex, g.ey, g.hx, g.hy, wide ? 1.5 : 1.25, bare || fit === 'dress' ? C.S : sl, { grp: bare || fit === 'dress' ? undefined : grp });
+    if (bare && an === 'bear') b.cap(g.ex + (g.hx - g.ex) * 0.3, g.ey + (g.hy - g.ey) * 0.3, g.ex + (g.hx - g.ex) * 0.7, g.ey + (g.hy - g.ey) * 0.7, 1.4, 0x6a4028, { grp: b.k });
+    b.ell(g.hx, g.hy + 0.2, 1.45, 1.4, an ? mix(C.S, C.L, 0.4) : C.S, { soft: 1 });
   }
-  /* —— 腿：大腿 + 小腿（两段，膝盖会弯）+ 靴子 —— */
-  function leg(b, C, view, P, K, k, Dz) {
-    const side = view === 1, f = k === 0 ? P.lf : P.rf, s = k === 0 ? -1 : 1, w = K.w, fur = Dz.legs === 'fur' || C.an === 'penguin';
-    let H, Kn, A;
-    if (P.sit) {
-      if (side) { H = [K.tx + 0.5, K.hipY]; Kn = [K.tx - 4.6 - k * 0.6, K.hipY + 0.4]; A = [K.tx - 5.0 - k * 0.6, K.ank + 0.2]; }
-      else { H = [K.tx + s * 2.0 * w, K.hipY]; Kn = [K.tx + s * 2.7 * w, K.hipY + 2.4]; A = [K.tx + s * 2.9 * w, K.ank + 0.3]; }
-    } else {
-      H = side ? [K.tx + 0.3, K.hipY] : [K.tx + s * 2.0 * w, K.hipY];
-      A = side ? [16 + f.x * 1.3, K.ank + f.y * 1.3] : [H[0] + f.x * 1.2, K.ank + f.y * 1.3];
-      const L1 = K.LEG * 0.53, L2 = K.LEG * 0.5, dx = A[0] - H[0], dy = A[1] - H[1], d = Math.max(0.5, Math.hypot(dx, dy)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-      const bx = H[0] + (dx * a) / d, by_ = H[1] + (dy * a) / d;
-      Kn = side ? [bx + (-dy / d) * h, by_ + (dx / d) * h] : [bx, by_];
-    }
-    const pn = fur ? C.S : C.Pn, thighR = 1.9 * w, shinR = 1.5 * w;
-    if (C.an === 'penguin') { b.cap(H[0], H[1], A[0], A[1] - 0.6, 1.5 * w, C.S); }
-    else { const g0 = b.k + 1; b.cap(H[0], H[1], Kn[0], Kn[1], thighR, pn, { grp: g0 }); b.cap(Kn[0], Kn[1], A[0], A[1], shinR, pn, { grp: g0 }); }
-    // 靴子：小腿下半截 + 脚
-    const bs = [Kn[0] + (A[0] - Kn[0]) * 0.5, Kn[1] + (A[1] - Kn[1]) * 0.5], bt = C.Bt;
-    if (C.an !== 'penguin' && !fur) { const g1 = b.k + 1; b.cap(bs[0], bs[1], A[0], A[1], shinR + 0.25, bt, { grp: g1 }); b.on(Math.round(bs[0] - 0.5), Math.round(bs[1]), mix(bt, LIT, 0.35), g1); }
-    if (side) b.ell(A[0] - 1.2, A[1] + 1.1, 2.4 * w, 1.2, bt); else b.ell(A[0] + s * 0.3, A[1] + 1.1, 1.85 * w, 1.2, bt);
+  /* —— 小短腿 + 鞋 —— */
+  function qLeg(b, C, view, P, K, k, Dz) {
+    const side = view === 1, f = k === 0 ? P.lf : P.rf, s = k === 0 ? -1 : 1, fur = Dz.legs === 'fur' || C.an === 'penguin';
+    let hx, ax, ay;
+    if (P.sit) { hx = side ? K.tx - 0.5 : K.tx + s * 2; ax = side ? K.tx - 3.6 - k * 0.6 : K.tx + s * 2.6; ay = K.ank; }
+    else { hx = side ? K.tx + 0.2 : K.tx + s * 2.0; ax = side ? 16 + f.x * 0.55 : hx + f.x * 0.5; ay = K.ank + f.y * 0.65; }
+    const pn = fur ? C.S : C.Pn;
+    if (C.an !== 'penguin') b.cap(hx, K.hipY - 0.6, ax, ay - 1.2, 1.55, pn, {});
+    const bt = C.Bt, fx = side ? ax - 0.6 : ax, fy = ay - 0.3;
+    const sh = b.ell(fx, fy, side ? 2.3 : 1.9, 1.25, bt, {});
+    if (!fur) b.on(Math.floor(fx - (side ? 1.6 : 1)), Math.floor(fy - 0.9), mix(bt, LIT, 0.35), sh);
   }
-
   /* —— 身体和衣服 —— */
-  function body(b, o, C, view, P, K, R, fit, Dz, id) {
-    const side = view === 1, back = view === 3, front = view === 0, x = K.tx, s = K.shY, wa = K.waist, h = K.hipY, w = K.w, T = C.T, In = C.In;
-    const pts = torsoPts(K, view);
-    // 裤腰（腰到胯）
-    R.pants = b.poly(pts, C.an === 'penguin' ? C.S : C.Pn, { clip: (px, py) => py >= wa - 0.4 });
-    const shirtC = fit === 'jacket' || fit === 'coat' || fit === 'haori' ? In : fit === 'apron' || fit === 'vest' ? In : T;
-    R.body = b.poly(pts, C.an === 'penguin' ? C.S : shirtC, { clip: (px, py) => py < wa + 0.6 });
-    if (C.an === 'penguin' && !back) { if (side) b.ell(x - 1.2, s + 5, 2.2, 4.4, 0xffffff, { grp: R.body }); else b.ell(x, s + 5.2, 3.2 * w, 4.6, 0xffffff, { grp: R.body }); }
-    if (Dz.bare && !back) { b.ell(x + (side ? -1 : 0), s + 4, side ? 1.8 : 2.6 * w, 3.2, C.L, { grp: R.body, line: 0 }); }
-    const hemY = (k) => h + k, flare = (y0, y1, x0a, x1a, x0b, x1b) => [[x0a, y0], [x1a, y0], [x1b, y1], [x0b, y1]];
-    const fold = (pid, c) => { for (let j = 0; j < 5; j++) { b.onh(x - 2.4 * w + j * 0.4, s + 2.2 + j * 0.5, c, pid); b.onh(x + 2.4 * w - j * 0.4, s + 2.2 + j * 0.5, c, pid); } };
-    switch (fit) {
-      case 'jacket': { // 冒险夹克：敞开的前襟、翻领、腰带、短下摆
-        if (side) { const j = b.poly([[x - 0.6, s - 0.4], [x + 2.4, s - 0.4], [x + 3.0, s + 2.4], [x + 2.2, wa], [x + 3.1, h + 1.8], [x - 0.4, h + 1.6], [x - 1.3, wa], [x - 1.6, s + 3]], T); b.tri(x - 0.6, s - 0.6, x + 1.4, s - 0.6, x - 1.4, s + 2.2, mix(T, LIT, 0.18), { grp: j }); }
-        else if (back) { b.poly([...torsoPts(K, view, 0, h + 2).slice(0, 6), [x + 4.3 * w, h + 2.2], [x - 4.3 * w, h + 2.2], [x - 3.1 * w, wa], [x - 4.0 * w, s + 3.4]], T); }
-        else for (const sd of [-1, 1]) { const j = b.poly([[x + sd * 0.7, s - 0.5], [x + sd * 3.3 * w, s - 0.5], [x + sd * 4.3 * w, s + 0.6], [x + sd * 4.0 * w, s + 3.4], [x + sd * 3.1 * w, wa], [x + sd * 4.4 * w, h + 2.2], [x + sd * 1.0, h + 1.6], [x + sd * 0.8, wa]], T); b.tri(x + sd * 0.6, s - 0.7, x + sd * 3.0, s - 0.6, x + sd * 1.0, s + 2.6, mix(T, LIT, 0.2), { grp: j }); }
-        belt(b, C, view, K, 0x6a4428);
-        break;
-      }
-      case 'overalls': {
-        if (!back) { const bib = side ? b.poly([[x - 2.6, s + 2.4], [x + 0.4, s + 2.4], [x + 1.2, wa], [x - 2.0, wa]], C.Pn) : b.poly([[x - 2.6 * w, s + 2.3], [x + 2.6 * w, s + 2.3], [x + 2.9 * w, wa + 0.6], [x - 2.9 * w, wa + 0.6]], C.Pn); for (const sd of side ? [0] : [-1, 1]) { b.hp(x + sd * 2.1 * w - (side ? 1.6 : 0), s + 2.9, GOLD); b.hp(x + sd * 2.1 * w - (side ? 1.6 : 0) + 0.5, s + 2.9, GOLD); } b.on(Math.round(x - 0.5), Math.round(s + 4), mix(C.Pn, INK, 0.3), bib); }
-        for (const sd of side ? [0] : [-1, 1]) b.ln(x + sd * 2.3 * w - (side ? 0.4 : 0), s - 0.3, x + sd * 2.2 * w - (side ? 1 : 0), s + 2.4, C.Pn, { thin: 0 });
-        break;
-      }
-      case 'sweater': {
-        for (let y = s + 1; y < wa; y += 2) for (let xx = x - 5; xx <= x + 5; xx += 0.5) { b.onh(xx, y, In, R.body); b.onh(xx, y + 0.5, In, R.body); }
-        b.ell(x + (side ? -0.4 : 0), s - 0.2, side ? 2 : 2.4, 1.2, T, { grp: R.body }); // 高领
-        belt(b, C, view, K, mix(C.Pn, INK, 0.2));
-        break;
-      }
-      case 'dress': {
-        const top = wa - 0.4, bot = h + 5.2, sp = side ? 4.2 : 6.6 * w, sk = b.poly(side ? [[x - 2.2, top], [x + 2.4, top], [x + 4.4, bot], [x - 4.2, bot]] : [[x - 3.2 * w, top], [x + 3.2 * w, top], [x + sp, bot], [x - sp, bot]], T, { th: 2.6 });
-        for (let xx = x - sp; xx <= x + sp; xx += 0.5) { b.onh(xx, bot - 0.5, Dz.in != null ? Dz.in : In, sk); if ((xx * 2) % 2 === 0) b.onh(xx, bot - 1, Dz.in != null ? Dz.in : In, sk); }
-        for (let j = 0; j < 4; j++) { b.onh(x - 2 + j * 0.2, top + 1.5 + j * 0.8, mix(T, SHD, 0.3), sk); b.onh(x + 2.2 - j * 0.1, top + 1.5 + j * 0.8, mix(T, SHD, 0.3), sk); }
-        if (!back) { const bw = Dz.bow || 0xe85a8a, bx = side ? x - 1.8 : x; b.tri(bx, s + 1.2, bx - 1.8, s + 0.2, bx - 1.8, s + 2.4, bw); b.tri(bx, s + 1.2, bx + 1.8, s + 0.2, bx + 1.8, s + 2.4, bw, { grp: b.k }); b.ell(bx, s + 1.2, 0.7, 0.7, mix(bw, INK, 0.1), {}); }
-        if (back) { const bw = Dz.bow || 0xe85a8a; b.tri(x, wa, x - 2.4, wa - 1.2, x - 2.4, wa + 1.2, bw); b.tri(x, wa, x + 2.4, wa - 1.2, x + 2.4, wa + 1.2, bw, { grp: b.k }); b.path([[x - 0.3, wa], [x - 1.2, wa + 4]], [0.6, 0.5], bw); b.path([[x + 0.3, wa], [x + 1.2, wa + 4]], [0.6, 0.5], bw); }
-        break;
-      }
-      case 'coat': case 'haori': case 'robe': case 'rain': { // 长外套：到膝盖（袍子到脚踝），前襟敞开或扣上
-        const L = fit === 'robe' ? K.ank - 1.2 : fit === 'rain' ? h + 4.8 : h + 5.6, sw = P.hair * 0.4, open = fit === 'coat' || fit === 'haori';
-        if (side) { b.poly([[x - 1.2, s - 0.5], [x + 2.4, s - 0.5], [x + 3.0, s + 2.4], [x + 2.3, wa], [x + 4.4 + sw, L], [x - 2.6, L - 0.4], [x - 1.8, wa], [x - 2.2, s + 3]], T, { th: 2.6 }); }
-        else if (back) b.poly([[x - 3.2 * w, s - 0.5], [x + 3.2 * w, s - 0.5], [x + 4.3 * w, s + 0.6], [x + 4.0 * w, s + 3.4], [x + 3.3 * w, wa], [x + 5.2 * w, L], [x - 5.2 * w, L], [x - 3.3 * w, wa], [x - 4.0 * w, s + 3.4], [x - 4.3 * w, s + 0.6]], T, { th: 2.6 });
-        else for (const sd of [-1, 1]) { const g = b.poly([[x + sd * (open ? 0.9 : -0.2), s - 0.5], [x + sd * 3.3 * w, s - 0.5], [x + sd * 4.3 * w, s + 0.6], [x + sd * 4.0 * w, s + 3.4], [x + sd * 3.3 * w, wa], [x + sd * (5.2 * w + (sd > 0 ? sw : 0)), L], [x + sd * (open ? 1.6 : -0.2), L], [x + sd * (open ? 1.1 : -0.2), wa]], T, { th: 2.4 }); if (open) b.tri(x + sd * 0.8, s - 0.7, x + sd * 3.0, s - 0.6, x + sd * 1.2, s + 3, mix(T, LIT, 0.22), { grp: g }); }
-        if (!open && !back) for (let y = s + 2; y < L - 1; y += 2.2) { b.hp(x - (side ? 2 : 0), y, mix(T, LIT, 0.5)); b.hp(x - (side ? 2 : 0) + 0.5, y + 0.5, mix(T, INK, 0.4)); }
-        if (fit === 'haori' || fit === 'robe') belt(b, C, view, K, Dz.sash || mix(T, LIT, 0.4), 1);
-        if (fit === 'coat') belt(b, C, view, K, 0x5a3a26);
-        break;
-      }
-      case 'apron': { // 栗子：围裙从胸口垂到膝盖
-        if (!back) { const L = h + 4.8, ap = side ? b.poly([[x - 3.1, s + 2.2], [x - 0.4, s + 2.2], [x - 0.2, wa], [x + 0.6, L], [x - 3.4, L]], T) : b.poly([[x - 2.6 * w, s + 1.8], [x + 2.6 * w, s + 1.8], [x + 2.8 * w, wa], [x + 4.2 * w, L], [x - 4.2 * w, L], [x - 2.8 * w, wa]], T, { th: 1.8 }); b.on(Math.round(x - 1.5), Math.round(wa + 1.5), mix(T, INK, 0.25), ap); b.on(Math.round(x), Math.round(wa + 1.5), mix(T, INK, 0.25), ap); for (let xx = x - 4; xx <= x + 4; xx += 1) b.onh(xx, L - 0.5, mix(T, LIT, 0.4), ap); }
-        belt(b, C, view, K, mix(T, INK, 0.2), back ? 0 : 2);
-        break;
-      }
-      case 'vest': { // 背心：敞着，露出里面的衣服（老熊是毛茸茸的胸口）
-        if (side) b.poly([[x + 0.2, s - 0.4], [x + 2.4, s - 0.4], [x + 3.0, s + 2.4], [x + 2.2, wa], [x + 2.8, h + 0.8], [x - 0.6, h + 0.6], [x - 1.2, wa], [x - 0.6, s + 2]], T);
-        else if (back) b.poly(torsoPts(K, view, 0, h + 0.8), T);
-        else for (const sd of [-1, 1]) b.poly([[x + sd * 1.2, s - 0.5], [x + sd * 3.3 * w, s - 0.5], [x + sd * 4.3 * w, s + 0.6], [x + sd * 4.0 * w, s + 3.4], [x + sd * 3.1 * w, wa], [x + sd * 3.9 * w, h + 0.8], [x + sd * 1.8, h + 0.8], [x + sd * 1.4, wa]], T);
-        belt(b, C, view, K, id === 'laoxiong' ? 0x3a2a22 : 0x6a4428);
-        break;
-      }
-      case 'cape': break;
+  function qTorso(K, view, top, bot, flare) {
+    const x = K.tx, s = (top != null ? top : K.shY), h = bot != null ? bot : K.hipY + 0.4, w = K.bw, fl = flare || 0;
+    if (view === 1) return [[x - 2.6, s], [x + 2.8, s], [x + 3.4 + fl * 0.6, h], [x - 3.4 - fl, h]];
+    return [[x - w + 0.7, s], [x + w - 0.7, s], [x + w + 0.3 + fl, h], [x - w - 0.3 - fl, h]];
+  }
+  function qBody(b, o, C, view, P, K, fit, Dz, id) {
+    const side = view === 1, back = view === 3, x = K.tx, s = K.shY, h = K.hipY, an = C.an, CR = 0xfff8ea;
+    if (an === 'penguin') {
+      const bd = b.ell(x, (s + h) / 2 + 0.6, K.bw - 0.2, (h - s) / 2 + 1.4, C.S, { soft: 1 });
+      if (!back) b.ell(side ? x - 1.2 : x, (s + h) / 2 + 1.2, side ? 2 : 3, (h - s) / 2, C.L, { soft: 1, grp: bd, line: 0 });
+      return;
     }
-    if (fit !== 'dress' && fit !== 'robe' && fit !== 'cape') fold(R.body, mix(shirtC, SHD, 0.28));
+    const long = fit === 'robe' ? K.ank - 1.6 : fit === 'rain' || fit === 'coat' || fit === 'haori' ? h + 1.8 : fit === 'dress' ? h + 2.2 : h + 0.4;
+    const flare = fit === 'dress' ? 1.6 : fit === 'rain' || fit === 'robe' ? 1 : fit === 'haori' || fit === 'coat' ? 0.6 : 0;
+    const top = fit === 'vest' && Dz.bare ? C.L : fit === 'vest' || fit === 'apron' ? C.In : C.T;
+    const t = b.poly(qTorso(K, view, s, long, flare), fit === 'vest' && !Dz.bare ? C.In : top === C.L ? C.S : C.T, { th: 2 });
+    const W_ = K.bw, mid = (s + h) / 2;
+    const vline = (xx, y0, y1, c) => { for (let y = Math.floor(y0); y < y1; y++) b.onh(xx, y, c, t); };
+    const hline = (x0, x1, y, c) => { for (let xx = Math.floor(x0); xx < x1; xx++) b.onh(xx, Math.floor(y), c, t); };
+    if (fit === 'vest') { // 背心：前面敞开，里面是衬衫（老熊直接露出浅色胸毛）
+      if (!back) { const ic = Dz.bare ? C.L : C.In; const fr = side ? [x - 2.6, x - 0.8] : [x - 1.6, x + 1.6]; for (let y = Math.floor(s); y < long; y++) for (let xx = Math.floor(fr[0]); xx < fr[1]; xx++) b.onh(xx, y, y < s + 1 ? mix(ic, SHD, 0.15) : ic, t); }
+      const vc = C.T; if (!back) { const e = side ? [[x + 0.2, x + 2.8]] : [[x - W_ - 1, x - 1.6], [x + 1.6, x + W_ + 1]]; for (const [a, z] of e) for (let y = Math.floor(s); y < long; y++) for (let xx = Math.floor(a); xx < z; xx++) b.onh(xx, y, b.tone(vc, (xx - x) * 0.1, 0.2, {}), t); }
+      else for (let y = Math.floor(s); y < long; y++) for (let xx = Math.floor(x - W_ - 1); xx < x + W_ + 1; xx++) b.onh(xx, y, vc, t);
+      if (id === 'kapi' && !back) { b.onh(Math.floor(x - (side ? 2 : 2.6)), Math.floor(s + 3), GOLD, t); b.onh(Math.floor(x + (side ? -2 : 1.6)), Math.floor(s + 3), GOLD, t); }
+    } else if (fit === 'apron') { // 围裙
+      if (!back) { const a = side ? x - 3.4 : x - 2.6, z = side ? x - 0.6 : x + 2.6; for (let y = Math.floor(s + 1.6); y < h + 1; y++) for (let xx = Math.floor(a); xx < z; xx++) b.onh(xx, y, y === Math.floor(s + 1.6) ? mix(C.In, LIT, 0.3) : C.In, t); if (!side) { hline(x - 1, x + 1, h - 1.6, mix(C.In, SHD, 0.3)); } }
+      hline(x - W_ - 1, x + W_ + 1, mid + 0.2, mix(C.In, SHD, 0.2));
+    } else if (fit === 'overalls') { // 背带裤
+      if (!back) { const a = side ? x - 2.6 : x - 2.3, z = side ? x + 1 : x + 2.3; for (let y = Math.floor(mid - 0.6); y < h + 1; y++) for (let xx = Math.floor(a); xx < z; xx++) b.onh(xx, y, C.Pn, t); for (let y = Math.floor(s); y < h + 1; y++) for (let xx = Math.floor(x - W_ - 1); xx < x + W_ + 1; xx++) if (y >= mid + 1.4) b.onh(xx, y, mix(C.Pn, SHD, 0.12), t); if (!side) { vline(Math.floor(x - 2.6), s, mid, C.Pn); vline(Math.floor(x + 1.6), s, mid, C.Pn); b.onh(Math.floor(x - 2), Math.floor(mid - 0.4), 0xf8d040, t); b.onh(Math.floor(x + 1), Math.floor(mid - 0.4), 0xf8d040, t); } }
+      else { for (let y = Math.floor(mid); y < h + 1; y++) for (let xx = Math.floor(x - W_ - 1); xx < x + W_ + 1; xx++) b.onh(xx, y, C.Pn, t); }
+    } else if (fit === 'sweater') { hline(x - W_ - 1, x + W_ + 1, s + 2, CR); hline(x - W_ - 1, x + W_ + 1, s + 4, CR); hline(x - W_ - 1, x + W_ + 1, h - 0.4, mix(C.T, SHD, 0.3)); }
+    else if (fit === 'jacket') { if (!back && !side) { for (let y = Math.floor(s); y < h + 0.4; y++) for (let xx = Math.floor(x - 1); xx < x + 1; xx++) b.onh(xx, y, C.In, t); vline(Math.floor(x - 1.4), s + 0.6, h + 0.4, mix(C.T, SHD, 0.35)); } hline(x - W_ - 1, x + W_ + 1, h - 0.2, mix(C.T, SHD, 0.3)); }
+    else if (fit === 'dress') { if (!back) { hline(x - 1.6, x + 1.6, s, CR); if (!side) { hline(x - 2, x - 1, s + 1, CR); hline(x + 1, x + 2, s + 1, CR); } } hline(x - W_ - 3, x + W_ + 3, long - 1, mix(C.T, LIT, 0.35)); hline(x - W_ - 3, x + W_ + 3, mid + 0.6, mix(C.T, SHD, 0.25)); }
+    else if (fit === 'coat' || fit === 'haori') { // 外套 / 羽织：前襟敞开，腰带
+      if (!back) { const a = side ? x - 3 : x - 1.2, z = side ? x - 1.4 : x + 1.2; for (let y = Math.floor(s); y < long; y++) for (let xx = Math.floor(a); xx < z; xx++) b.onh(xx, y, C.In, t); }
+      if (fit === 'haori') { const sc = Dz.sash || GOLD; hline(x - W_ - 1, x + W_ + 1, mid + 1, sc); hline(x - W_ - 1, x + W_ + 1, mid + 2, mix(sc, SHD, 0.3)); if (!back && !side) { b.onh(Math.floor(x - W_ + 0.6), Math.floor(s + 1.4), mix(C.T, LIT, 0.4), t); b.onh(Math.floor(x + W_ - 1.6), Math.floor(s + 1.4), mix(C.T, LIT, 0.4), t); } }
+      else hline(x - W_ - 2, x + W_ + 2, long - 1, mix(C.T, SHD, 0.3));
+    } else if (fit === 'rain') { // 雨衣：大翻领、白扣子
+      if (!back) { if (!side) { hline(x - 2.4, x + 2.4, s, mix(C.T, LIT, 0.45)); for (let y = s + 2; y < long - 1; y += 2.2) b.onh(Math.floor(x), Math.floor(y), 0xffffff, t); } else for (let y = s + 2; y < long - 1; y += 2.2) b.onh(Math.floor(x - 2.4), Math.floor(y), 0xffffff, t); }
+      hline(x - W_ - 2, x + W_ + 2, long - 1, mix(C.T, SHD, 0.3));
+    } else if (fit === 'robe') { hline(x - W_ - 2, x + W_ + 2, mid + 1, C.In); hline(x - W_ - 2, x + W_ + 2, mid + 2, mix(C.In, SHD, 0.3)); if (!back && !side) vline(Math.floor(x - 0.5), s, long, mix(C.T, SHD, 0.3)); }
+    else { hline(x - W_ - 1, x + W_ + 1, h - 0.2, mix(C.T, SHD, 0.3)); if (!back && an) { const bl = b.ell(side ? x - 1.4 : x, mid + 0.8, side ? 1.6 : 2.4, 2, C.L, { soft: 1, grp: t, line: 0 }); void bl; } }
   }
-  function belt(b, C, view, K, c, kind) {
-    const side = view === 1, x = K.tx, y = K.waist - 0.2, w = K.w;
-    const bl = side ? b.box(Math.round(x - 2.2), Math.round(y), 5, 1, c, { rr: 0 }) : b.box(Math.round(x - 3.4 * w), Math.round(y), Math.round(6.8 * w) + 1, 1, c, { rr: 0 });
-    if (view === 0 && kind !== 1 && kind !== 2) { b.on(Math.round(x - 0.5), Math.round(y), GOLD, bl); b.hp(x - 0.5, y, mix(GOLD, LIT, 0.5)); }
-    if (view === 0 && kind === 1) { b.path([[x + 1.5, y + 0.6], [x + 2.6, y + 3.6]], [0.6, 0.45], c); } // 腰带打结垂下来
-    void C;
-  }
-  function scarf(b, C, view, P, K, c, stripe) {
-    const side = view === 1, back = view === 3, x = K.tx, y = K.shY - 0.2, fl = P.hair;
-    const sc = b.ell(x + (side ? -0.2 : 0), y + 0.3, side ? 2.8 : 3.8 * K.w, 1.5, c, {});
-    if (side) lock(b, [x + 1.6, y + 0.4], [x + 5, y - 0.6 + fl], [x + 8.5, y + 1.4 + fl * 1.2], 1.1, 0.6, c, { grp: sc });
-    else if (back) { lock(b, [x - 0.5, y + 0.6], [x - 1.5, y + 4], [x - 2.5 + fl * 0.5, y + 7], 1.1, 0.7, c, { grp: sc }); lock(b, [x + 0.5, y + 0.6], [x + 1.8, y + 3.6], [x + 3 + fl * 0.5, y + 6], 1.0, 0.6, c, { grp: sc }); }
-    else lock(b, [x + 1.6, y + 0.8], [x + 2.2, y + 3.5], [x + 2.6 + fl * 0.4, y + 6.4], 1.0, 0.7, c, { grp: sc });
-    if (stripe) for (let xx = x - 5; xx <= x + 9; xx += 1) for (let yy = y - 2; yy <= y + 8; yy += 1.5) b.onh(xx, yy, 0xffffff, sc);
-  }
-
-  /* —— 身后的东西：尾巴、披风、长发、背着的东西 —— */
-  function behind(b, o, C, view, P, K, id, fit) {
-    const side = view === 1, back = view === 3, an = C.an, F = C.S, Lt = C.L, t = P.tail, x = K.tx, hy = K.hipY;
-    if (id === 'xiaoxue') { // 小雪的冰蓝小披风
-      const c = 0x9ad8f0, s = K.shY;
-      if (side) b.poly([[x + 0.5, s], [x + 2.6, s], [x + 5 + P.hair, hy + 2.5], [x + 1.4, hy + 3]], c, { th: 2 });
-      else b.poly([[x - 3.6 * K.w, s], [x + 3.6 * K.w, s], [x + 5.4 * K.w + P.hair * 0.4, hy + 3], [x - 5.4 * K.w, hy + 3]], c, { th: 2.4 });
+  /* —— 身后：尾巴、长发、披风、背包、鱼竿 —— */
+  function qBehind(b, o, C, view, P, K, id, fit) {
+    const side = view === 1, back = view === 3, an = C.an, t = P.tail || 0, x = K.tx, hy = K.hipY, F = C.S;
+    if (id === 'xiaoxue') { const c = 0x9ad8f0, s = K.shY; if (side) b.poly([[x + 0.6, s], [x + 2.6, s], [x + 4.6 + P.hair * 0.6, hy + 1.6], [x + 1.2, hy + 2]], c, { th: 2 }); else b.poly([[x - K.bw + 0.4, s], [x + K.bw - 0.4, s], [x + K.bw + 1.6 + P.hair * 0.3, hy + 2], [x - K.bw - 1.6, hy + 2]], c, { th: 2.4 }); }
+    if (id === 'amo') { const rx = side ? x + 2 : x + 3; b.ln(rx - 6, K.shY - 4, rx + 3, hy + 1, 0x8a5a2a, {}); b.hp(Math.floor(rx - 6), Math.floor(K.shY - 5), 0xd0a060); }
+    if (id === 'kapi') { const bx = side ? x + 3.2 : x, p = b.box(Math.round(bx - (side ? 1 : 3.4)), Math.round(K.shY + 0.4), side ? 3 : 7, 6, 0x8a6a3a, { rr: 1 }); if (back) { b.on(Math.round(bx - 2.4), Math.round(K.shY + 2), 0xb08a50, p); b.on(Math.round(bx + 1.4), Math.round(K.shY + 2), 0xb08a50, p); } }
+    if (an === 'squirrel') { // 大蓬松尾巴：比头还高，卷起来
+      const sx = side ? x + 3 : x + 3.4, sw = t * 0.8;
+      const tl = b.path([[sx - 1, hy], [sx + 3 + sw * 0.4, hy - 4], [sx + 4.2 + sw, K.shY - 6], [sx + 2.6 + sw, K.cy - 6], [sx + 0.4 + sw * 0.6, K.cy - 6.2]], [2.2, 3.4, 3.8, 3.2, 1.8], F, { soft: 1 });
+      for (let i = 0; i < 4; i++) b.onh(Math.floor(sx + 2.6 + sw * 0.8 - i * 0.3), Math.floor(K.shY - 3 - i * 2), mix(F, LIT, 0.45), tl);
+      b.path([[sx + 3.4 + sw, K.shY - 5], [sx + 2 + sw, K.cy - 4.4]], [1, 0.7], C.L, { grp: tl, line: 0 });
     }
-    if (id === 'amo' && !back) b.ln(side ? x + 4 : x + 5.2, side ? K.shY - 4 : K.shY - 5, side ? x - 1 : x - 2.5, hy + 4, 0x8a6a4a, { thin: 0, line: 1 }); // 背上的鱼竿
-    if (id === 'kapi') { const s = K.shY; if (side) b.box(Math.round(x + 2), Math.round(s), 4, 8, 0xa87a48, { rr: 1, rb: 1 }); else if (back) { } else b.box(Math.round(x - 5.5), Math.round(s - 1.5), 11, 3, 0xa87a48, { rr: 1 }); }
-    if (an === 'cat') { const s = side ? 1 : back ? 0 : 1; if (side) lock(b, [x + 2.4, hy], [x + 7.5, hy + 1], [x + 7 + t, hy - 7], 1.05, 0.9, F); else if (!back) lock(b, [x + 2.2 * s, hy], [x + 7, hy - 1], [x + 7 + t, hy - 8], 1.05, 0.9, F); else lock(b, [x, hy], [x + 3, hy + 2], [x + 4 + t, hy - 6], 1.05, 0.9, F); }
-    if (an === 'squirrel') { // 一条比身体还大的蓬松尾巴
-      const pts = side ? [[x + 2.4, hy], [x + 6, hy - 1], [x + 7.4, hy - 6], [x + 6.2, K.cy - 4], [x + 3.6 + t * 0.4, K.cy - 6.4]] : [[x + 2, hy], [x + 6.4, hy - 1.5], [x + 8, hy - 7], [x + 7, K.cy - 2], [x + 4.4 + t * 0.4, K.cy - 5]];
-      const tl = b.path(pts, [1.6, 3.2, 3.8, 3.4, 2.4], F, { th: 2 });
-      b.path(pts.slice(1, 4).map((p) => [p[0] + 0.6, p[1]]), [1, 1.4, 1], Lt, { line: 0, grp: tl, flat: 1 });
-      if (back) { } // 背面：尾巴在身前画
-    }
-    if (an === 'rabbit' || an === 'bear' || an === 'deer' || an === 'capy') { if (side) b.ell(x + 2.8, hy - 0.5, an === 'rabbit' ? 1.8 : 1.2, an === 'rabbit' ? 1.7 : 1.1, an === 'rabbit' ? 0xffffff : an === 'deer' ? Lt : F); else if (back) b.ell(x, hy - 0.4, an === 'rabbit' ? 2 : 1.3, an === 'rabbit' ? 1.8 : 1.2, an === 'rabbit' ? 0xffffff : an === 'deer' ? Lt : F); }
-    if (an === 'penguin' && back) b.tri(x - 1.6, hy, x + 1.6, hy, x, hy + 2.6, F);
-    if (an === 'squirrel' && back) { const tl = b.path([[x, hy], [x + 1.5, hy - 4], [x + 0.5, K.cy - 1]], [2.4, 3.6, 2.8], F); void tl; }
+    if (an === 'cat') { const sx = side ? x + 3 : x + 3.2; b.path([[sx - 1, hy - 0.6], [sx + 2.4, hy - 1.6 + t * 0.6], [sx + 3.6, hy - 5 + t], [sx + 2.8 + t * 0.6, hy - 7.6]], [1, 1, 0.9, 0.8], F, {}); }
+    if (an === 'rabbit' || an === 'deer') { if (side || back) b.ell(side ? x + 3.4 : x, hy - 0.6, 1.8, 1.7, an === 'rabbit' ? 0xffffff : C.L, { soft: 1 }); }
+    if (an === 'bear' || an === 'capy') { if (side || back) b.ell(side ? x + 3.4 : x, hy - 0.8, 1.3, 1.2, F, {}); }
+    if (an === 'penguin' && (side || back)) b.tri(side ? x + 2.6 : x - 1.2, hy - 0.6, side ? x + 5 : x + 1.2, hy + 0.8, side ? x + 2.6 : x, hy + 1.6, F, {});
   }
-
   /* —— 头 —— */
-  function head(b, o, C, view, P, K, R) {
-    const { cx, cy, hr } = K, side = view === 1, an = C.an, F = C.S;
-    if (!an) {
-      R.head = b.ell(cx + (side ? 0.5 : 0), cy, hr, hr * 0.94, F, { soft: 1 });
-      b.ell(cx - (side ? 1.4 : 0), cy + 2.4, hr * (side ? 0.72 : 0.74), hr * 0.66, F, { soft: 1, grp: R.head });
-      if (side) b.ell(cx + 1.4, cy + 1.2, 1.0, 1.4, F, { soft: 1 }); // 耳朵
+  function qHead(b, o, C, view, P, K) {
+    const an = C.an, side = view === 1, back = view === 3, { cx, cy, rx, ry } = K, F = an === 'penguin' ? C.S : C.S;
+    if (an === 'capy') { // 方方的大脑袋
+      const h = b.ell(cx + (side ? 0.4 : 0), cy, rx, ry, F, { soft: 1 });
+      if (!back) { const mx = side ? cx - rx + 2.8 : cx, mz = b.ell(mx, cy + 2.4, side ? 3.4 : 4.6, 2.6, mix(F, C.L, 0.35), { soft: 1, grp: h }); if (side) { b.hp(Math.floor(mx - 2.6), Math.floor(cy + 1.6), mix(F, INK, 0.6)); } else { b.hp(Math.floor(cx - 2), Math.floor(cy + 1.6), mix(F, INK, 0.6)); b.hp(Math.floor(cx + 1), Math.floor(cy + 1.6), mix(F, INK, 0.6)); } void mz; }
+      return h;
+    }
+    const h = b.ell(cx + (side ? 0.4 : 0), cy, rx, ry, F, { soft: 1 });
+    // 头顶一道暖色的受光面（两格宽，不是一圈亮边）
+    if (!back) for (let i = -3; i <= 1; i++) b.onh(Math.floor(cx + i - (side ? 0.6 : 1.4)), Math.floor(cy - ry + 1.2 + Math.abs(i + 1) * 0.35), mix(F, LIT, 0.3), h);
+    if (an === 'penguin' && !back) { // 白脸
+      if (side) b.ell(cx - 2.2, cy + 1, 4.2, 4.4, C.L, { soft: 1, grp: h, line: 0 });
+      else { b.ell(cx - 2.6, cy + 1, 3.6, 4.4, C.L, { soft: 1, grp: h, line: 0 }); b.ell(cx + 2.6, cy + 1, 3.6, 4.4, C.L, { soft: 1, grp: h, line: 0 }); }
+    }
+    if ((an === 'bear' || an === 'squirrel' || an === 'deer') && !back) { const mx = side ? cx - rx + 2.2 : cx; b.ell(mx, cy + 2.6, side ? 2.4 : 2.8, 2, mix(F, C.L, 0.55), { soft: 1, grp: h, line: 0 }); const n = an === 'deer' ? mix(F, INK, 0.55) : 0x3a2228; if (side) { b.hp(Math.floor(mx - 2.2), Math.floor(cy + 1.6), n); b.hp(Math.floor(mx - 1.2), Math.floor(cy + 1.6), n); } else { b.hp(Math.floor(cx - 1), Math.floor(cy + 1.6), n); b.hp(Math.floor(cx), Math.floor(cy + 1.6), n); } }
+    if (an === 'cat' && !back) { const mx = side ? cx - rx + 2 : cx; b.ell(mx, cy + 2.8, side ? 2 : 2.6, 1.6, mix(F, C.L, 0.5), { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 1.8 : cx - 0.5), Math.floor(cy + 1.8), 0xf0889a); if (!side) b.hp(Math.floor(cx - 0.5) + 0, Math.floor(cy + 1.8), 0xf0889a); }
+    if (an === 'frog') { const E = side ? [cx - 2.6] : [cx - 4.4, cx + 4.4]; for (const ex of E) b.ell(ex, cy - ry + 0.6, 3, 2.8, F, { soft: 1 }); } // 青蛙：头顶两个鼓鼓的眼包
+    if (an === 'rabbit' && !back) b.ell(side ? cx - rx + 2.2 : cx, cy + 2.6, side ? 1.8 : 2.2, 1.4, mix(F, 0xffffff, 0.5), { soft: 1, grp: h, line: 0 });
+    return h;
+  }
+  /* —— 耳朵 / 角 —— */
+  function qEars(b, o, C, view, P, K, when) {
+    const an = C.an, side = view === 1, back = view === 3, e = P.ear || 0, { cx, cy, rx, ry } = K, F = C.S, IN = 0xf6a6b8;
+    if (an === 'rabbit') {
+      const xs = side ? [cx + 1.6] : [cx - 2.6, cx + 2.6];
+      xs.forEach((ex, i) => { const tilt = (i ? 1 : -1) * (0.6 + e * 0.35) + (side ? 1.2 + e * 0.5 : 0); const top = [ex + tilt * 1.6, cy - ry - 6 + Math.max(0, e) * 0.8]; const ear = b.path([[ex, cy - ry + 2], [ex + tilt * 0.8, cy - ry - 2.4], top], [1.8, 1.9, 1.2], F, { soft: 1 }); if (!back) b.path([[ex + 0.2, cy - ry + 1], [ex + tilt * 0.8 + 0.2, cy - ry - 2.4], [top[0] + 0.2, top[1] + 1.4]], [0.6, 0.8, 0.4], IN, { grp: ear, line: 0 }); });
       return;
     }
-    const sh = { frog: [1.2, 0.82], capy: [1.1, 0.84], bear: [1.05, 0.96], cat: [1.04, 0.92], penguin: [1, 0.98], deer: [0.94, 0.98] }[an] || [1, 0.96];
-    R.head = b.ell(cx + (side ? 0.4 : 0), cy, hr * sh[0], hr * sh[1], F, { soft: 1 });
-    if (an === 'cat' || an === 'bear') b.ell(cx - (side ? 1.2 : 0), cy + 2.2, hr * (side ? 0.8 : 0.92), hr * 0.62, F, { soft: 1, grp: R.head }); // 腮帮子
-    if (an === 'penguin' && view !== 3) { if (side) b.ell(cx - 2.4, cy + 0.8, 3.6, 4.2, C.L, { line: 0, grp: R.head }); else { b.ell(cx - 2.4, cy + 0.6, 3.2, 4, C.L, { line: 0, grp: R.head }); b.ell(cx + 2.4, cy + 0.6, 3.2, 4, C.L, { line: 0, grp: R.head }); b.ell(cx, cy + 3, 4.4, 2.6, C.L, { line: 0, grp: R.head }); } }
-    if (an === 'frog') for (const s of side ? [1] : [-1, 1]) b.ell(side ? cx - 1.6 : cx + s * 3.4, cy - hr * 0.62, 2.6, 2.4, F, { soft: 1 }); // 青蛙头顶两个眼包
-    if (view !== 3) muzzle(b, o, C, view, P, K, R);
-  }
-  function muzzle(b, o, C, view, P, K, R) {
-    const { cx, cy } = K, an = C.an, side = view === 1, Lt = C.L, F = C.S, NOSE = 0x3a2228, g = { grp: R.head };
-    if (an === 'penguin') { if (side) b.tri(cx - 5.4, cy + 1.6, cx - 5.4, cy + 3.4, cx - 8.4, cy + 2.6, 0xf0a030); else b.tri(cx - 1.3, cy + 1.6, cx + 1.3, cy + 1.6, cx, cy + 3.8, 0xf0a030); return; }
-    if (an === 'frog') { if (side) b.ell(cx - 4, cy + 3, 3.6, 1.8, Lt, { line: 0, grp: R.head }); else b.ell(cx, cy + 3.2, 5.6, 2, Lt, { line: 0, grp: R.head }); return; }
-    if (an === 'capy') { // 卡皮巴拉：方方的长鼻子、两个大鼻孔、半睁的眼
-      const NC = mix(F, INK, 0.55);
-      if (side) { b.ell(cx - 4.6, cy + 1.8, 3.6, 2.8, mix(F, INK, 0.08), { grp: R.head }); b.hp(cx - 7.6, cy + 1, NC); b.hp(cx - 7.6, cy + 1.5, NC); b.hp(cx - 7, cy + 3.4, mix(F, INK, 0.4)); b.hp(cx - 6.5, cy + 3.4, mix(F, INK, 0.4)); return; }
-      b.ell(cx, cy + 2.4, 4.2, 2.9, mix(F, INK, 0.08), g);
-      for (const sd of [-1, 1]) { b.hp(cx + sd * 1.2 - 0.25, cy + 1.6, NC); b.hp(cx + sd * 1.2 - 0.25, cy + 2.1, NC); }
-      return;
-    }
-    const big = an === 'deer' ? 1.15 : an === 'bear' ? 1.2 : 1;
-    if (side) { b.ell(cx - 4.4 - (big - 1) * 2, cy + 2.4, 2.4 * big, 1.8 * big, an === 'capy' ? mix(F, LIT, 0.12) : Lt, { line: 1 }); b.px(Math.round(cx - 6.6 - (big - 1) * 3.4), Math.round(cy + 1.4), an === 'rabbit' || an === 'cat' ? PINK : NOSE); return; }
-    b.ell(cx, cy + 2.8, 2.5 * big, 1.75 * big, an === 'capy' ? mix(F, LIT, 0.14) : Lt, g);
-    const ny = cy + 1.6;
-    if (an === 'rabbit' || an === 'cat') { b.hp(cx - 0.5, ny, PINK); b.hp(cx, ny, PINK); b.hp(cx - 0.5, ny + 0.5, mix(PINK, INK, 0.2)); b.hp(cx, ny + 0.5, mix(PINK, INK, 0.2)); }
-    else { for (let i = -1; i <= 1; i++) { b.hp(cx - 0.5 + i * 0.5, ny, NOSE); b.hp(cx - 0.5 + i * 0.5, ny + 0.5, NOSE); } b.hp(cx - 0.5, ny, mix(NOSE, LIT, 0.4)); }
-    if (an === 'cat') { const wc = mix(Lt, INK, 0.45); b.ln(cx - 3.4, cy + 2, cx - 6.6, cy + 1.4, wc, { thin: 1 }); b.ln(cx - 3.4, cy + 3, cx - 6.6, cy + 3.2, wc, { thin: 1 }); b.ln(cx + 3, cy + 2, cx + 6.2, cy + 1.4, wc, { thin: 1 }); b.ln(cx + 3, cy + 3, cx + 6.2, cy + 3.2, wc, { thin: 1 }); }
-  }
-  function ears(b, o, C, view, P, K, when) {
-    const an = C.an, F = C.S, Lt = C.L, side = view === 1, back = view === 3, e = P.ear, { cx, cy, hr } = K;
-    const pre = when === 'pre';
-    if (an === 'rabbit' && (pre || back)) {
-      for (const s of side ? [1] : [-1, 1]) {
-        const droop = e >= 3 ? 3 : e === 2 ? 1.5 : 0, bx = side ? cx + 1.6 : cx + s * 2.2, tx = side ? cx + 3.6 + droop * 1.6 + e * 0.3 : cx + s * (3.2 + Math.max(0, e) * 0.4 + droop), ty = cy - hr - 5.6 + droop * 1.6 + (e < 0 ? -1 : 0);
-        if (side) lock(b, [cx + 0.2, cy - hr + 1.2], [cx + 1.6, cy - hr - 3], [tx - 1.6, ty + 1], 1.5, 1.1, F, { dim: 1 });
-        const ear = lock(b, [bx, cy - hr + 1.4], [bx + (side ? 0.4 : s * 0.4), cy - hr - 3.6], [tx, ty], 1.75, 1.25, F);
-        if (!back) lock(b, [bx, cy - hr], [bx + (side ? 0.4 : s * 0.4), cy - hr - 3.6], [tx, ty + 1.6], 0.6, 0.55, PINK, { line: 0, flat: 1, grp: ear });
-      }
-      return;
-    }
-    if (pre && !back) return;
-    if (!pre && back && an === 'rabbit') return;
-    for (const s of side ? [1] : [-1, 1]) {
-      if (an === 'cat') { const x0 = side ? cx - 1 : cx + s * 1.8, x1 = side ? cx + 4.4 : cx + s * 6.2, tx = side ? cx + 2.2 + e * 0.3 : cx + s * (5.4 + e * 0.3), ty = cy - hr - 3.6 + (e >= 2 ? 1.6 : 0); b.tri(x0, cy - hr + 1.6, x1, cy - hr + 3.4, tx, ty, F); if (!back) b.tri(x0 + (side ? 1.2 : s * 1.2), cy - hr + 1.8, x1 - (side ? 1.4 : s * 1.4), cy - hr + 2.8, tx, ty + 2, PINK, { line: 0, flat: 1, grp: b.k }); }
-      else if (an === 'bear' || an === 'capy') { const r = an === 'capy' ? 1.5 : 2.2, ex = side ? cx + 2.4 : cx + s * (an === 'capy' ? 4.6 : 4.9), ey = cy - hr + (an === 'capy' ? 1.2 : 0.9); b.ell(ex, ey, r, r, F); if (!back) b.ell(ex, ey + 0.2, r * 0.5, r * 0.5, an === 'capy' ? mix(F, INK, 0.35) : Lt, { line: 0, flat: 1, grp: b.k }); }
-      else if (an === 'squirrel') { const ex = side ? cx + 1.8 : cx + s * 4.2; b.tri(ex - 1.6, cy - hr + 2, ex + 1.6, cy - hr + 2, ex + (side ? 0.8 : s * 0.8), cy - hr - 3.2 + (e >= 2 ? 1 : 0), F); b.hp(ex + (side ? 0.8 : s * 0.8), cy - hr - 3.6, mix(F, INK, 0.25)); if (!back) b.tri(ex - 0.6, cy - hr + 1.6, ex + 0.6, cy - hr + 1.6, ex + (side ? 0.6 : s * 0.6), cy - hr - 1.4, PINK, { line: 0, flat: 1, grp: b.k }); }
-      else if (an === 'deer') {
-        const A = 0xeadcb4, ax = side ? cx + 0.6 : cx + s * 2.6;
-        const an1 = lock(b, [ax, cy - hr + 1], [ax + (side ? 0.4 : s * 0.5), cy - hr - 3], [ax + (side ? 1.4 : s * 1.6), cy - hr - 6], 0.75, 0.45, A);
-        lock(b, [ax + (side ? 0.4 : s * 0.4), cy - hr - 2.4], [ax + (side ? 2 : s * 2.2), cy - hr - 3], [ax + (side ? 3.2 : s * 3.4), cy - hr - 4.6], 0.6, 0.4, A, { grp: an1 });
-        const ex = side ? cx + 3 : cx + s * 6.6; b.ell(ex, cy - 2 + (e >= 2 ? 1 : 0), 2.4, 1.2, F); if (!back) b.ell(ex - (side ? 0 : s * 0.4), cy - 2 + (e >= 2 ? 1 : 0), 1.3, 0.5, PINK, { line: 0, flat: 1, grp: b.k });
-      }
+    if (an === 'cat') { const xs = side ? [cx + 1.6] : [cx - 4.6, cx + 4.6]; xs.forEach((ex, i) => { const d = side ? 1 : i ? 1 : -1, ear = b.tri(ex - 2.4, cy - ry + 2.6, ex + 2.4, cy - ry + 2.6, ex + d * 1 + (side ? 0.6 : 0), cy - ry - 2.6 - (e < 0 ? 0.6 : 0) + Math.max(0, e) * 0.6, F, {}); if (!back) b.tri(ex - 1, cy - ry + 2, ex + 1, cy - ry + 2, ex + d * 0.6 + (side ? 0.4 : 0), cy - ry - 0.6, IN, { grp: ear, line: 0, flat: 1 }); }); if (!back && !side) for (const s of [-1, 1]) { b.ln(cx + s * 5, cy + 2.4, cx + s * 8.4, cy + 1.6, mix(F, INK, 0.45), { thin: 1 }); b.ln(cx + s * 5, cy + 3.4, cx + s * 8.4, cy + 3.8, mix(F, INK, 0.45), { thin: 1 }); } return; }
+    if (an === 'bear' || an === 'squirrel') { const xs = side ? [cx + 2] : [cx - 5.4, cx + 5.4]; xs.forEach((ex) => { const r = an === 'bear' ? 2.3 : 1.9, ear = b.ell(ex, cy - ry + 1.6 - (an === 'squirrel' ? 0.8 : 0), r, r * (an === 'squirrel' ? 1.25 : 1), F, { soft: 1 }); if (!back) b.ell(ex, cy - ry + 1.9 - (an === 'squirrel' ? 0.8 : 0), r * 0.5, r * 0.55, an === 'bear' ? mix(F, C.L, 0.4) : IN, { grp: ear, line: 0 }); if (an === 'squirrel') b.path([[ex, cy - ry], [ex + 0.4, cy - ry - 2.4 + e * 0.4]], [0.8, 0.3], mix(F, SHD, 0.2), {}); }); return; }
+    if (an === 'capy') { const xs = side ? [cx + 2.6] : [cx - 5.6, cx + 5.6]; xs.forEach((ex) => b.ell(ex, cy - ry + 1.4, 1.3, 1.1, mix(F, SHD, 0.15), {})); return; }
+    if (an === 'deer') { // 鹿角 + 横着的耳朵
+      const xs = side ? [[cx + 1, 1]] : [[cx - 3.2, -1], [cx + 3.2, 1]], AC = 0xd8b07a;
+      xs.forEach(([ex, d]) => { b.path([[ex, cy - ry + 1.4], [ex + d * 0.6, cy - ry - 2.4], [ex + d * 2.4, cy - ry - 4.6]], [0.75, 0.7, 0.5], AC, {}); b.path([[ex + d * 0.5, cy - ry - 1.6], [ex - d * 1.4, cy - ry - 3.6]], [0.6, 0.45], AC, {}); });
+      const es = side ? [[cx + 4.4, 1]] : [[cx - rx - 0.4, -1], [cx + rx + 0.4, 1]]; es.forEach(([ex, d]) => { const er = b.ell(ex, cy - 2.2 + e * 0.3, 2.2, 1.1, F, {}); b.on(Math.floor(ex - d * 0.4), Math.floor(cy - 2.2), mix(F, 0xf6a6b8, 0.5), er); });
     }
   }
-
-  /* —— 脸 —— 细像素画的大眼睛 */
-  function pat(b, x, y, c0, r0, rows, cm, mirror, span) {
-    const s = b.s;
-    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (ch === '.' || ch === ' ') continue; const col_ = c0 + i, cc = mirror ? span - 1 - col_ : col_; b.hp(x + cc / s, y + (r0 + j) / s, cm[ch]); } });
-  }
-  // 眼睛 6×8 细像素（逻辑 3×4），第 0 列是外眼角；c0=-1 多出来一列给睫毛尾巴
-  const EYES_H = {
-    n: [-1, 0, ['..DDDD.', 'DDDDDDD', '.DWWipD', '..WWppi', '..iIppI', '..IIIwI', '..lIIl.', '...ee..']],
-    an: [0, 1, ['.DDDD.', 'DWWDDD', 'DWWDDD', 'DDDDDD', 'DDDDwD', '.DDDD.']],
-    side: [0, 0, ['.DDDD', 'DDDDD', 'WWipD', 'WWppi', 'IIppI', 'IIIwI', '.lIl.', '..ee.']],
-    b: [-1, 4, ['D......', '.DDDDDD', '...ee..']],
-    h: [-1, 2, ['...DD...', '.DD..DD.', 'D......D']],
-    z: [-1, 4, ['D.....D', '.DD.DD.', '...D...']],
-    x: [-1, 1, ['DD.....', '..DDD..', '....DDD', '..DDD..', 'DD.....']],
-    d: [-1, 1, ['.DDDD.', 'D....D', 'D.DD.D', 'D.D..D', '.DD.D.']],
-    s: [-1, 0, ['..DDDD.', '.DDDDDD', '.DWWWWD', '.DWWDWD', '.DWWDWD', '.DWWWWD', '..DDDD.']],
-    half: [-1, 3, ['DDDDDDD', '.DiippD', '..IIIwI', '..lIIl.', '...ee..']],
+  /* —— 脸：亮晶晶的大眼睛 —— */
+  const QEYE = {
+    n: ['DD', 'WD', 'DD', 'II'], side: ['D', 'W', 'D', 'I'], b: ['..', '..', 'DD'], h: ['.D.', 'D.D'], z: ['...', 'DDD'], x: ['D.D', '.D.', 'D.D'], d: ['DDD', 'D.D', 'DDD'],
+    s: ['DDD', 'DWD', 'DDD'], half: ['..', 'DD', 'WD', 'DI'], an: ['DD', 'WD', 'DD', 'II'],
   };
-  function eye(b, x, y, k, C, mirror) {
-    const D = EYE, I = C.iris, Sk = C.an === 'penguin' ? C.L : C.S;
-    if (C.an && k === 'n') k = 'an';
-    if (k === 'n' && mirror === 'side') k = 'side';
-    const P = EYES_H[k] || EYES_H.n, cm = { D, W: WHITE, w: mix(WHITE, I, 0.2), I, i: mix(I, D, 0.5), p: mix(I, D, 0.78), l: mix(I, LIT, 0.5), e: mix(Sk, D, 0.32) };
-    pat(b, x, y, P[0], P[1], P[2], cm, mirror === true, C.an && k === 'an' ? 6 : 6);
-  }
-  const MOUTH_H = {
-    n: ['M...M', '.MMM.'], na: ['.M.', 'M.M'],
-    h: ['DDDDDD', '.DPPD.', '..PP..'], o: ['.DD.', 'DPPD', '.DD.'], sh: ['.DDDD.', 'DDPPDD', 'DPPPPD', '.DDDD.'],
-    a: ['DDDDDD', 'DTTTTD', '.DDDD.'], x: ['.DDDD.', 'DDDDDD'], sad: ['.MMM.', 'M...M'], s: ['.M..M.', 'M.MM.M'], z: ['MM'], d: ['D.D.D.', '.D.D.D'],
-  };
-  function face(b, o, C, view, P, K, R) {
-    const an = C.an, side = view === 1, fk = P.face, { cx, cy, hr } = K;
-    let ek = { n: 'n', b: 'b', h: 'h', o: 'h', x: 'x', z: 'z', d: 'd', s: 's', a: 'n', sh: 'x', sad: 'n' }[fk] || 'n';
+  G.QEYE = QEYE;
+  function qFace(b, o, C, view, P, K) {
+    const an = C.an, side = view === 1, fk = P.face, { cx, cy, rx } = K;
+    let ek = { n: 'n', b: 'b', h: 'h', o: 'h', x: 'x', z: 'z', d: 'd', s: 'n', a: 'n', sh: 'x', sad: 'n' }[fk] || 'n';
     if ((o.id === 'amo' || an === 'capy') && ek === 'n' && fk !== 'a') ek = 'half';
-    const ey = cy - 0.6 - (an ? 0.6 : 0);
-    if (an === 'frog') { // 青蛙：眼睛长在头顶的两个鼓包里
-      const E = side ? [[cx - 2.6, cy - hr * 0.62 - 1.6]] : [[cx - 4.9, cy - hr * 0.62 - 1.6], [cx + 1.9, cy - hr * 0.62 - 1.6]];
-      E.forEach(([ex, eyy], i) => { b.ell(ex + 1.5, eyy + 1.7, 1.9, 1.8, WHITE, { line: 0, flat: 1 }); eye(b, ex, eyy, ek, C, !side && i === 1); });
-    } else if (side) eye(b, cx - hr + 1.4, ey, ek, C, ek === 'n' ? 'side' : false);
-    else { const dx = an ? 4.6 : 4.4; eye(b, cx - dx, ey, ek, C, false); eye(b, cx + dx - 3, ey, ek, C, true); }
-    // 眉毛：生气、难过、老熊天生浓眉
-    if ((fk === 'a' || fk === 'sad' || o.id === 'laoxiong') && an !== 'frog' && !side) {
-      const D = o.id === 'laoxiong' ? mix(C.S, INK, 0.6) : EYE, rows = fk === 'a' ? ['DD....', '.DDD..', '...DDD'] : fk === 'sad' ? ['...DDD', '.DDD..', 'DD....'] : ['.DDDD.', 'DDDDDD'];
-      pat(b, cx - 4.4, ey - 1.8, 0, 0, rows, { D }, false, 6); pat(b, cx + 1.4, ey - 1.8, 0, 0, rows, { D }, true, 6);
+    const E = 0x2a1622, cm = { D: E, W: 0xffffff, I: an ? 0x6a5a8a : mix(C.iris, 0xffffff, 0.25) };
+    const ey = Math.round(cy - (an === 'frog' ? 0 : 0.4));
+    const pr = (x, y, k, m) => { let rows = QEYE[k] || QEYE.n; if (side && k === 'n') rows = QEYE.side; pp(b, x, y + (rows.length === 2 ? 1 : 0) + (k === 'b' || k === 'z' ? -1 : 0), m ? mir(rows) : rows, cm); };
+    if (an === 'frog') { const xs = side ? [cx - 2.6] : [cx - 4.4, cx + 4.4], fy = cy - K.ry + 0.6; xs.forEach((bx, i) => { if (ek === 'n' || ek === 's') { b.ell(bx, fy, 2, 1.9, 0xffffff, { flat: 1, line: 0 }); pp(b, Math.round(bx - (side ? 1.6 : 1)), Math.round(fy - 1), ['WD', 'DD'], cm); } else pr(Math.round(bx - 1), Math.round(fy - 1), ek, i === 1 && (ek === 'x' || ek === 'h')); }); }
+    else if (side) pr(Math.round(cx - rx + 3), ey, ek);
+    else { pr(Math.round(cx - 4.4), ey, ek); pr(Math.round(cx + 2.4) - ((QEYE[ek] || QEYE.n)[0].length - 2), ey, ek, ek === 'x' || ek === 'd'); }
+    // 眉毛：生气、难过；老熊天生浓眉
+    if ((fk === 'a' || fk === 'sad' || o.id === 'laoxiong') && !side && an !== 'frog') {
+      const bc = o.id === 'laoxiong' ? mix(C.S, INK, 0.6) : E, rows = fk === 'a' ? ['D..', '.DD'] : fk === 'sad' ? ['.DD', 'D..'] : ['DDD'];
+      pp(b, Math.round(cx - 5), ey - 2, rows, { D: bc }); pp(b, Math.round(cx + 2), ey - 2, mir(rows), { D: bc });
     }
-    // 腮红
-    const bl = (x, y) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) { if ((j === 1 && (i === 0 || i === 4))) continue; b.hp(x + i / 2, y + j / 2, j ? mix(BLUSH, C.S, 0.4) : BLUSH); } b.hp(x + 0.5, y, mix(BLUSH, WHITE, 0.5)); b.hp(x + 1.5, y, mix(BLUSH, WHITE, 0.5)); };
-    if (an !== 'frog' || true) { if (side) bl(cx - hr + 2.2, cy + 2.6); else { bl(cx - 5, cy + 2.6); bl(cx + 2.6, cy + 2.6); } }
-    if (!an && !side) { b.hp(cx - 0.5, cy + 2.4, mix(C.S, SHD, 0.3)); } // 鼻尖
+    // 腮红（两格）
+    if (!(an === 'penguin' && false)) { const by = ey + 3, bc = 0xf28a98; if (side) { b.hp(Math.round(cx - rx + 3.4), by, bc); b.hp(Math.round(cx - rx + 4.4), by, mix(bc, C.S, 0.4)); } else { b.hp(Math.round(cx - 6), by, bc); b.hp(Math.round(cx - 5), by, bc); b.hp(Math.round(cx + 4), by, bc); b.hp(Math.round(cx + 5), by, bc); } }
     // 嘴
-    if (an === 'penguin') return;
-    const my = an ? cy + 3.9 : cy + 4.2;
-    if (side) { const mx = cx - hr + (an ? 1.4 : 2.0); if ('o sh x s'.includes(fk) && fk !== 'n') { b.hp(mx, my, EYE); b.hp(mx, my + 0.5, 0xf07a8a); b.hp(mx + 0.5, my, EYE); } else if (fk === 'h') { b.hp(mx, my - 0.5, EYE); b.hp(mx + 0.5, my, EYE); b.hp(mx + 1, my - 0.5, EYE); } else { b.hp(mx, my, C.mouth); b.hp(mx + 0.5, my, C.mouth); } return; }
-    const k = fk === 'n' || fk === 'b' ? (an ? 'na' : 'n') : MOUTH_H[fk] ? fk : 'n', rows = MOUTH_H[k], w = rows[0].length;
-    pat(b, cx, my, -Math.floor(w / 2), 0, rows, { M: an ? mix(C.L, INK, 0.6) : C.mouth, D: EYE, P: 0xf07a8a, T: 0xfff4f0 }, false, 0);
-  }
-
-  /* —— 人类：头发（一缕一缕画） —— */
-  function hairBack(b, o, C, view, P, K) {
-    const Hr = C.Hr, st = o.style || 0, side = view === 1, back = view === 3, sw = P.hair, { cx, cy, hr } = K;
-    const L = (a, m, z, r0, r1) => lock(b, a, m, z, r0, r1, Hr, {});
-    if (st === 1) { // 长发：垂到腰
-      if (side) { L([cx + 3, cy - 3], [cx + 6, cy + 4], [cx + 5.6 + sw, cy + 15], 3.6, 1.2); L([cx + 1, cy], [cx + 3, cy + 6], [cx + 2.6 + sw, cy + 13], 2.4, 0.8); }
-      else for (const s of [-1, 0, 1]) L([cx + s * 3.6, cy - 2], [cx + s * 6.4, cy + 6], [cx + s * 5.4 + sw * 0.3, cy + 15 - Math.abs(s)], s ? 3 : 4, 1);
-    } else if (st === 4) { // 双马尾
-      for (const s of side ? [1] : [-1, 1]) { const bx = side ? cx + 3.2 : cx + s * 5.2; L([bx, cy - 3.6], [bx + (side ? 4.6 : s * 4.6), cy + 1], [bx + (side ? 3 : s * 3.6) + sw * 0.4, cy + 13], 2.6, 0.8); }
-    } else if (st === 6) { // 高马尾
-      if (side) L([cx + 4, cy - 5], [cx + 10, cy - 3], [cx + 8.4 + sw, cy + 9], 2.6, 0.8);
-      else if (!back) L([cx + 4.6, cy - 5], [cx + 9, cy - 1], [cx + 7.4 + sw * 0.4, cy + 8], 2.2, 0.7);
-    } else if (st === 5 && !side) { b.ell(cx, cy + 1.2, hr + 1.1, hr * 0.95, Hr, { clip: (x, y) => y >= cy - 2 && y <= cy + 5.2 }); }
-    else if (st === 5 && side) b.ell(cx + 1.6, cy + 1, hr, hr * 0.95, Hr, { clip: (x, y) => y <= cy + 5.2 });
-    else if (st === 3) b.ell(cx + (side ? 2.4 : 0), cy - hr - 1, 2.8, 2.6, Hr); // 丸子
-    else if (st === 7) { const pts = side ? [[2, -6], [5, -4], [6.4, 0], [5.6, 4]] : [[-6, -3], [-6.6, 1.4], [-5.6, 5], [6, -3], [6.6, 1.4], [5.6, 5]]; for (const [dx, dy] of pts) b.ell(cx + dx, cy + dy, 2.3, 2.3, Hr, { grp: b.k + 1 }); }
-    else if ((st === 0 || st === 2) && back) { }
-  }
-  const BANGS = { // [起点dx,dy, 控制点dx,dy, 发梢dx,dy, 粗]（单位：逻辑像素，相对头中心）
-    0: [[-4.6, -5.4, -5.6, -2.4, -5.8, 0.6, 1.7], [-2, -6.2, -2.8, -2.6, -3.0, 0.4, 1.8], [0.6, -6.4, 0.4, -2.8, -0.4, 0.9, 1.8], [3, -6, 3.2, -2.6, 2.6, 0.2, 1.7], [5, -5, 6, -2, 5.8, 1.2, 1.5]],
-    1: [[-4.4, -5.6, -4.8, -2, -4.8, 0.8, 1.7], [-1.6, -6.2, -1.8, -2.6, -1.8, 0.6, 1.8], [1.2, -6.2, 1.2, -2.6, 1.2, 0.6, 1.8], [4, -5.6, 4.4, -2, 4.4, 0.8, 1.7]],
-    2: [[-4.6, -5, -6, -2, -6.4, 0.2, 1.8], [-1.8, -6, -3, -2.6, -3.6, 1.2, 1.9], [1, -6.2, 0.8, -2.4, 0.2, 1.6, 1.9], [3.6, -5.6, 4.4, -2, 4.2, 0.6, 1.8], [5.4, -4, 6.8, -1, 6.6, 1.6, 1.5]],
-    4: [[-4, -5.6, -4.6, -2.4, -5, 0.4, 1.7], [-1, -6.2, -1.4, -2.6, -1.8, 0.2, 1.8], [2, -6, 2.4, -2.6, 2.2, 0.4, 1.7], [4.8, -5, 5.6, -2, 5.6, 0.6, 1.5]],
-    5: [[-4, -5.6, -4.4, -2.4, -4.4, 0.2, 1.8], [-1.4, -6.2, -1.4, -2.6, -1.4, 0.2, 1.9], [1.4, -6.2, 1.4, -2.6, 1.4, 0.2, 1.9], [4, -5.6, 4.4, -2.4, 4.4, 0.2, 1.8]],
-    6: [[-4.4, -5.4, -5.4, -2.4, -5.6, 0.6, 1.7], [-1.6, -6.2, -2.4, -2.6, -2.8, 0.6, 1.8], [1.2, -6.2, 1, -2.4, 0.4, 0.6, 1.8], [4, -5.6, 4.6, -2.4, 4.8, -0.4, 1.6]],
-  };
-  BANGS[3] = BANGS[0]; BANGS[7] = BANGS[5];
-  function hairFront(b, o, C, view, P, K, R) {
-    const Hr = C.Hr, st = o.style || 0, side = view === 1, back = view === 3, { cx, cy, hr } = K, dk = mix(Hr, INK, 0.3), hi = mix(Hr, LIT, 0.5);
-    let cap;
-    if (back) {
-      cap = b.ell(cx, cy - 0.6, hr + 0.7, hr + 0.4, Hr, { clip: (x, y) => y <= cy + (st === 1 || st === 5 ? 5.4 : 3.6) });
-      for (let i = -3; i <= 3; i++) lock(b, [cx + i * 1.7, cy + 1], [cx + i * 1.9, cy + 3], [cx + i * 2 + (i % 2) * 0.4, cy + (st === 1 ? 8 : st === 5 ? 6 : 4.6)], 1.2, 0.3, Hr, { grp: cap });
-      if (st === 1) for (const s of [-1, 0, 1]) lock(b, [cx + s * 3.4, cy + 2], [cx + s * 5, cy + 8], [cx + s * 4.4 + P.hair * 0.3, cy + 15], 3, 0.9, Hr, { grp: cap });
-      if (st === 6) lock(b, [cx, cy - 4], [cx + 1.6, cy + 2], [cx + 1 + P.hair * 0.4, cy + 9], 2.4, 0.7, Hr, { grp: cap });
-      if (st === 4) for (const s of [-1, 1]) lock(b, [cx + s * 5, cy - 3.6], [cx + s * 8.8, cy + 1], [cx + s * 7.6, cy + 13], 2.6, 0.8, Hr, { grp: cap });
-      if (st === 3) b.ell(cx, cy - hr - 1, 2.8, 2.6, Hr);
-      if (st === 2) spikes(b, K, Hr, 0, cap);
-      if (st === 0 || st === 3 || st === 6) for (const s_ of [-1, 1]) { lock(b, [cx + s_ * 4.6, cy - 4.6], [cx + s_ * 7.2, cy - 5.6], [cx + s_ * 8, cy - 3.6], 1.4, 0.2, Hr, { grp: cap }); lock(b, [cx + s_ * 4.6, cy + 0.6], [cx + s_ * 6.6, cy + 2.6], [cx + s_ * 6.8, cy + 4.6], 1.5, 0.2, Hr, { grp: cap }); }
-      if (st === 7) for (const [dx, dy] of [[-5.6, -3], [-5.6, 2], [5.6, -3], [5.6, 2], [-3, 4], [3, 4], [0, 4.4]]) b.ell(cx + dx, cy + dy, 2.3, 2.3, Hr, { grp: cap });
-    } else if (side) {
-      cap = b.ell(cx + 1.2, cy - 1.4, hr + 0.4, hr + 0.2, Hr, { clip: (x, y) => y <= cy - 2.6 || (x >= cx + 0.4 && y <= cy + (st === 1 || st === 5 ? 5.4 : 3.4)) });
-      const tips = st === 2 ? [[-1, -5.4, -4.8, -3.2, -7, -0.6, 1.9], [1.4, -6, -1.6, -3.8, -4.2, -1.4, 1.8]] : [[-0.4, -5.6, -3.6, -3.6, -5.4, 0.2, 1.7], [1.6, -6.2, -1.4, -4, -3, 0.6, 1.7], [3.4, -5.6, 2.2, -2.4, 1.2, 1.4, 1.5]];
-      for (const t of tips) lock(b, [cx + t[0], cy + t[1]], [cx + t[2], cy + t[3]], [cx + t[4], cy + t[5]], t[6], 0.25, Hr, { grp: cap });
-      lock(b, [cx + 0.2, cy - 2], [cx - 0.6, cy + 1], [cx - 0.2, cy + 3.6], 1.3, 0.3, Hr, { grp: cap }); // 鬓角
-      if (st === 0 || st === 3 || st === 6 || st === 2) for (const t of [[3, -5.4, 6.4, -6.4, 8.4, -5.4], [4.6, -2.6, 7.4, -1.6, 8.6, 0.6], [4.4, 0.6, 6.2, 2.6, 6.6, 4.6], [1, -6.6, 3, -8.6, 5.6, -8.4]]) lock(b, [cx + t[0], cy + t[1]], [cx + t[2], cy + t[3]], [cx + t[4], cy + t[5]], 1.8, 0.2, Hr, { grp: cap }); // 往后翘的发梢
-      if (st === 5) lock(b, [cx + 2, cy - 1], [cx + 1, cy + 3], [cx - 0.2, cy + 5.4], 2.2, 0.8, Hr, { grp: cap });
-    } else {
-      cap = b.ell(cx, cy - 1.6, hr + 0.7, hr * 0.92, Hr, { clip: (x, y) => y <= cy - 2.2 });
-      const sideTo = st === 1 ? 8.4 : st === 5 ? 5.2 : st === 4 || st === 6 ? 4.6 : 3.6;
-      for (const s of [-1, 1]) lock(b, [cx + s * (hr - 0.4), cy - 3.4], [cx + s * (hr + 0.9), cy + 1], [cx + s * (hr - 0.2), cy + sideTo], 1.7, 0.45, Hr, { grp: cap });
-      for (const t of BANGS[st] || BANGS[0]) lock(b, [cx + t[0], cy + t[1]], [cx + t[2], cy + t[3]], [cx + t[4], cy + t[5]], t[6], 0.2, Hr, { grp: cap });
-      if (st === 0 || st === 3 || st === 6) for (const s_ of [-1, 1]) lock(b, [cx + s_ * 4.6, cy - 4.6], [cx + s_ * 7.2, cy - 5.6], [cx + s_ * 8, cy - 3.6], 1.4, 0.2, Hr, { grp: cap }); // 两边翘起来的发梢
-      if (st === 0 || st === 6) lock(b, [cx + 0.6, cy - hr + 0.4], [cx + 1.4, cy - hr - 2.4], [cx + 3.4, cy - hr - 2.2], 0.7, 0.2, Hr, { grp: cap }); // 呆毛
-      if (st === 7) for (const [dx, dy] of [[-4.4, -4.6], [-1.6, -6], [1.6, -6], [4.4, -4.6]]) b.ell(cx + dx, cy + dy, 2.2, 2, Hr, { grp: cap });
+    if (an === 'penguin') { const bk = 0xf0a030; if (side) b.tri(cx - rx - 1.6, cy + 2.4, cx - rx + 2, cy + 1.2, cx - rx + 2, cy + 3.4, bk, {}); else b.tri(cx - 1.6, cy + 1.8, cx + 1.6, cy + 1.8, cx, cy + 3.8, bk, {}); return; }
+    if (an === 'capy' || an === 'bear' || an === 'squirrel' || an === 'deer') { // 嘴长在口鼻上
+      const my = Math.round(cy + 3), mc = mix(C.S, INK, 0.55);
+      if (side) { b.hp(Math.round(cx - rx + (an === 'capy' ? 1.4 : 1.2)), my, mc); return; }
+      if (fk === 'h' || fk === 'o' || fk === 'sh') pp(b, Math.round(cx - 1), my, ['DD', 'PP'], { D: mc, P: 0xf07a8a }); else pp(b, Math.round(cx - 1.5), my, ['.D.', 'D.D'], { D: mc }); return;
     }
-    if (st === 2 && !back) spikes(b, K, Hr, side, cap);
-    // 发丝暗线 + 天使光环
-    if (!back) for (let x = -3.6; x <= 1.6; x += 0.5) { const y = cy - hr * 0.62 + Math.pow((x + 1) / 3.4, 2) * 1.1; b.onh(cx + x + (side ? 1.4 : 0), y, hi, cap); b.onh(cx + x + (side ? 1.4 : 0), y + 0.5, mix(Hr, LIT, 0.25), cap); }
-    if (!back) for (const dx of [-2.2, 1.2]) for (let j = 0; j < 4; j++) b.onh(cx + dx + (side ? 1.4 : 0) + j * 0.15, cy - hr + 1.4 + j * 0.5, mix(Hr, dk, 0.5), cap);
-    R.hair = cap;
+    const my = Math.round(cy + (an === 'frog' ? 2.6 : an === 'cat' ? 3 : 3.2)), mc = an ? mix(C.S, INK, 0.6) : 0x9a3a46;
+    if (side) { const mx = Math.round(cx - rx + (an === 'frog' ? 1 : 1.8)); if (fk === 'o' || fk === 'sh' || fk === 's') { b.hp(mx, my, mc); b.hp(mx, my + 1, 0xf07a8a); } else b.hp(mx, my, mc); return; }
+    if (an === 'frog') { pp(b, Math.round(cx - 3), my, fk === 'h' || fk === 'o' ? ['D....D', '.DDDD.'] : ['DDDDDD'], { D: mc }); return; }
+    if (an === 'cat') { pp(b, Math.round(cx - 1), my, ['D.D', '.D.'].map((r) => r), { D: mc }); return; }
+    const M = { n: ['D.D', '.D.'], h: ['DDD', 'PPP', '.P.'], o: ['.D.', 'DPD', '.D.'], sh: ['DDD', 'DPD', 'DDD'], s: ['DDD'], x: ['.D.', 'D.D'], a: ['DDD'], sad: ['.D.', 'D.D'], d: ['DDD'] }[fk] || ['D.D', '.D.'];
+    pp(b, Math.round(cx - 1.5), my, M, { D: mc, P: 0xf07a8a });
   }
-  function spikes(b, K, Hr, side, cap) {
-    const { cx, cy, hr } = K, S_ = side ? [[0, -5, 4, -8, 7.4, -9.6], [2.4, -4, 6, -5, 9, -4.4], [-1.4, -5.6, -0.4, -8.4, 1.6, -11]] : [[-4, -5, -6.4, -8, -8, -9], [-1.4, -6, -2.4, -9.4, -2.8, -11.6], [1.6, -6, 2.4, -9.4, 3.6, -11.4], [4.2, -5, 6.4, -7.6, 8.4, -8.4]];
-    for (const t of S_) lock(b, [cx + t[0], cy + t[1]], [cx + t[2], cy + t[3]], [cx + t[4], cy + t[5]], 2.2, 0.2, Hr, { grp: cap });
-    void hr;
+  /* —— 人类头发：一缕缕的刘海 + 发型 —— */
+  function qHairBack(b, o, C, view, P, K) {
+    const Hr = C.Hr, st = o.style || 0, side = view === 1, { cx, cy, rx, ry } = K, sw = P.hair || 0;
+    if (st === 1) { if (side) b.path([[cx + 2, cy - 2], [cx + 4 + sw * 0.6, cy + 4], [cx + 3.4 + sw, cy + 9]], [5, 4.4, 2.6], Hr, { soft: 1 }); else b.ell(cx, cy + 2.6, rx + 0.6, ry + 3.6, Hr, { soft: 1, clip: (x, y) => y > cy - 2 }); }
+    if (st === 4) for (const s of side ? [1] : [-1, 1]) { const ax = side ? cx + 3 : cx + s * (rx - 0.6); b.path([[ax, cy - 3], [ax + s * 2.6 + (side ? 1.4 : 0) + sw * 0.4, cy + 2], [ax + s * 1.6 + (side ? 2 : 0) + sw, cy + 7]], [1.8, 2.4, 1.2], Hr, { soft: 1 }); }
+    if (st === 6) { const ax = side ? cx + rx - 1 : cx; if (side) b.path([[ax, cy - 3], [ax + 3 + sw * 0.6, cy], [ax + 2.4 + sw, cy + 5]], [2, 2.2, 1], Hr, { soft: 1 }); }
   }
-
-  /* —— 帽子（玩家） —— */
-  function hat(b, o, C, view, P, K) {
-    const h = o.hat || 0, side = view === 1, back = view === 3, { cx, cy, hr } = K;
-    if (!h) return;
-    if (h === 1) { const A = 0xf0d880, Bd = 0xc84a40; const cr = b.ell(cx + (side ? 1 : 0), cy - hr + 0.4, 4.6, 2.8, A); b.ell(cx + (side ? 0.6 : 0), cy - hr + 2.4, side ? 8.6 : 9.4, 1.8, A); for (let x = -4.4; x <= 4.4; x += 0.5) b.onh(cx + x + (side ? 1 : 0), cy - hr + 1.6, Bd, cr); }
-    else if (h === 2) { const Cc = 0x4a8fd8, d = b.ell(cx + (side ? 0.6 : 0), cy - 3, hr + 0.7, hr * 0.85, Cc, { clip: (x, y) => y <= cy - 3 }); b.px(Math.round(cx - 0.5), Math.round(cy - hr - 0.6), mix(Cc, LIT, 0.4)); if (side) b.ell(cx - 6.4, cy - 3, 3.6, 1.1, mix(Cc, INK, 0.2), { clip: (x) => x <= cx - 4 }); else if (!back) b.ell(cx, cy - 2.6, 5.6, 1.4, mix(Cc, INK, 0.15), { clip: (x, y) => y >= cy - 3 }); void d; }
-    else if (h === 3) { const Cc = 0xe85a8a, x0 = cx + (side ? 2 : 4), y0 = cy - hr + 0.6; b.tri(x0, y0, x0 - 2.8, y0 - 2.2, x0 - 2.8, y0 + 2, Cc); b.tri(x0, y0, x0 + 2.8, y0 - 2.2, x0 + 2.8, y0 + 2, Cc, { grp: b.k }); b.ell(x0, y0, 1, 1, mix(Cc, INK, 0.15), {}); }
-    else if (h === 4) { const g = b.cap(cx - (side ? 4.6 : 6), cy - hr + 2, cx + (side ? 5 : 6), cy - hr + 2, 0.8, 0x58a848); const cs = [0xf090b0, 0xfff8ea, 0xf8d040, 0xf090b0, 0xfff8ea], xs = side ? [-4, -1, 2, 4.6] : [-5.4, -2.7, 0, 2.7, 5.4]; xs.forEach((x, i) => { b.ell(cx + x, cy - hr + 1.6 - (i % 2) * 0.4, 1.3, 1.2, cs[i], { grp: g }); b.hp(cx + x, cy - hr + 1.4 - (i % 2) * 0.4, 0xf8c030); }); }
-    else if (h === 5) glasses(b, C, view, K);
-    else if (h === 6) { const Cc = 0xd84a4a, bd = b.box(Math.round(cx - hr - 0.5), Math.round(cy - 4.4), Math.round(hr * 2 + 1), 2, Cc, { rr: 0, clip: (x, y) => { const dx = (x + 0.5 - cx) / (hr + 0.8), dy = (y + 0.5 - cy + 1) / (hr + 0.4); return dx * dx + dy * dy <= 1; } }); b.on(Math.round(cx - 2), Math.round(cy - 4.4), 0xfff8ea, bd); if (side) { lock(b, [cx + 5.6, cy - 3.4], [cx + 8, cy - 3 + P.hair], [cx + 10, cy - 1 + P.hair], 0.9, 0.5, Cc); lock(b, [cx + 5.6, cy - 3], [cx + 7.4, cy - 1], [cx + 8.4, cy + 1.4], 0.8, 0.4, Cc); } else if (back) { lock(b, [cx - 0.4, cy - 3.4], [cx - 1.6, cy], [cx - 2 + P.hair * 0.4, cy + 3], 0.9, 0.5, Cc); lock(b, [cx + 0.4, cy - 3.4], [cx + 1.6, cy], [cx + 2.4, cy + 2.6], 0.9, 0.5, Cc); } }
-  }
-  function glasses(b, C, view, K) {
-    const F = 0x3a2a36, G1 = 0xcfeeff, side = view === 1, back = view === 3, { cx, cy, hr } = K;
-    if (back) return;
-    const ey = cy - 0.6;
-    const ring = (x) => { for (let i = 0; i < 8; i++) { b.hp(x + i / 2 - 0.5, ey - 0.5, F); b.hp(x + i / 2 - 0.5, ey + 3.5, F); } for (let j = 0; j < 8; j++) { b.hp(x - 0.5, ey - 0.5 + j / 2, F); b.hp(x + 3, ey - 0.5 + j / 2, F); } b.hp(x + 0.5, ey, G1); b.hp(x + 1, ey, G1); };
-    if (side) { ring(cx - hr + 1.2); for (let x = cx - hr + 4.4; x < cx + 1; x += 0.5) b.hp(x, ey + 0.5, F); }
-    else { ring(cx - 4.4); ring(cx + 1.4); for (let x = cx - 1.4; x < cx + 1.4; x += 0.5) b.hp(x, ey + 0.5, F); }
-  }
-  /* —— 居民的招牌小物 —— */
-  function acc(b, o, C, view, P, K, R, id) {
-    const side = view === 1, back = view === 3, { cx, cy, hr } = K, x = K.tx, s = K.shY;
-    if (id === 'doc') glasses(b, C, view, K);
-    if (id === 'tuanzi') { const fx = side ? cx + 2.4 : cx + 3.4, fy = cy - hr - 0.6; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.ell(fx + Math.cos(a) * 1.1, fy + Math.sin(a) * 1.1, 0.9, 0.9, 0xff9ec4, { grp: b.k + 1 - i }); } b.ell(fx, fy, 0.7, 0.7, 0xffe066, {}); }
-    if (id === 'amo' && !back) { const bx = side ? x - 1.6 : x; const c0 = b.ell(bx, s + 0.2, side ? 2.4 : 3.2, 0.9, 0xd84a4a, {}); b.ell(bx, s + 1.4, 1, 1, GOLD, { grp: c0 }); b.hp(bx - 0.5, s + 1.8, 0x8a6a20); b.hp(bx - 0.5, s + 1, mix(GOLD, LIT, 0.6)); }
-    if (id === 'lizi') { // 斜挎小包
-      if (!side) { const a = back ? [x + 3.4, x - 3] : [x - 3.4, x + 3]; b.ln(a[0], s, a[1], K.waist + 0.6, 0x7a4a24); b.box(Math.round(back ? x - 5.4 : x + 2), Math.round(K.waist), 4, 3, 0xb07a3a, { rr: 1 }); b.px(Math.round(back ? x - 4 : x + 3), Math.round(K.waist + 1), GOLD); }
-      else { b.ln(x - 1, s, x + 1.4, K.waist, 0x7a4a24); b.box(Math.round(x - 0.4), Math.round(K.waist), 4, 3, 0xb07a3a, { rr: 1 }); }
+  function qHairFront(b, o, C, view, P, K) {
+    const Hr = C.Hr, st = o.style || 0, side = view === 1, back = view === 3, { cx, cy, rx, ry } = K, sw = P.hair || 0, hi = mix(Hr, LIT, 0.4), dk = mix(Hr, SHD, 0.35);
+    if (back) { // 后脑勺：整片头发 + 几道发缝
+      const c = b.ell(cx, cy - 0.4, rx + 0.6, ry + 0.4, Hr, { soft: 1, clip: (x, y) => y < cy + (st === 1 || st === 5 ? ry + 3 : 3.6) });
+      for (let i = -1; i <= 1; i++) for (let y = Math.floor(cy - 2); y < cy + 3; y++) b.onh(Math.floor(cx + i * 3), y, dk, c);
+      if (st === 1) b.ell(cx, cy + 4, rx + 0.4, 5, Hr, { soft: 1, grp: c });
+      if (st === 3) b.ell(cx, cy - ry - 1.2, 2.8, 2.6, Hr, { soft: 1 });
+      if (st === 6) b.path([[cx, cy - 1], [cx + sw * 0.6, cy + 4], [cx + sw, cy + 8]], [2, 2.2, 1], Hr, { soft: 1 });
+      if (st === 4) for (const s of [-1, 1]) b.path([[cx + s * (rx - 0.6), cy - 3], [cx + s * (rx + 2.2) + sw * 0.4, cy + 2], [cx + s * (rx + 1.4) + sw, cy + 7]], [1.8, 2.4, 1.2], Hr, { soft: 1 });
+      if (st === 2) for (let i = -2; i <= 2; i++) b.tri(cx + i * 2.8 - 1.6, cy - ry + 2, cx + i * 2.8 + 1.6, cy - ry + 2, cx + i * 3.2, cy - ry - 2 - (i % 2 ? 0 : 1), Hr, { grp: c });
+      return;
     }
-    if (id === 'bobo') { const lx = cx + (side ? 1 : 0.6); const lf = b.ell(lx, cy - hr * 0.82 - 1.6, 4.8, 1.5, 0x7ad06a); b.ln(lx - 4, cy - hr * 0.82 - 1.4, lx + 3.6, cy - hr * 0.82 - 1.8, 0x4a9a3a, { thin: 1 }); lock(b, [lx, cy - hr * 0.82 - 2.6], [lx + 0.4, cy - hr - 2.4], [lx + 1.8, cy - hr - 3], 0.5, 0.3, 0x4a9a3a, { grp: lf }); }
-    if (id === 'laoxiong') {
-      const Cc = 0x3a5a9a, bd = b.box(Math.round(cx - hr - 1), Math.round(cy - 4), Math.round(hr * 2 + 2), 2, Cc, { rr: 0, clip: (xx, y) => { const dx = (xx + 0.5 - cx) / (hr * 1.05 + 0.3), dy = (y + 0.5 - cy) / (hr * 0.96 + 0.3); return dx * dx + dy * dy <= 1; } });
-      b.on(Math.round(cx - 3), Math.round(cy - 4), mix(Cc, LIT, 0.4), bd);
-      if (side) { lock(b, [cx + 6, cy - 3], [cx + 8.4, cy - 2.4 + P.hair], [cx + 10.4, cy - 0.6 + P.hair], 0.8, 0.5, Cc); } else if (!back) lock(b, [cx + 6.2, cy - 3], [cx + 8, cy - 1.6], [cx + 8.6, cy + 1.2], 0.8, 0.5, Cc); else { lock(b, [cx - 0.4, cy - 3], [cx - 1.6, cy], [cx - 2, cy + 3], 0.8, 0.5, Cc); lock(b, [cx + 0.4, cy - 3], [cx + 1.6, cy], [cx + 2.2, cy + 2.6], 0.8, 0.5, Cc); }
-    }
-    if (id === 'bobo' && !back) { for (let y = s + 2; y < K.hipY + 3; y += 2.4) b.hp(x - (side ? 2 : 0), y, 0xfff8e0); }
+    // 头顶的发帽
+    const cap = side
+      ? b.ell(cx + 1, cy - 1.4, rx + 0.4, ry - 0.2, Hr, { soft: 1, clip: (x, y) => y < cy - 1.6 || x > cx - 0.4 })
+      : b.ell(cx, cy - 1.6, rx + 0.6, ry - 0.4, Hr, { soft: 1, clip: (x, y) => y < cy - 2.2 || Math.abs(x + 0.5 - cx) > rx - 1.6 });
+    // 刘海：几缕尖尖往下垂（参差不齐）
+    const bangs = side ? [[-5.4, 2.6], [-3.4, 1.6], [-1.2, 2.2]] : [[-5.6, 2.2], [-3.2, 3], [-0.6, 1.8], [2, 3], [4.6, 2.2]];
+    bangs.forEach(([dx, len]) => { const x0 = cx + dx + (side ? 1 : 0); b.tri(x0 - 1.4, cy - 3, x0 + 1.6, cy - 3, x0 + 0.2 + sw * 0.2, cy - 2.8 + len, Hr, { grp: cap }); });
+    if (!side) for (const s of [-1, 1]) b.path([[cx + s * (rx - 0.4), cy - 2], [cx + s * (rx + 0.2), cy + 2.4]], [1.4, 0.8], Hr, { grp: cap }); // 鬓角
+    // 天使光环：头顶一道亮的弧（两格粗）
+    for (let i = -4; i <= 2; i++) { const xx = Math.floor(cx + i + (side ? 1 : -0.6)), yy = Math.floor(cy - ry + 2 + Math.pow((i + 1) / 3.2, 2) * 1.2); b.onh(xx, yy, hi, cap); if (Math.abs(i + 1) < 3) b.onh(xx, yy + 1, mix(Hr, LIT, 0.18), cap); }
+    if (st === 1 && !side) for (const s of [-1, 1]) b.path([[cx + s * (rx - 0.6), cy - 2], [cx + s * (rx + 0.6) + sw * 0.3, cy + 4], [cx + s * (rx + 0.2) + sw * 0.5, cy + 8]], [1.6, 1.8, 1.2], Hr, { soft: 1 });
+    if (st === 5) for (const s of side ? [1] : [-1, 1]) b.ell(side ? cx + 3 : cx + s * (rx - 0.6), cy + 1.4, 2.4, 3.6, Hr, { soft: 1, grp: cap });
+    if (st === 2) for (let i = -2; i <= 2; i++) b.tri(cx + i * 2.8 - 1.8 + (side ? 1.4 : 0), cy - ry + 2.4, cx + i * 2.8 + 1.8 + (side ? 1.4 : 0), cy - ry + 2.4, cx + i * 3.4 + (side ? 2.6 : 0) + (i > 0 ? 0.6 : i < 0 ? -0.6 : 0), cy - ry - 1.8 - (i % 2 ? 0 : 1.2), Hr, { grp: cap });
+    if (st === 3) { b.ell(cx + (side ? 2.4 : 0), cy - ry - 1.2, 2.8, 2.6, Hr, { soft: 1 }); }
+    if (st === 4 && !side) for (const s of [-1, 1]) b.ell(cx + s * (rx - 0.4), cy - 3, 1.4, 1.4, 0xf06a8a, {}); // 双马尾的小发圈
+    if (st === 6 && !side) b.ell(cx + rx - 0.6, cy - 1, 1.8, 2.6, Hr, { soft: 1, grp: cap });
+    if (st === 7) for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6) * Math.PI; b.ell(cx + Math.cos(a) * (rx + 0.2) + (side ? 1 : 0), cy - 1.6 + Math.sin(a) * (ry - 0.6), 1.8, 1.8, Hr, { soft: 1, grp: cap }); }
+  }
+  function qHat(b, o, C, view, P, K) {
+    const h = o.hat || 0, side = view === 1, back = view === 3, { cx, cy, rx, ry } = K;
+    if (h === 1) { const c = 0xf0d070, t = cy - ry + 1.4; b.ell(cx + (side ? 0.6 : 0), t + 0.6, rx + 3.2, 1.6, c, {}); b.ell(cx + (side ? 0.8 : 0), t - 1, rx - 2.2, 2.6, c, { clip: (x, y) => y < t + 0.4 }); if (!back) for (let x = -rx + 2.6; x < rx - 2.2; x++) b.hp(Math.floor(cx + x + (side ? 0.8 : 0)), Math.floor(t), 0xd84a4a); }
+    else if (h === 2) { const c = 0x4a8fd8; b.ell(cx + (side ? 0.6 : 0), cy - ry + 1.6, rx + 0.4, 3.6, c, { clip: (x, y) => y < cy - ry + 2.4 }); if (side) b.ell(cx - rx + 0.4, cy - ry + 2.4, 3.2, 1, mix(c, SHD, 0.2), {}); else if (!back) b.ell(cx, cy - ry + 2.6, 5.4, 1.2, mix(c, SHD, 0.15), {}); }
+    else if (h === 3) { const c = 0xe84a6a, x0 = cx + (side ? 1.6 : 3.6), y0 = cy - ry + 0.6; b.tri(x0, y0, x0 - 3, y0 - 2, x0 - 3, y0 + 2, c, {}); b.tri(x0, y0, x0 + 3, y0 - 2, x0 + 3, y0 + 2, c, {}); b.ell(x0, y0, 1.1, 1.1, mix(c, LIT, 0.2), {}); }
+    else if (h === 4) { for (let i = -2; i <= 2; i++) { const x0 = cx + i * 2.8 + (side ? 1.2 : 0), y0 = cy - ry + 1.2 + Math.abs(i) * 0.6; b.ell(x0, y0, 1.3, 1.3, [0xf8a0c0, 0xfff0a0, 0xa0d8f8][(i + 3) % 3], {}); } }
+    else if (h === 5 && !back) { const g = 0x4a3a40; if (side) { b.box(Math.round(cx - rx + 1.4), Math.round(cy - 1.4), 4, 3, g, { flat: 1, line: 0, clip: (x, y) => !(x > cx - rx + 2.4 && x < cx - rx + 4.4 && y > cy - 1.4 && y < cy + 0.6) }); } else for (const s of [-1, 1]) { const x0 = Math.round(cx + (s < 0 ? -5.4 : 1.4)); b.box(x0, Math.round(cy - 1.4), 4, 4, g, { flat: 1, line: 0, clip: (x, y) => !(x > x0 && x < x0 + 2.6 && y > cy - 1.4 && y < cy + 1.6) }); } }
+    else if (h === 6) { const c = 0xd84a4a; b.ell(cx + (side ? 0.6 : 0), cy - ry + 1.6, rx + 0.6, 3, c, { clip: (x, y) => y < cy - ry + 3 }); if (side || back) b.path([[cx + (side ? rx - 0.4 : 1), cy - ry + 2.6], [cx + (side ? rx + 2 : 2.6) + (P.hair || 0) * 0.5, cy - ry + 4.6]], [1, 0.6], c, {}); }
+  }
+  function qScarf(b, C, view, P, K, stripe) {
+    const side = view === 1, back = view === 3, c = stripe ? 0xf07898 : 0xd84a4a, x = K.tx, s = K.shY;
+    const sc = b.ell(x + (side ? -0.4 : 0), s + 0.8, side ? 3.6 : K.bw + 0.4, 1.8, c, { soft: 1 });
+    if (stripe) for (let xx = Math.floor(x - K.bw - 1); xx < x + K.bw + 1; xx += 2) b.onh(xx, Math.floor(s + 0.8), 0xffffff, sc);
+    const tail = side ? [[x + 2, s + 1], [x + 4.4 + (P.hair || 0) * 0.8, s + 3.4]] : back ? [[x + 1.4, s + 1], [x + 2 + (P.hair || 0) * 0.4, s + 5]] : [[x + 2, s + 1.4], [x + 2.6, s + 4.6]];
+    const tl = b.path(tail, [1.2, 1], c, {});
+    if (stripe) b.onh(Math.floor(tail[1][0]), Math.floor(tail[1][1] - 1), 0xffffff, tl);
+  }
+  /* —— 招牌小配件 —— */
+  function qAcc(b, o, C, view, P, K, id) {
+    const side = view === 1, back = view === 3, { cx, cy, rx, ry } = K, x = K.tx, s = K.shY;
+    if (id === 'tuanzi') { const c = DESIGN.tuanzi.bow; if (!back) { const by = s + 0.6, bx = side ? x - 1.4 : x; b.tri(bx, by, bx - 2.4, by - 1.2, bx - 2.4, by + 1.4, c, {}); b.tri(bx, by, bx + 2.4, by - 1.2, bx + 2.4, by + 1.4, c, {}); b.ell(bx, by, 0.9, 0.9, mix(c, LIT, 0.25), {}); } const fx = side ? cx + 2.6 : cx + 4.4, fy = cy - ry + 0.6; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.ell(fx + Math.cos(a) * 1.1, fy + Math.sin(a) * 1.1, 0.9, 0.9, 0xfff4f8, { line: i === 0 ? 1 : 0 }); } b.hp(Math.floor(fx), Math.floor(fy), 0xf0c040); }
+    if (id === 'amo' && !back) { const bx = side ? x - 1.6 : x, c0 = b.ell(bx, s + 0.4, side ? 2.4 : 3.4, 0.9, 0xd84a4a, {}); b.ell(bx, s + 1.6, 1.1, 1.1, GOLD, { grp: c0 }); b.hp(Math.floor(bx - 0.4), Math.floor(s + 1.4), 0xfff4c0); }
+    if (id === 'lizi') { if (!side) { const a = back ? [x + 3, x - 2.6] : [x - 3, x + 2.6]; b.ln(a[0], s, a[1], K.hipY - 1.6, 0x7a4a24, { thin: 1 }); const p = b.box(Math.round(back ? x - 4.6 : x + 1.4), Math.round(K.hipY - 2.6), 4, 3, 0xb07a3a, { rr: 1 }); b.on(Math.round(back ? x - 3.6 : x + 2.4), Math.round(K.hipY - 2.6), 0x8a5428, p); } else { b.box(Math.round(x - 0.6), Math.round(K.hipY - 2.6), 3, 3, 0xb07a3a, { rr: 1 }); } }
+    if (id === 'bobo') { const lx = cx + (side ? 1.4 : 0), ly = cy - ry - 0.6; const lf = b.ell(lx, ly, 2.8, 1.1, 0x7ad06a, {}); b.ln(lx - 2, ly, lx + 2, ly - 0.4, 0x4a9a3a, { thin: 1 }); b.path([[lx + 0.4, ly - 1], [lx + 1, ly - 2.6], [lx + 2.2, ly - 3]], [0.5, 0.4, 0.3], 0x4a9a3a, { grp: lf }); }
+    if (id === 'laoxiong') { const c = 0x3a6ab0, by = Math.floor(cy - ry + 2.6), band = b.box(Math.round(cx - rx - 0.4 + (side ? 0.6 : 0)), by, Math.round(rx * 2 + 0.8), 2, c, { rr: 0, clip: (xx, y) => { const dx = (xx + 0.5 - cx - (side ? 0.4 : 0)) / (rx + 0.6), dy = (y + 0.5 - cy) / (ry + 0.6); return dx * dx + dy * dy <= 1; } }); b.on(Math.round(cx - 3), by, mix(c, LIT, 0.4), band); if (side || back) b.path([[cx + (side ? rx - 0.4 : 1), by + 1], [cx + (side ? rx + 2.6 : 2.4) + (P.hair || 0) * 0.6, by + 3.6]], [0.9, 0.6], c, {}); }
+    if (id === 'doc' && !back) { const g = 0x5a4a3a; if (side) b.box(Math.round(cx - rx + 1.4), Math.round(cy - 1.4), 3, 3, g, { flat: 1, line: 0, clip: (xx, y) => !(xx > cx - rx + 1.4 && xx < cx - rx + 3.4 && y > cy - 1.4 && y < cy + 0.6) }); else { for (const sx of [-1, 1]) { const x0 = Math.round(cx + (sx < 0 ? -5.4 : 1.4)); b.box(x0, Math.round(cy - 1.4), 4, 4, g, { flat: 1, line: 0, clip: (xx, y) => !(xx > x0 && xx < x0 + 2.6 && y > cy - 1.4 && y < cy + 1.6) }); } b.hp(Math.round(cx - 1), Math.round(cy - 1), g); b.hp(Math.round(cx), Math.round(cy - 1), g); } }
   }
 
   /* —— 帧缓存 —— */
@@ -4359,7 +4214,7 @@ body.touch .card .ckey{display:none}
         const key = dir + pose + i + (face || '');
         let c = cache.get(key); if (c) return c;
         if (dir === 2) c = flip(rig.fr(1, pose, i, face));
-        else { const P = poseOf(pose, i, dir); if (face) P.face = face; c = draw(o, dir, P); }
+        else { const P = poseOf(pose, i, dir); if (face) P.face = face; c = drawQ(o, dir, P); }
         cache.set(key, c); return c;
       },
     };
@@ -4376,7 +4231,7 @@ body.touch .card .ckey{display:none}
   G.npcOpts = (n) => ({ id: n.id, sp: n.sp, skin: n.fur, light: n.light, shirt: n.shirt, pants: n.sp === 'penguin' ? n.fur : '#' + mix(hx(n.fur), INK, 0.18).toString(16).padStart(6, '0') });
   G.portrait = function (opts) {
     const f = makeRig(opts).fr(0, 'idle', 0, 'h'), s = f.hd || 1, c = G.mk(20 * s, 22.5 * s), g = c.getContext('2d');
-    g.drawImage(f, 6 * s, 0, 20 * s, 22.5 * s, 0, 0, 20 * s, 22.5 * s);
+    g.drawImage(f, 6 * s, 9 * s, 20 * s, 22.5 * s, 0, 0, 20 * s, 22.5 * s); // Q 版：大头在第 9–31 行
     return c.toDataURL();
   };
   G.rigPose = poseOf;
@@ -8695,7 +8550,7 @@ body.touch .card .ckey{display:none}
         if ((m.dash || (m.act && m.act.spin)) && (ghostT -= dt) <= 0) { ghostT = 0.028; ghosts.push({ x: px, y: py, s: fr, t: 0 }); }
         const ck = BI.Z && BI.Z.chargeK ? BI.Z.chargeK() : 0; // 蓄力：脚下一圈金光
         if (ck > 0) { halos.push([px, py - 3, 12 + ck * 8 + Math.sin(clock * 30) * 1.5 * ck, '255,226,120', 0.14 + 0.3 * ck, 1]); if (ck >= 1 && Math.random() < 0.5) BI.game.fx('spark', m.x + (Math.random() - 0.5) * 0.8, m.y - Math.random() * 1.2, 1, '#ffe070'); } }
-      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 11 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 44, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
+      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 14 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 36, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
       else if (swing && m.dir !== 3) special(me, px - 32, py - 56, halos);
       else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 56, halos); }
       g = ga;
@@ -8813,11 +8668,11 @@ body.touch .card .ckey{display:none}
     const m = S.me;
     if (d.sx === 'tool') {
       const k = m.act.t / m.act.dur, ic = G.icon(m.act.tool), r = TOOLROT[m.dir], kk = Math.min(1, Math.max(0, (k - 0.2) / 0.42)), e = k < 0.2 ? -0.28 * Math.sin((k / 0.2) * 1.5708) : -0.28 + 1.28 * (1 + 2.2 * Math.pow(kk - 1, 3) + 1.2 * Math.pow(kk - 1, 2)), ang = r[0] + (r[1] - r[0]) * e;
-      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 15));
+      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 12));
       if (m.dir === 1) { g.scale(-1, 1); const q = TOOLROT[2]; g.rotate(q[0] + (q[1] - q[0]) * e); } else g.rotate(ang);
       g.drawImage(ic, -3, -15); g.restore();
     } else if (d.sx === 'rod') {
-      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 13, tx = hx + [0, -10, 10, 0][m.dir], ty = hy - 13;
+      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 10, tx = hx + [0, -10, 10, 0][m.dir], ty = hy - 13;
       g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
     } else if (d.sx === 'wet') {
       g.fillStyle = 'rgba(120,200,255,0.9)'; const k = Math.floor(clock * 3) % 3; g.fillRect(d.x - cx - 6 + k * 4, d.y - cy - 5, 1, 1); g.fillRect(d.x - cx + 4 - k * 3, d.y - cy - 9, 1, 1);
@@ -9016,7 +8871,7 @@ body.touch .card .ckey{display:none}
     const FONT = 'BerryPixel,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
     const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = Math.round(size) + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
     const fs = Math.max(12, Math.min(16, z * 4.2));
-    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 44) * z, '#fff8e0', fs, (5 - d) * 1.6); }
+    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 33) * z, '#fff8e0', fs, (5 - d) * 1.6); }
     // 目标卡指着的地方离得远时，主角身边画一个小箭头
     const tg = !S.room.interior && !BI.U.blocking() && BI.game.goalTarget && BI.game.goalTarget();
     if (tg) {
@@ -9029,8 +8884,8 @@ body.touch .card .ckey{display:none}
       }
     }
     for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + (f.big ? 0.9 : 0.35) * (1 - k), bo = f.big ? Math.abs(Math.sin(f.t * 10)) * Math.max(0, 1 - f.t * 1.6) * 9 : 0; text(f.text, (f.x * T - cx) * z + (f.dx || 0) * f.t * z * 14, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34 - bo, f.col, (fs + 1) * pop * (f.big || 1), Math.min(1, (1.4 - f.t) * 2.5)); }
-    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 46) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
-    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 58) * z, '#fff8b0', fs + 2, S.hold.t * 6);
+    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 36) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
+    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
     if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }
     if (BI.P) BI.P.overlay(og, text, cx, cy, z, clock, fs);
     // 转场：以主角为圆心张开的圆
@@ -9730,7 +9585,7 @@ body.touch .card .ckey{display:none}
     const pv = h('canvas', { class: 'preview', width: '64', height: '88' }), pg = pv.getContext('2d');
     let dir = 0;
     let rig = null, lk = '', fi = 0, seen = false;
-    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 64, 88); pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0, 64, 88); };
+    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 64, 88); pg.imageSmoothingEnabled = false; pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0, 64, 88); };
     const tm = setInterval(() => { if (!pv.isConnected) { if (seen) clearInterval(tm); return; } seen = true; fi = (fi + 1) % 12; redraw(); }, 80); // 预览里的小人一直在原地走
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
@@ -10044,7 +9899,7 @@ body.touch .card .ckey{display:none}
   P.overlay = function (og, text, cx, cy, z, clock, fs) {
     const m = S.me;
     if (combo >= 2 && comboT > 0 && !S.room.interior) {
-      const X = (m.x * T - cx) * z + 18 * z, Y = (m.y * T - cy - 40) * z, k = 1 + 0.45 * pop;
+      const X = (m.x * T - cx) * z + 18 * z, Y = (m.y * T - cy - 32) * z, k = 1 + 0.45 * pop;
       const col = combo >= 20 ? '#ff6f92' : combo >= 10 ? '#ff9a5a' : combo >= 5 ? '#ffd34a' : '#fff8d0';
       text('×' + combo, X, Y, col, fs * 1.7 * k, 1);
       const w = 30 * Math.max(1, z / 3), h = Math.max(3, z);
@@ -11586,10 +11441,10 @@ body.touch .card .ckey{display:none}
       const st = c.n.st; if (!st) continue; const X0 = st.x * T, Y0 = st.y * T;
       if (c.id === 'laoxiong') {
         const sw = c.sw > 0 ? 1 - c.sw / 0.28 : 0, side = c.swd || (st.dir === 1 ? -1 : 1), an = c.sw > 0 ? -PI / 2 - 0.6 * side + side * sw * 2.6 : -PI / 2 + side * 0.5 + Math.sin(clock * 3) * 0.08;
-        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 7 - cx), hy = Math.round(Y0 - 17 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
-        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 7 - cx), y = Math.round(Y0 - 17 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
+        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 6 - cx), hy = Math.round(Y0 - 11 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
+        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 6 - cx), y = Math.round(Y0 - 11 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
       }
-      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 8 - cx), Math.round(Y0 - 19 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
+      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 8 - cx), Math.round(Y0 - 14 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
     }
     for (const b of spits) { const X0 = b.x * T, Y0 = b.y * T; list.push({ z: Y0 + 40, fn: (g, cx, cy) => { const x = Math.round(X0 - cx), y = Math.round(Y0 - cy); g.strokeStyle = 'rgba(220,250,255,0.95)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 3, 0, PI * 2); g.stroke(); g.fillStyle = 'rgba(180,235,255,0.35)'; g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, 1, 1); } }); halos.push([X0, Y0, 6, '190,240,255', 0.6, 0]); }
     // 平时的小动作
@@ -11597,9 +11452,9 @@ body.touch .card .ckey{display:none}
       if (!n.st || !(n.sgT > 0)) continue;
       const st = n.st, X0 = st.x * T, Y0 = st.y * T, k = 1 - n.sgT / n.sg0;
       switch (n.def.id) {
-        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 42 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
-        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 8 - cx), y = Math.round(Y0 - 19 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
-        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 12 - cx), Math.round(Y0 - 16 + Math.sin(an) * 4 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
+        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 33 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
+        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 8 - cx), y = Math.round(Y0 - 14 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
+        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 12 - cx), Math.round(Y0 - 12 + Math.sin(an) * 4 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
       }
     }
   };
@@ -11612,7 +11467,7 @@ body.touch .card .ckey{display:none}
     if (!S.save || !isle()) return;
     for (const n of S.npcs) {
       if (!n.st || !(n.sgT > 0)) continue;
-      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 46 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
+      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 36 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
       if (n.def.id === 'amo') { text('Z', X0 + 6 * z / 3, Y0, '#d8e0ff', fs * 0.9, al); text('z', X0 + 14 * z / 3, Y0 - 8 * z / 3, '#d8e0ff', fs * 0.7, al * 0.8); }
       else if (n.def.id === 'laoxiong') { text('♪', X0 + Math.sin(k * 9) * 5 * z / 3, Y0, '#ffd080', fs, al); if (k > 0.35) text('♫', X0 + 10 * z / 3 + Math.sin(k * 9 + 2) * 4, Y0 + 6 * z / 3, '#ffb070', fs * 0.9, al); }
       else if (n.def.id === 'tuanzi') text('♥', X0 + 5 * z / 3, Y0, '#ff8aa8', fs, al);

@@ -528,7 +528,7 @@
         if ((m.dash || (m.act && m.act.spin)) && (ghostT -= dt) <= 0) { ghostT = 0.028; ghosts.push({ x: px, y: py, s: fr, t: 0 }); }
         const ck = BI.Z && BI.Z.chargeK ? BI.Z.chargeK() : 0; // 蓄力：脚下一圈金光
         if (ck > 0) { halos.push([px, py - 3, 12 + ck * 8 + Math.sin(clock * 30) * 1.5 * ck, '255,226,120', 0.14 + 0.3 * ck, 1]); if (ck >= 1 && Math.random() < 0.5) BI.game.fx('spark', m.x + (Math.random() - 0.5) * 0.8, m.y - Math.random() * 1.2, 1, '#ffe070'); } }
-      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 11 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 44, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
+      if (S.hold) { pg.drawImage(G.icon(S.hold.id), 24, 14 - Math.min(4, Math.round(S.hold.t * 20)) + Math.round(Math.sin(clock * 5) * 0.7)); halos.push([px, py - 36, 26 + Math.sin(clock * 6) * 2, '255,236,160', 0.22, 1]); }
       else if (swing && m.dir !== 3) special(me, px - 32, py - 56, halos);
       else if (S.fishing) { me.sx = 'rod'; special(me, px - 32, py - 56, halos); }
       g = ga;
@@ -646,11 +646,11 @@
     const m = S.me;
     if (d.sx === 'tool') {
       const k = m.act.t / m.act.dur, ic = G.icon(m.act.tool), r = TOOLROT[m.dir], kk = Math.min(1, Math.max(0, (k - 0.2) / 0.42)), e = k < 0.2 ? -0.28 * Math.sin((k / 0.2) * 1.5708) : -0.28 + 1.28 * (1 + 2.2 * Math.pow(kk - 1, 3) + 1.2 * Math.pow(kk - 1, 2)), ang = r[0] + (r[1] - r[0]) * e;
-      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 15));
+      g.save(); g.translate(Math.round(d.x - cx + [0, -5, 5, 0][m.dir]), Math.round(d.y - cy - 12));
       if (m.dir === 1) { g.scale(-1, 1); const q = TOOLROT[2]; g.rotate(q[0] + (q[1] - q[0]) * e); } else g.rotate(ang);
       g.drawImage(ic, -3, -15); g.restore();
     } else if (d.sx === 'rod') {
-      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 13, tx = hx + [0, -10, 10, 0][m.dir], ty = hy - 13;
+      g.strokeStyle = '#a06a30'; g.lineWidth = 1; const hx = d.x - cx, hy = d.y - cy - 10, tx = hx + [0, -10, 10, 0][m.dir], ty = hy - 13;
       g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
     } else if (d.sx === 'wet') {
       g.fillStyle = 'rgba(120,200,255,0.9)'; const k = Math.floor(clock * 3) % 3; g.fillRect(d.x - cx - 6 + k * 4, d.y - cy - 5, 1, 1); g.fillRect(d.x - cx + 4 - k * 3, d.y - cy - 9, 1, 1);
@@ -849,7 +849,7 @@
     const FONT = 'BerryPixel,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
     const text = (s0, x, y, col, size, a) => { const it = BI.iconText(s0), s = it[1]; og.font = Math.round(size) + 'px ' + FONT; if (it[0]) { const k = size / 13, w = og.measureText(s).width; og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.imageSmoothingEnabled = false; og.drawImage(G.icon(it[0]), Math.round(x - w / 2 - 16 * k - (s ? 3 : -8 * k)), Math.round(y - 13 * k), 16 * k, 16 * k); if (s) x += 8 * k; } og.globalAlpha = a == null ? 1 : clamp(a, 0, 1); og.lineWidth = Math.max(3, size / 4); og.strokeStyle = 'rgba(50,34,30,0.9)'; og.strokeText(s, x, y); og.fillStyle = col; og.fillText(s, x, y); og.globalAlpha = 1; };
     const fs = Math.max(12, Math.min(16, z * 4.2));
-    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 44) * z, '#fff8e0', fs, (5 - d) * 1.6); }
+    if (!S.room.interior) for (const n of S.npcs.concat(S.guests)) if (n.st) { const d = Math.hypot(n.st.x - m.x, n.st.y - m.y); if (d < 5) text(n.def.n, (n.st.x * T - cx) * z, (n.st.y * T - cy - 33) * z, '#fff8e0', fs, (5 - d) * 1.6); }
     // 目标卡指着的地方离得远时，主角身边画一个小箭头
     const tg = !S.room.interior && !BI.U.blocking() && BI.game.goalTarget && BI.game.goalTarget();
     if (tg) {
@@ -862,8 +862,8 @@
       }
     }
     for (const f of S.floats) { const k = Math.min(1, f.t * 5), pop = 1 + (f.big ? 0.9 : 0.35) * (1 - k), bo = f.big ? Math.abs(Math.sin(f.t * 10)) * Math.max(0, 1 - f.t * 1.6) * 9 : 0; text(f.text, (f.x * T - cx) * z + (f.dx || 0) * f.t * z * 14, (f.y * T - cy) * z - (1 - Math.pow(1 - Math.min(1, f.t / 1.4), 2.5)) * 34 - bo, f.col, (fs + 1) * pop * (f.big || 1), Math.min(1, (1.4 - f.t) * 2.5)); }
-    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 46) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
-    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 58) * z, '#fff8b0', fs + 2, S.hold.t * 6);
+    if (S.fishing && S.fishing.state === 'bite') text('❗', (m.x * T - cx) * z, (m.y * T - cy - 36) * z - Math.abs(Math.sin(clock * 14)) * 5, '#ff5a4a', fs * 2);
+    if (S.hold) text(D.ITEMS[S.hold.id].n, (m.x * T - cx) * z, (m.y * T - cy - 50) * z, '#fff8b0', fs + 2, S.hold.t * 6);
     if (!S.room.interior) for (const b of W.BUILD) if ((b.name || b.owner) && W.bState(b)) { const X = ((b.x + b.w / 2) * T - cx) * z, Y = ((b.y + b.h) * T - cy - (W.bState(b) === 'tent' ? 50 : b.type === 'house' ? 66 : b.type === 'shop' ? 80 : 88)) * z, d = Math.hypot(b.x + b.w / 2 - m.x, b.y + b.h - m.y); if (X > -100 && X < WW + 100 && d < 7.5) text(b.name || S.save.name + (W.has('home') ? '的家' : '的帐篷'), X, Y, '#fff8e0', fs, (7.5 - d) * 1.2); }
     if (BI.P) BI.P.overlay(og, text, cx, cy, z, clock, fs);
     // 转场：以主角为圆心张开的圆

@@ -278,10 +278,10 @@
       const st = c.n.st; if (!st) continue; const X0 = st.x * T, Y0 = st.y * T;
       if (c.id === 'laoxiong') {
         const sw = c.sw > 0 ? 1 - c.sw / 0.28 : 0, side = c.swd || (st.dir === 1 ? -1 : 1), an = c.sw > 0 ? -PI / 2 - 0.6 * side + side * sw * 2.6 : -PI / 2 + side * 0.5 + Math.sin(clock * 3) * 0.08;
-        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 7 - cx), hy = Math.round(Y0 - 17 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
-        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 7 - cx), y = Math.round(Y0 - 17 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
+        list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const hx = Math.round(X0 + side * 6 - cx), hy = Math.round(Y0 - 11 - cy); for (let k = 0; k <= 11; k++) { const x = Math.round(hx + Math.cos(an) * k), y = Math.round(hy + Math.sin(an) * k); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 3, 3); } for (let k = 0; k <= 11; k++) { g.fillStyle = k > 8 ? '#a8743a' : '#7a4a22'; g.fillRect(Math.round(hx + Math.cos(an) * k), Math.round(hy + Math.sin(an) * k), 1, 1); } } });
+        if (c.sw > 0.05) list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(X0 + side * 6 - cx), y = Math.round(Y0 - 11 - cy); g.strokeStyle = 'rgba(255,240,200,' + (c.sw / 0.28).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, an - side * 0.9, an, side < 0); g.stroke(); } });
       }
-      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 8 - cx), Math.round(Y0 - 19 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
+      if (c.id === 'bobo' && c.tongue > 0) { c.tongue -= 1 / 60; const dx = st.dir === 1 ? -1 : st.dir === 2 ? 1 : 0; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; g.fillRect(Math.round(X0 + dx * 8 - cx), Math.round(Y0 - 14 - cy), dx ? dx * 5 : 1, dx ? 1 : 4); } }); }
     }
     for (const b of spits) { const X0 = b.x * T, Y0 = b.y * T; list.push({ z: Y0 + 40, fn: (g, cx, cy) => { const x = Math.round(X0 - cx), y = Math.round(Y0 - cy); g.strokeStyle = 'rgba(220,250,255,0.95)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 3, 0, PI * 2); g.stroke(); g.fillStyle = 'rgba(180,235,255,0.35)'; g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, 1, 1); } }); halos.push([X0, Y0, 6, '190,240,255', 0.6, 0]); }
     // 平时的小动作
@@ -289,9 +289,9 @@
       if (!n.st || !(n.sgT > 0)) continue;
       const st = n.st, X0 = st.x * T, Y0 = st.y * T, k = 1 - n.sgT / n.sg0;
       switch (n.def.id) {
-        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 42 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
-        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 8 - cx), y = Math.round(Y0 - 19 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
-        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 12 - cx), Math.round(Y0 - 16 + Math.sin(an) * 4 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
+        case 'lizi': { const h = Math.round(Math.abs(Math.sin(k * PI * 2)) * 10); list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { const x = Math.round(X0 + 3 - cx), y = Math.round(Y0 - 33 - h - cy); g.fillStyle = OUT; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = '#a8642a'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = '#6a3a1a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }); break; }
+        case 'bobo': if (k < 0.4) { const L = Math.round(Math.sin((k / 0.4) * PI) * 9), dx = st.dir === 1 ? -1 : 1; list.push({ z: Y0 + 0.5, fn: (g, cx, cy) => { g.fillStyle = '#ff7a9a'; const x = Math.round(X0 + dx * 8 - cx), y = Math.round(Y0 - 14 - cy); g.fillRect(dx > 0 ? x : x - L, y, L, 1); g.fillRect(x + dx * L - (dx > 0 ? 1 : 0), y - 1, 2, 2); if (k < 0.2) { g.fillStyle = '#2a2a3a'; g.fillRect(x + dx * 9, y - 3, 1, 1); } } }); } break;
+        case 'xiaoxue': for (let j = 0; j < 4; j++) { const an = k * PI * 4 + j * 1.57; list.push({ z: Y0 + (Math.sin(an) > 0 ? 1 : -1), fn: (g, cx, cy) => { g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect(Math.round(X0 + Math.cos(an) * 12 - cx), Math.round(Y0 - 12 + Math.sin(an) * 4 - cy), 1, 1); } }); } halos.push([X0, Y0 - 12, 10, '200,235,255', 0.35, 0]); break;
       }
     }
   };
@@ -304,7 +304,7 @@
     if (!S.save || !isle()) return;
     for (const n of S.npcs) {
       if (!n.st || !(n.sgT > 0)) continue;
-      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 46 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
+      const k = 1 - n.sgT / n.sg0, X0 = (n.st.x * T - cx) * z, Y0 = (n.st.y * T - 36 - cy) * z - k * 14 * z / 3, al = Math.min(1, n.sgT * 3, k * 6);
       if (n.def.id === 'amo') { text('Z', X0 + 6 * z / 3, Y0, '#d8e0ff', fs * 0.9, al); text('z', X0 + 14 * z / 3, Y0 - 8 * z / 3, '#d8e0ff', fs * 0.7, al * 0.8); }
       else if (n.def.id === 'laoxiong') { text('♪', X0 + Math.sin(k * 9) * 5 * z / 3, Y0, '#ffd080', fs, al); if (k > 0.35) text('♫', X0 + 10 * z / 3 + Math.sin(k * 9 + 2) * 4, Y0 + 6 * z / 3, '#ffb070', fs * 0.9, al); }
       else if (n.def.id === 'tuanzi') text('♥', X0 + 5 * z / 3, Y0, '#ff8aa8', fs, al);

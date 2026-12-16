@@ -684,7 +684,7 @@
     const pv = h('canvas', { class: 'preview', width: '64', height: '88' }), pg = pv.getContext('2d');
     let dir = 0;
     let rig = null, lk = '', fi = 0, seen = false;
-    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 64, 88); pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0, 64, 88); };
+    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 64, 88); pg.imageSmoothingEnabled = false; pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0, 64, 88); };
     const tm = setInterval(() => { if (!pv.isConnected) { if (seen) clearInterval(tm); return; } seen = true; fi = (fi + 1) % 12; redraw(); }, 80); // 预览里的小人一直在原地走
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
