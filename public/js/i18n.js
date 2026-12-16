@@ -24,6 +24,16 @@
     '春夏秋': 'Spring–Fall', '春夏冬': 'Winter–Summer', '春秋冬': 'Fall–Spring', '夏秋冬': 'Summer–Winter',
     '全年': 'All year', '全天': 'All day', '只在雨天': 'Rain only',
     '空格': 'Space',
+    '冲刺': 'Dash', '闪避！': 'Dodge!',
+    '……终于靠岸了。岛上一个人也没有。': '…Finally, land. Not a soul on this island.',
+    '天黑之前，找块平地把帐篷搭起来吧。': 'Find a flat spot and pitch the tent before dark.',
+    '外星虫子爬出来了！': 'Alien bugs are crawling out!',
+    '点右下的拳头揍它 · 「冲刺」键闪开': 'Tap the fist to punch · Dash to dodge',
+    'J / 空格 揍它 · Shift 冲刺闪开 · 按住蓄力': 'J / Space to punch · Shift to dash · Hold to charge',
+    '打倒从坑里爬出来的外星虫！': 'Beat the alien bugs crawling out of the crater!',
+    '靠近按行动键出拳，连按三下是旋风收尾；冲刺键能闪开它们的扑咬。': 'Get close and press Action to punch; the 3rd hit is a spin finisher. Dash to dodge their bites.',
+    '（舱门“嗤”地一声弹开，一团绿色的小东西滚了出来，盯着满地虫壳看了半天。）': '(The hatch hisses open. A little green blob rolls out and stares at the bug shells everywhere.)',
+    '咕噜！你空手就把它们打趴下了？！我叫奥比。飞船撞坏了……这个给你：万能手套！': 'Gurgle! You beat them bare-handed?! I\'m Obi. My ship crashed… here, take this: the Omni-Glove!',
 
     /* ================= 物品 ================= */
     // 工具

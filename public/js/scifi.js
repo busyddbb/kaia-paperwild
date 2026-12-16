@@ -99,7 +99,7 @@
   // 光柱
   { const c = G.mk(12, 120), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, 'rgba(110,248,224,0)'); gr.addColorStop(0.7, 'rgba(110,248,224,0.35)'); gr.addColorStop(1, 'rgba(160,255,240,0.75)'); g.fillStyle = gr; g.fillRect(2, 0, 8, 120); g.fillStyle = 'rgba(230,255,250,0.5)'; g.fillRect(5, 0, 2, 120); M.beam = c; }
   // 对话头像
-  const portrait = () => { const c = G.mk(48, 48), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#20304a'; g.fillRect(0, 0, 48, 48); g.drawImage(M.alien[0], 0, 0, 22, 24, 2, 2, 44, 48); return c.toDataURL(); };
+  const portrait = () => { const c = G.mk(48, 48), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#20304a'; g.fillRect(0, 0, 48, 48); g.drawImage(M.alien[0], 0, 0, 44, 48, 2, 2, 44, 48); return c.toDataURL(); };
 
   /* ================= 小工具 ================= */
   const ufo = () => S.save && S.save.ufo;
@@ -190,8 +190,10 @@
     BI.R.bolt(); A.play('boom'); A.play('thunder'); BI.R.shake(22); S.freeze = 0.14; if (X.slow) X.slow(0.6);
     game.fx('dust', x + 0.5, y + 0.6, 26, '#b8a890'); game.fx('chip', x + 0.5, y + 0.4, 16, '#7a6450'); game.fx('spark', x + 0.5, y, 18, '#ffb040'); game.fx('spark', x + 0.5, y, 10, '#6af8e0');
     shout('crash', x, y, 30);
-    game.touch(); U().toast('有东西砸进了岛上！过去看看');
-    crash = null; U().hud();
+    crash = null;
+    if (BI.Z && BI.Z.introFight) BI.Z.introFight(x, y); // 坑里马上爬出外星虫：先打一架
+    else U().toast('有东西砸进了岛上！过去看看');
+    game.touch(); U().hud();
   }
 
   /* ================= 零件 ================= */
@@ -219,13 +221,15 @@
   function nearestPart() { const u = ufo(), m = S.me; let best = null, bd = 1e9; for (const p of u.parts) { const r = Math.hypot(p[0] + 0.5 - m.x, p[1] + 0.5 - m.y); if (r < bd) { bd = r; best = p; } } return best; }
 
   /* ================= 见面 / 交零件 ================= */
-  function meet() {
+  // 开场那一架打完：舱门自己弹开，奥比滚出来
+  X.obiPop = function () { setTimeout(() => { const u = ufo(); if (u && !u.met && !U().blocking()) meet(true); else if (u && !u.met) X.obiPop(); }, 700); };
+  function meet(won) {
     const u = ufo(); const por = portrait();
     game.setObj(S.island, u.x, u.y, { k: 'pub', v: 'pod' });
     A.play('door'); game.fx('spark', u.x + 0.5, u.y - 0.5, 12, '#6af8e0');
     U().story([
-      '（舱门“嗤”地一声弹开，一团绿色的小东西滚了出来。）',
-      '咕噜！我叫奥比。飞船撞坏了……没时间解释了，这个给你：万能手套！',
+      won ? '（舱门“嗤”地一声弹开，一团绿色的小东西滚了出来，盯着满地虫壳看了半天。）' : '（舱门“嗤”地一声弹开，一团绿色的小东西滚了出来。）',
+      won ? '咕噜！你空手就把它们打趴下了？！我叫奥比。飞船撞坏了……这个给你：万能手套！' : '咕噜！我叫奥比。飞船撞坏了……没时间解释了，这个给你：万能手套！',
       '举起东西，扔出去！东西撞东西，连得越多越好。小心——追我的飞碟可能马上就到。',
     ], { name: ALIEN, por }, () => {
       u.met = 1; S.save.gmode = 1; scatterParts(); game.touch();
@@ -262,6 +266,7 @@
   X.goal = function () {
     const u = ufo(); if (!u || crash) return null;
     const g2 = X.goal2 && X.goal2(); if (g2) return g2;
+    if (u.fight === 1) return { t: '打倒从坑里爬出来的外星虫！', more: '靠近按行动键出拳，连按三下是旋风收尾；冲刺键能闪开它们的扑咬。', tgt: [u.x + 0.5, u.y + 1.4] };
     if (!u.met) return { t: '有东西从天上掉下来了！过去看看', more: '走到坠落的飞船舱前，按行动键。', tgt: [u.x + 0.5, u.y + 1.4] };
     if (u.have > 0) return { t: '把飞船零件交给' + ALIEN + '（' + u.have + ' 个）', more: '走到飞船舱旁边按行动键。', tgt: [u.x + 0.5, u.y + 1.4] };
     return null;
@@ -509,7 +514,7 @@
     if (!u) {
       if (!isOut() || U().blocking() || S.fishing) return;
       crashT += dt;
-      if (crashT > (W.has('tent') ? 8 : 4)) startCrash(); // 新存档：开场白一结束 4 秒就砸下来
+      if (crashT > (W.has('tent') ? 8 : 5.5)) startCrash(); // 新存档：字幕刚说完就砸下来
       return;
     }
     // 还没打开的飞船舱冒烟

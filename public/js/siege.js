@@ -243,7 +243,8 @@
   const maxHp = () => 5 + pk('heart');
   const need = (lv) => 14 + lv * 11;
   const arc = () => (P() && P().arcade && P().arcade()) || null;
-  const armed = () => !!arc() || !!(S.save && S.save.ufo && S.save.ufo.met); // 见到奥比以后手环就戴上了
+  const fight = () => !!(S.save && S.save.ufo && S.save.ufo.fight === 1); // 开场：陨石坑里爬出来的第一批外星虫
+  const armed = () => !!arc() || !!(S.save && S.save.ufo && (S.save.ufo.met || S.save.ufo.fight === 1)); // 见到奥比以后手环就戴上了
   Z.hero = hero; Z.CARDS = CARDS;
   let pend = 0, cardEl = null, cardOpen = false, regenT = 0;
   Z.xp = function (n, x, y) {
@@ -474,6 +475,10 @@
   let iT = 0, downT = 0, shotT = 0, shotD = 0, hurtT = 0;
   function hurtMe(n, from) {
     const h = hero(); if (!h || iT > 0 || downT > 0 || cardOpen) return;
+    if (S.me.inv > 0) { // 冲刺的无敌时间里躲开了：时间慢一下，奖励一点经验
+      const now = performance.now(); if (now - (hurtMe.lastDodge || 0) > 600) { hurtMe.lastDodge = now; S.floats.push({ text: plain('闪避！'), col: '#9ff8ff', x: S.me.x, y: S.me.y - 1.6, t: 0, big: 1.2 }); A.play('whoosh'); if (X() && X().slow) X().slow(0.35); Z.xp(1); }
+      return;
+    }
     h.hp -= n; iT = 1; hurtT = 0.4; hudKey = '';
     A.play('hurt'); A.play('thump'); R().shake(2.5); S.freeze = 0.07; game.fx('spark', S.me.x, S.me.y - 0.8, 10, '#ff6a8a'); hurtFlash(n >= 2 || h.hp <= 1); buzz(n >= 2 ? 120 : 70); R().punch(0.025);
     if (from) { const d = Math.hypot(S.me.x - from.x, S.me.y - from.y) || 1, ux = (S.me.x - from.x) / d, uy = (S.me.y - from.y) / d; S.me.vx += ux * 7; S.me.vy += uy * 7; R().kick(ux * 4, uy * 3); }
@@ -501,7 +506,8 @@
     for (const [i, t] of bigs) { if (t - dt <= 0) bigs.delete(i); else bigs.set(i, t - dt); }
     if (!isle()) return; // 室内：外面的一切先停住
     // 什么时候来
-    if (!sg) {
+    if (fight()) introTick(dt);
+    else if (!sg) {
       const a = arc();
       if (a) { if (arcTowers && S.save.ufo && S.save.ufo.met) { arcTowers = 0; giveArcTowers(); } if (a.t > 6) startSiege(); }
       else if (!U.blocking() && !S.fishing && !(M().raid && M().raid()) && !(X() && (X().event() || X().crashing())) && !(P() && P().event && P().event())) { if ((cd -= dt) <= 0) startSiege(); }
@@ -544,6 +550,7 @@
       const knock = () => { a.x += a.kx * dt; a.y += a.ky * dt; a.kx *= Math.pow(0.0015, dt); a.ky *= Math.pow(0.0015, dt); a.x = Math.max(1, Math.min(room.W - 1, a.x)); a.y = Math.max(1, Math.min(room.H - 1, a.y)); };
       if (a.frz > 0) { a.frz -= dt; knock(); if (a.frz <= 0) burst(a, 0, 0, ICE, 5); continue; } // 冻住：只会被打飞
       if (a.stun > 0) { a.stun -= dt; knock(); continue; } // 撞晕了
+      if (a.hst > 0) { a.hst -= dt; knock(); continue; } // 挨打硬直：被打的一瞬间动不了
       // 铁皮机甲：冲撞（先在地上亮一道红线，躲开就撞空）
       if (a.chg) {
         const c = a.chg; c.t += dt;
@@ -560,7 +567,7 @@
       }
       if (a.fear > 0) a.fear -= dt;
       // 目标：离主角近就追主角，否则去打基地
-      const dm = Math.hypot(me.x - a.x, me.y - a.y), tgMe = !down && dm < (K.ranged ? 6 : 4.2);
+      const dm = Math.hypot(me.x - a.x, me.y - a.y), tgMe = !down && (a.hunt || dm < (K.ranged ? 6 : 4.2));
       let tx = tgMe ? me.x : core.x, ty = tgMe ? me.y : core.y;
       if (a.fear > 0) { tx = a.x + (a.x - me.x) * 3; ty = a.y + (a.y - me.y) * 3; } // 吓跑：背着主角跑
       const d = Math.hypot(tx - a.x, ty - a.y) || 0.01;
@@ -637,6 +644,7 @@
 
   /* ================= 手环：自动开火 ================= */
   function fire(dt) {
+    if (!arc() && !(S.save.ufo && S.save.ufo.met)) return; // 开场还没拿到手环：只能用拳头
     if ((fireCd -= dt) > 0 || downT > 0 || U.blocking() || S.fishing) return;
     const me = S.me, R0 = 6;
     let best = null, bd = R0;
@@ -784,15 +792,62 @@
     for (const a of foes) { if (a.rise > 0 || a.cap) continue; const d = Math.min(Math.hypot(a.x - c.x, a.y - c.y), Math.hypot(a.x - m.x, a.y - m.y) - 0.15); if (d < bd + KIND[a.k].r * 0.6) { bd = d; best = a; } }
     return best;
   }
+  /* 近战：三连击（第三下是旋风收尾）+ 冲刺中出手伤害更高 + 按住蓄力、松手旋风斩 */
+  let combo = 0, comboT = -9, chargeT = 0, chargeOn = false;
+  const tool = () => (game.hasTool('axe') ? 'axe' : 'shovel');
   function melee(a) {
-    const me = S.me, d = Math.hypot(a.x - me.x, a.y - me.y) || 1, ux = (a.x - me.x) / d, uy = (a.y - me.y) / d;
-    game.swing(game.hasTool('axe') ? 'axe' : 'shovel', 0.26); A.play('chop'); A.play('slash'); A.play('thump');
-    const [dm, crit] = dmgOf(3 + 2 * pk('punch'));
-    me.vx += ux * 4.5; me.vy += uy * 3.5; // 往前一冲
-    fxs.push({ k: 'slash', x: me.x + ux * 0.5, y: me.y - 0.55 + uy * 0.35, an: Math.atan2(uy * 0.8, ux), t: 0, life: 0.17, crit });
+    const me = S.me, now = performance.now() / 1000;
+    combo = now - comboT < 0.62 ? (combo + 1) % 3 : 0; comboT = now;
+    if (combo === 2) return spin(false);
+    const d = Math.hypot(a.x - me.x, a.y - me.y) || 1, ux = (a.x - me.x) / d, uy = (a.y - me.y) / d, dashHit = !!me.dash || now - (me.dashEnd || -9) < 0.22;
+    game.swing(tool(), combo ? 0.2 : 0.24); me.act.alt = combo; A.play('chop'); A.play('slash'); A.play('thump');
+    const [dm, crit0] = dmgOf((3 + 2 * pk('punch')) * (combo ? 1.15 : 1) * (dashHit ? 1.6 : 1)), crit = crit0 || dashHit;
+    me.vx += ux * (dashHit ? 7 : 4.5); me.vy += uy * (dashHit ? 5 : 3.5); // 往前一冲
+    fxs.push({ k: 'slash', x: me.x + ux * 0.5, y: me.y - 0.55 + uy * 0.35, an: Math.atan2(uy * 0.8, ux), t: 0, life: 0.17, crit, flip: combo === 1 });
     R().kick(ux * (crit ? 4 : 2.6), uy * (crit ? 3 : 2)); R().shake(1.5); S.freeze = crit ? 0.1 : 0.065; buzz(crit ? 35 : 18); if (crit) R().punch(0.035);
-    hurtFoe(a, dm, me, 4 + 1.5 * pk('punch'), 'melee', crit);
+    hurtFoe(a, dm, me, (4 + 1.5 * pk('punch')) * (dashHit ? 1.5 : 1), 'melee', crit); a.hst = 0.3;
     if (!a.dead && P() && P().hit) P().hit('fight', a.x, a.y);
+  }
+  function spin(charged) {
+    const me = S.me, R0 = charged ? 2.3 : 1.7, mul = charged ? 2.6 : 1.7;
+    game.swing(tool(), charged ? 0.42 : 0.32); me.act.spin = 1; A.play('whoosh'); A.play('slash'); A.play('thump'); if (charged) A.play('boom');
+    fxs.push({ k: 'spin', x: me.x, y: me.y - 0.4, t: 0, life: charged ? 0.38 : 0.28, r: R0, crit: charged });
+    let n = 0;
+    for (const a of foes.slice()) {
+      if (a.rise > 0 || a.cap || a.dead) continue;
+      if (Math.hypot(a.x - me.x, a.y - me.y) > R0 + KIND[a.k].r) continue;
+      const [dm, crit] = dmgOf((3 + 2 * pk('punch')) * mul); hurtFoe(a, dm, me, charged ? 11 : 8, 'melee', crit || charged); a.hst = 0.45; n++;
+      if (!a.dead && P() && P().hit) P().hit('fight', a.x, a.y);
+    }
+    R().shake(charged ? 6 : 3.5); R().punch(charged ? 0.07 : 0.045); S.freeze = n ? (charged ? 0.14 : 0.1) : 0.03; buzz(charged ? 60 : 40);
+    if (charged && X() && X().ring) X().ring(me.x, me.y, R0, '255,230,140');
+    combo = 0; comboT = -9;
+  }
+  const holdHit = {
+    start() { chargeT = 0; chargeOn = false; },
+    tick(t) { chargeT = t; if (t > 0.5 && !chargeOn) { chargeOn = true; A.play('charge'); game.fx('spark', S.me.x, S.me.y - 0.9, 6, '#ffe070'); } },
+    end() { const on = chargeOn; chargeOn = false; chargeT = 0; if (on && !U.blocking()) spin(true); },
+  };
+  Z.chargeK = () => (chargeOn ? 1 : chargeT > 0.15 ? Math.min(1, chargeT / 0.5) * 0.6 : 0);
+  // 开场：陨石坑里爬出三只外星虫，赤手空拳打完，奥比才出来
+  let introN = 0, introT = 0, introPend = false;
+  Z.introFight = function (x, y) {
+    const u = S.save.ufo; if (window.__noIntroFight) { u.fight = 2; U.toast(plain('有东西砸进了岛上！过去看看')); return; }
+    u.fight = 1; introN = 0; introT = 0; introPend = true;
+    const touch = document.body.classList.contains('touch');
+    setTimeout(() => banner('外星虫子爬出来了！', touch ? '点右下的拳头揍它 · 「冲刺」键闪开' : 'J / 空格 揍它 · Shift 冲刺闪开 · 按住蓄力', 'warn'), 700);
+    [[-1.2, 1.1], [1.3, 1.0], [0.1, 1.7]].forEach(([dx, dy], i) => setTimeout(() => {
+      if (!fight()) return;
+      const a = spawn('grub', x + 0.5 + dx, y + 0.6 + dy); a.hunt = 1; a.hp = a.max = 4; a.sp *= 0.75; a.rise = 0.7; a.atk = 1.2; introN++;
+      game.fx('dust', a.x, a.y, 8, '#b8a890'); A.play('portal'); R().shake(1.5);
+      if (i === 2) introPend = false;
+    }, 1100 + i * 700));
+  };
+  function introTick(dt) {
+    const u = S.save.ufo;
+    if (!introPend && introN === 0 && !foes.length) return Z.introFight(u.x, u.y); // 读档回来：重新爬出来
+    if (introPend || foes.length) return;
+    if ((introT += dt) > 1.0) { u.fight = 2; hudKey = ''; game.touch(); if (X() && X().obiPop) X().obiPop(); }
   }
   function capture(a) {
     a.cap = 0.6; a.kx = a.ky = 0; A.play('capture'); R().shake(2);
@@ -833,7 +888,7 @@
       const A_ = game.A_, a = frontFoe();
       if (a) {
         if (X().mode() === 1 && capOk(a)) return A_('cap', '收编' + KIND[a.k].n, 'g_grav', () => capture(a));
-        return A_('hit', '打外星人', 'cd_fist', () => melee(a), { repeat: 1 });
+        return A_('hit', '打外星人', 'cd_fist', () => melee(a), { hold: holdHit });
       }
       const f = game.front(), o = W.objAt(S.island, f.x, f.y, S.t);
       if (o && o.k === 'f' && TW[o.v]) {
@@ -912,9 +967,9 @@
       list.push({ z: Y0, fn: (g, cx, cy) => {
         const fx = Math.round(X0 - cx + ox), fy = Math.round(Y0 - cy - hov + rise * 10 + oy);
         g.globalAlpha = al; g.save(); g.translate(fx, fy); g.scale(a.dir < 0 ? -sx : sx, sy);
-        g.drawImage(s, -K.w / 2, -K.h);
+        g.drawImage(s, -K.w / 2, -K.h, K.w, K.h);
         if (!fl) g.drawImage(eyeSpr(a.k, f, lx, ly, est), -K.w / 2, -K.h);
-        if (frz) { g.globalAlpha = al * 0.55; g.drawImage(G.white(s0), -K.w / 2, -K.h); }
+        if (frz) { g.globalAlpha = al * 0.55; g.drawImage(G.white(s0), -K.w / 2, -K.h, K.w, K.h); }
         g.restore(); g.globalAlpha = 1;
         if (frz) { g.strokeStyle = 'rgba(200,240,255,0.9)'; g.lineWidth = 1; g.strokeRect(fx - K.w / 2 - 1.5, fy - K.h - 1.5, K.w + 3, K.h + 3); g.fillStyle = '#ffffff'; g.fillRect(fx - K.w / 2, fy - K.h, 2, 1); g.fillRect(fx + K.w / 2 - 3, fy - 3, 1, 2); }
         if (stun) for (let k = 0; k < 3; k++) { const an = a.t * 6 + k * 2.09; g.fillStyle = k ? '#ffe070' : '#ffffff'; g.fillRect(Math.round(fx + Math.cos(an) * K.w * 0.4), Math.round(fy - K.h - 3 + Math.sin(an) * 2), 2, 2); } // 头上转圈的星星
@@ -959,13 +1014,20 @@
         g.lineTo(Math.round(e.x2 * T - cx), Math.round(e.y2 * T - cy)); g.stroke(); } });
       else if (e.k === 'ring' || e.k === 'pull') list.push({ z: e.y * T - 2, fn: (g, cx, cy) => { const r = (e.k === 'pull' ? 0.3 + 0.7 * k : 0.3 + 0.7 * (1 - k)) * e.r * T; g.strokeStyle = 'rgba(' + e.col + ',' + (k * 0.85).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.round(e.x * T - cx), Math.round(e.y * T - cy), r, r * 0.55, 0, 0, PI * 2); g.stroke(); } });
       else if (e.k === 'slash') list.push({ z: 1e6, fn: (g, cx, cy) => { // 刀光：一道弯弯的白弧
-        const x = Math.round(e.x * T - cx), y = Math.round(e.y * T - cy), sw = Math.min(1, (1 - k) * 3.5), r = 11 + (1 - k) * 5 + (e.crit ? 3 : 0), a0 = e.an - 1.25, a1 = a0 + 2.5 * sw;
+        const x = Math.round(e.x * T - cx), y = Math.round(e.y * T - cy), sw = Math.min(1, (1 - k) * 3.5), r = 11 + (1 - k) * 5 + (e.crit ? 3 : 0), a0 = e.flip ? e.an + 1.25 - 2.5 * sw : e.an - 1.25, a1 = e.flip ? e.an + 1.25 : a0 + 2.5 * sw;
         g.lineCap = 'round'; g.strokeStyle = e.crit ? 'rgba(255,220,90,' + k.toFixed(2) + ')' : 'rgba(255,255,255,' + k.toFixed(2) + ')'; g.lineWidth = e.crit ? 5 : 4; g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke();
         g.strokeStyle = 'rgba(255,240,170,' + (k * 0.8).toFixed(2) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r - 4, a0 + 0.3, a1); g.stroke(); g.lineCap = 'butt';
+      } });
+      else if (e.k === 'spin') list.push({ z: e.y * T + 6, fn: (g, cx, cy) => { // 旋风斩：绕身一圈的刀光
+        const x = Math.round(e.x * T - cx), y = Math.round(e.y * T - cy), p = 1 - k, r = e.r * T * (0.5 + 0.5 * Math.min(1, p * 2)), c = e.crit ? '255,220,110' : '255,255,255';
+        g.lineCap = 'round';
+        for (let j = 0; j < 3; j++) { const a0 = p * PI * 2.8 - j * 0.55; g.strokeStyle = 'rgba(' + c + ',' + (k * (1 - j * 0.3)).toFixed(2) + ')'; g.lineWidth = (e.crit ? 5 : 4) - j; g.beginPath(); g.ellipse(x, y, r, r * 0.55, 0, a0, a0 + 2.2); g.stroke(); }
+        g.lineCap = 'butt';
       } });
       else if (e.k === 'muz') list.push({ z: 1e6, fn: (g, cx, cy) => { const x = Math.round(e.x * T - cx), y = Math.round(e.y * T - cy), r = 1 + Math.round(k * 3); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = 'rgba(160,255,240,0.9)'; g.fillRect(x - r - 1, y, r * 2 + 3, 1); g.fillRect(x, y - r - 1, 1, r * 2 + 3); } });
       if (e.k === 'beam' || e.k === 'bolt') halos.push([e.x2 * T, e.y2 * T, 8, e.col, k, 0]);
       if (e.k === 'muz') halos.push([e.x * T, e.y * T, 9, '160,255,240', k, 0]);
+      if (e.k === 'spin') halos.push([e.x * T, e.y * T, e.r * T, e.crit ? '255,220,90' : '200,240,255', k * 0.35, 0]);
       if (e.k === 'slash') halos.push([e.x * T, e.y * T, 9, e.crit ? '255,220,90' : '255,255,255', k * 0.25, 0]);
     }
     // 炮塔：放大的发光；拿着炮塔时显示射程
@@ -1053,7 +1115,7 @@
     if (pend > 0 && !cardOpen && !blk0() && !(X() && X().crashing && X().crashing()) && downT <= 0 && !(Z.pose && Z.pose())) openCards(); // 胜利姿势做完再弹卡
     // 第一次拿到手环：说一声
     const h = hero();
-    if (h && armed() && !h.intro && !arc() && isle() && !blk0()) { h.intro = 1; game.give('f_laser', 1); setTimeout(() => banner('外星手环', '会自动打最近的外星人', 'won'), 2500); setTimeout(() => U.toast(plain('奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打')), 5500); }
+    if (h && armed() && !fight() && S.save.ufo && S.save.ufo.met && !h.intro && !arc() && isle() && !blk0()) { h.intro = 1; game.give('f_laser', 1); setTimeout(() => banner('外星手环', '会自动打最近的外星人', 'won'), 2500); setTimeout(() => U.toast(plain('奥比送你一座激光塔，摆在飞船舱旁边，外星人来了它会帮你打')), 5500); }
   };
 
   /* ================= 冲分 → 3 分钟外星围城；每日挑战 ================= */

@@ -7,7 +7,7 @@
   G.mk = mk;
   // 同一张图的纯白剪影（被砍中、被敲中时闪一下）
   const whites = new WeakMap();
-  G.white = (s) => { let w = whites.get(s); if (!w) { w = mk(s.width, s.height); const g = w.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fffdf4'; g.fillRect(0, 0, s.width, s.height); whites.set(s, w); } return w; };
+  G.white = (s) => { let w = whites.get(s); if (!w) { w = mk(s.width, s.height); const g = w.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fffdf4'; g.fillRect(0, 0, s.width, s.height); w.hd = s.hd; whites.set(s, w); } return w; };
 
   /* 小画板 */
   class P {

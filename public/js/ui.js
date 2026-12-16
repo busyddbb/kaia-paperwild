@@ -78,6 +78,7 @@
     let aid = null;
     $('btnA').addEventListener('pointerdown', (e) => { e.preventDefault(); aid = e.pointerId; try { $('btnA').setPointerCapture(aid); } catch (_) {} game().press(); });
     for (const ev of ['pointerup', 'pointercancel']) $('btnA').addEventListener(ev, (e) => { if (e.pointerId === aid) { aid = null; game().release(); } });
+    const bd = $('btnD'); if (bd) { bd.replaceChildren(h('b', null, '»'), h('small', null, '冲刺')); bd.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); game().dash(); }); }
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     if (coarse) document.body.classList.add('touch');
     window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
@@ -188,6 +189,11 @@
     tb.append(el);
     while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
     setTimeout(() => el.classList.add('out'), 2800); setTimeout(() => el.remove(), 3300);
+  };
+  // 电影字幕：屏幕上方一句一句淡入淡出，不挡操作
+  U.caption = function (lines) {
+    let box = $('caption'); if (!box) { box = h('div', { id: 'caption' }); document.body.append(box); }
+    lines.forEach((t, i) => setTimeout(() => { const el = h('div', { class: 'cap' }, t); box.replaceChildren(el); setTimeout(() => el.classList.add('out'), 2900); setTimeout(() => el.remove(), 3400); }, i * 3300));
   };
   U.catchPopup = function (id, isNew, kind) {
     const d = item(id), sp = d.sp;
@@ -675,11 +681,11 @@
     const box = $('title'); titleOn = true; box.style.display = 'flex';
     const look = save ? save.look.slice() : [1, Math.floor(Math.random() * 6), Math.floor(Math.random() * 8), Math.floor(Math.random() * 8), 0, 0, 0];
     while (look.length < 7) look.push(0);
-    const pv = h('canvas', { class: 'preview', width: '32', height: '44' }), pg = pv.getContext('2d');
+    const pv = h('canvas', { class: 'preview', width: '64', height: '88' }), pg = pv.getContext('2d');
     let dir = 0;
     let rig = null, lk = '', fi = 0, seen = false;
-    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 32, 44); pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0); };
-    const tm = setInterval(() => { if (!pv.isConnected) { if (seen) clearInterval(tm); return; } seen = true; fi = (fi + 1) % 8; redraw(); }, 115); // 预览里的小人一直在原地走
+    const redraw = () => { const k = look.join(','); if (k !== lk) { lk = k; rig = G.makeRig(G.lookToOpts(look)); } pg.clearRect(0, 0, 64, 88); pg.drawImage(rig.fr(dir, 'walk', fi), 0, 0, 64, 88); };
+    const tm = setInterval(() => { if (!pv.isConnected) { if (seen) clearInterval(tm); return; } seen = true; fi = (fi + 1) % 12; redraw(); }, 80); // 预览里的小人一直在原地走
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
     const name = h('input', { class: 'inp', maxlength: '8', placeholder: '给自己起个名字', value: save ? save.name : '' });

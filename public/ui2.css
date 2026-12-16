@@ -369,3 +369,14 @@ body.touch .card .ckey{display:none}
 #hurtfx.big{background:radial-gradient(ellipse at center,rgba(255,0,40,0) 38%,rgba(255,20,50,.78) 100%)}
 #hurtfx.on{animation:hurtfx .5s ease-out}
 @keyframes hurtfx{0%{opacity:1}100%{opacity:0}}
+
+/* 冲刺键（手机）：在行动键左下，小一号 */
+#abtn #btnD{width:58px;height:58px;border:0;border-image:none;border-radius:50%;background:rgba(40,60,90,.62);color:#bff8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;margin-bottom:92px;margin-right:-2px;box-shadow:inset 0 0 0 3px rgba(160,240,255,.55),0 3px 0 rgba(0,0,0,.3)}
+#abtn #btnD b{font-size:24px;line-height:.9}#abtn #btnD small{font-size:11px!important;font-weight:900}
+#abtn #btnD:active{transform:translateY(3px);filter:brightness(1.2)}
+@media (max-width:700px){#abtn #btnD{width:50px;height:50px;margin-bottom:84px}#abtn #btnD b{font-size:20px}}
+/* 开场字幕 */
+#caption{position:absolute;left:50%;top:22%;transform:translateX(-50%);pointer-events:none;z-index:30;width:min(90vw,560px);text-align:center}
+#caption .cap{display:inline-block;color:#fff8e8;font-weight:800;font-size:clamp(15px,2.4vw,20px);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.5);padding:6px 16px;background:linear-gradient(90deg,transparent,rgba(20,14,30,.55) 18%,rgba(20,14,30,.55) 82%,transparent);animation:capin .6s ease-out;transition:opacity .5s}
+#caption .cap.out{opacity:0}
+@keyframes capin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}

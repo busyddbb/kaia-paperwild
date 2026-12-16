@@ -207,7 +207,7 @@
   // 每个人隔一阵做一次：团子蹦两下、阿墨打哈欠、栗子抛橡果、波波吐舌头抓虫、老熊哼歌、小雪原地转一圈
   /* 居民这一帧的姿势（render.js 来问）：打架、躲、坐、吐泡泡、施法、欢呼、沮丧、招牌小动作 */
   C.npcPose = function (n, clock) {
-    const id = n.def.id, ph = n.i * 0.37, run = () => ({ p: 'run', i: Math.floor((clock + ph) * 15) % 8 });
+    const id = n.def.id, ph = n.i * 0.37, run = () => ({ p: 'run', i: Math.floor((clock + ph) * 22.5) % 12 });
     if (n.cheerT > 0) return { p: 'cheer', i: Math.floor((clock + ph) * 6) % 2 };
     if (n.sadT > 0) return { p: 'sad', i: Math.floor(clock * 2) % 2 };
     const c = n.hold && n.hold.sg ? crew.find((q) => q.n === n) : null;

@@ -605,17 +605,34 @@
     const a = actInfo();
     press = { t: 0, a, rep: !!(a && a.repeat) };
     if (a && (a.pick || a.pickAt)) return; // 等松手
+    if (a && a.hold) a.hold.start();
     if (a && a.run) a.run();
   };
   game.release = function () {
     const p = press; press = null;
+    if (p && p.a && p.a.hold) p.a.hold.end(p.t);
     if (p && p.a && (p.a.pick || p.a.pickAt) && p.t < LONG && !busy()) p.a.run();
   };
   game.pressing = () => !!press;
+  // 冲刺闪避：朝摇杆方向（没按方向就朝面前）一冲，前一小段无敌；冲完 0.2 秒内出手是「冲刺斩」
+  game.dash = function () {
+    const m = S.me;
+    if (!S.started || U().blocking() || S.fishing || S.hold || S.carry || m.dash || (m.dashCd || 0) > 0 || S.room.interior) return false;
+    const k = S.keys;
+    let ix = (k.ArrowRight || k.d || k.D ? 1 : 0) - (k.ArrowLeft || k.a || k.A ? 1 : 0) + S.joy.x, iy = (k.ArrowDown || k.s || k.S ? 1 : 0) - (k.ArrowUp || k.w || k.W ? 1 : 0) + S.joy.y;
+    if (Math.hypot(ix, iy) < 0.25) { ix = m.dir === 1 ? -1 : m.dir === 2 ? 1 : 0; iy = m.dir === 3 ? -1 : m.dir === 0 ? 1 : 0; }
+    const d = Math.hypot(ix, iy) || 1;
+    m.dash = { t: 0, ux: ix / d, uy: iy / d }; m.dashCd = 0.48; m.inv = 0.24; m.lock = 0; m.act = null; S.auto = null;
+    if (Math.abs(ix) > Math.abs(iy) * 1.2) m.dir = ix < 0 ? 1 : 2; else m.dir = iy < 0 ? 3 : 0;
+    A.play('whoosh'); fx('puff', m.x, m.y - 0.05, 4, '#e8f4d0');
+    if (BI.Z && BI.Z.xp) { /* 冲刺本身不给经验 */ }
+    return true;
+  };
   function updPress(dt) {
     const p = press; if (!p) return;
     p.t += dt;
-    if (U().blocking()) { press = null; return; }
+    if (U().blocking()) { if (p.a && p.a.hold) p.a.hold.end(0); press = null; return; }
+    if (p.a && p.a.hold) { p.a.hold.tick(p.t); return; } // 按住蓄力
     if (p.a && (p.a.pick || p.a.pickAt)) {
       if (p.t >= LONG) { press = null; (p.a.pick || p.a.pickAt)(); touch(); U().hud(); BI.R.shake(1); }
       return;
@@ -1123,7 +1140,8 @@
         else { S.auto = null; m.vx = m.vy = 0; faceTo(a.face); if (a.act === 'interact') game.act(); else if (a.act === 'exit') game.exitHouse(); }
       }
     }
-    const mag = Math.hypot(ix, iy), want = mag > 0.25 && m.lock <= 0 && !S.hold;
+    if (m.dashCd > 0) m.dashCd -= dt; if (m.inv > 0) m.inv -= dt;
+    const mag = Math.hypot(ix, iy), want = mag > 0.25 && m.lock <= 0 && !S.hold && !m.dash;
     let tvx = 0, tvy = 0, moved = false;
     m.moving = false; if (!want) { m.runT = 0; m.run = 1; }
     if (want) {
@@ -1137,7 +1155,11 @@
     }
     // 起步和停下都带一点缓冲，不会一顿一顿的
     const ak = Math.min(1, dt * (tvx || tvy ? 15 : 24));
-    m.vx += (tvx - m.vx) * ak; m.vy += (tvy - m.vy) * ak;
+    if (m.dash) { // 冲刺：先猛后缓
+      const q = (m.dash.t += dt) / 0.2;
+      if (q >= 1) { m.dash = null; m.dashEnd = performance.now() / 1000; m.vx *= 0.35; m.vy *= 0.35; }
+      else { const sp = 15.5 * (1 - q * 0.55); m.vx = m.dash.ux * sp; m.vy = m.dash.uy * sp; m.run = 1.6; }
+    } else { m.vx += (tvx - m.vx) * ak; m.vy += (tvy - m.vy) * ak; }
     if (!tvx && Math.abs(m.vx) < 0.25) m.vx = 0;
     if (!tvy && Math.abs(m.vy) < 0.25) m.vy = 0;
     if (m.vx || m.vy) {
@@ -1145,7 +1167,7 @@
       if (dx) { if (canStand(m.x + dx, m.y)) { m.x += dx; moved = true; } else m.vx = 0; }
       if (dy) { if (canStand(m.x, m.y + dy)) { m.y += dy; moved = true; } else m.vy = 0; }
       if (moved) {
-        m.moving = Math.hypot(m.vx, m.vy) > 0.8; m.walkT += dt * (m.run || 1); m.push = 0;
+        m.moving = Math.hypot(m.vx, m.vy) > 0.8; m.walkT += dt * (m.dash ? 2.2 : m.run || 1); m.push = 0;
         stepT -= dt; if (stepT <= 0) { stepT = 0.3; const gt = W.gAt(S.room, Math.floor(m.x), Math.floor(m.y)), GT = W.G; A.play('step', gt === GT.SAND ? 'sand' : gt === GT.PLAZA || gt === GT.PATH || gt === GT.PAVE ? 'stone' : gt === GT.BRIDGE || gt === GT.FLOOR ? 'wood' : 'grass'); }
         printT -= dt;
         if (printT <= 0 && m.moving) { // 脚印和脚边的尘土
@@ -1467,7 +1489,8 @@
   };
   function intro() {
     S.me.dir = 0;
-    lines(['（……终于靠岸了。小船搁在沙滩上，船底还在往里渗水。）', '（岛上一个人也没有，连一条小路都没有。腰上挂着一把旧斧头和一把旧铲子，背包里只有帐篷和一捆生火的东西。）', '（天黑之前，找块平地把帐篷搭起来，再生一堆火吧。）'], { name: S.save.name, por: G.portrait(G.lookToOpts(S.save.look)) }, () => U().hud());
+    // 不挡操作：一上来就能走，字幕在上面自己淡出
+    U().hud(); U().caption(['……终于靠岸了。岛上一个人也没有。', '天黑之前，找块平地把帐篷搭起来吧。']);
   }
   // 老存档：开荒剧情算作已经走完（帐篷、营火、团子、工作台、公告板、码头、卡皮的小摊都在）
   function oldFlags() { const f = { v: 2 }; W.STORY.forEach((k) => (f[k] = 1)); f.pier = 1; f.antler = 1; if (game.oldVisitorFlags) Object.assign(f, game.oldVisitorFlags()); return f; }
@@ -1658,6 +1681,7 @@
       S.keys[k] = true;
       if (e.repeat) return;
       if (ACT_KEYS.includes(k)) game.press();
+      else if (k === 'Shift' || k === 'l' || k === 'L' || k === 'c' || k === 'C') game.dash();
       else if (k >= '1' && k <= '8') { A.play('sel', { dir: Math.sign(+k - 1 - S.save.sel) }); game.select(+k - 1); }
       else if (k === 'q' || k === 'Q') { game.select((S.save.sel + D.HOT - 1) % D.HOT); A.play('sel', { dir: -1 }); }
       else if (k === 'r' || k === 'R') { game.select((S.save.sel + 1) % D.HOT); A.play('sel', { dir: 1 }); }
