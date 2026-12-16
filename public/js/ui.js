@@ -103,7 +103,11 @@
     });
     const dl = game().daily(), dp = $('daily');
     dp.style.display = W.has('board') ? '' : 'none'; // 公告板立起来以后才有每日清单
-    dp.replaceChildren(ic('ui_list', 'sm'), tx('清单'), h('span', { class: 'pips' }, dl.tasks.map((q) => h('i', { class: q.done ? 'on' : '' })))); dp.classList.toggle('done', dl.all);
+    { // 清单小卡：直接写出下一件要做的事和进度，不再是三个看不懂的小方块
+      const nx = dl.tasks.find((q) => !q.done);
+      dp.replaceChildren(ic('ui_list', 'sm'), h('b', { class: 'dn' }, dl.n + '/3'), nx ? h('span', { class: 'dt' }, nx.label) : h('span', { class: 'dt' }, '今天的清单全部完成！'), nx ? h('span', { class: 'dc' }, nx.cur + '/' + nx.goal) : null);
+      dp.classList.toggle('done', dl.all);
+    }
     wolfPill();
     // 目标卡：只有一行建议；点一下展开说明（开荒时是剧情的下一步，之后是新手引导和正在攒材料的建设项目）
     const sg = game().storyGoal(), costs = (pj) => h('span', { class: 'costs' }, pj.cost.map((c) => h('span', { class: 'cost' + (c.have >= c.n ? ' ok' : '') }, c.k === 'coins' ? [ic('ui_coin', 'sm'), c.n.toLocaleString()] : [ic(c.k, 'sm'), Math.min(c.have, c.n) + '/' + c.n])));
@@ -263,7 +267,7 @@
   /* ---------- 窗口 ---------- */
   U.close = function () {
     if (!modal) return;
-    const m = modal; modal = null; $('modal').style.display = 'none'; $('modal').replaceChildren();
+    const m = modal; modal = null; $('modal').style.display = 'none'; $('modal').replaceChildren(); document.body.classList.remove('winopen');
     A.play('close');
     S.keys = {};
     if (m.onClose) m.onClose();
@@ -274,7 +278,7 @@
     modal = { refresh: o.refresh, onClose: o.onClose, sticky: o.sticky };
     const m = /^(\S+) (.*)$/.exec(title), tic = m && (m[1][0] === '@' ? m[1].slice(1) : TITLE_IC[m[1]]);
     const el = h('div', { class: 'win ' + (o.cls || '') }, h('div', { class: 'wtitle' }, h('span', null, tic ? [ic(tic), m[2]] : title), o.sticky ? null : btn('✕', U.close, 'x')), body);
-    $('modal').replaceChildren(el); $('modal').style.display = 'flex';
+    $('modal').replaceChildren(el); $('modal').style.display = 'flex'; document.body.classList.add('winopen'); // 开着窗口时开场字幕先藏起来
     S.keys = {}; S.joy.x = S.joy.y = 0;
     return el;
   }
@@ -478,14 +482,14 @@
     const order = { ok: 0, lack: 1, lock: 2, done: 3 };
     return h('div', { class: 'list' },
       h('div', { class: 'note y' }, h('b', null, W.TOWN_LV[lv] + '　', h('span', { class: 'stars' }, '★'.repeat(lv + 1), h('i', null, '★'.repeat(2 - lv)))), h('div', null, `已经建好 ${done} / ${list.length} 个项目。材料放在背包或家里的储物柜都算数。`),
-        h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${(done / list.length) * 100}%` }), h('span', null, done === list.length ? '全部建成！' : '砍树得木材，铲子敲石头得石头和铁矿'))),
+        h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${(done / list.length) * 100}%` }), h('span', null, done === list.length ? '全部建成！' : `${done} / ${list.length}`)), done < list.length && h('div', { class: 'dim sm' }, '砍树得木材，铲子敲石头得石头和铁矿，挖树根得树根。')),
       appealNote(),
       list.slice().sort((a, b) => order[a.st] - order[b.st]).map(row).filter(Boolean));
   }
   // 人气：五颗星，每颗代表一位坐船来的访客
   function appealNote() {
     const g = game(); if (!W.has('stall')) return null;
-    const ap = g.appeal(), n = D.VISITORS.filter(([, need]) => ap >= need).length, nx = g.nextVisitor(), v = g.visitorNow();
+    const ap = g.appeal(), nx = g.nextVisitor(), v = g.visitorNow(), n = nx || v ? D.VISITORS.filter(([, need]) => ap >= need).length : 5; // 邻居都搬来了就是满星
     const vd = v && D.NPCS.find((x) => x.id === v.id);
     const hint = v ? (v.ok ? `${vd.n}正在码头东边的沙滩上露营。小屋盖好的第二天早上，就会搬进来。` : `${vd.n}正在码头东边的沙滩上露营，想要一样「${D.KIND_N[v.w]}」。`) : nx && ap >= nx.need ? '人气够了！新的访客白天会坐船到码头，去看看吧。' : nx ? `再热闹一点，也许会有新的访客坐船来（人气 ${ap}/${nx.need}）。盖新建筑、种花、在外面摆家具都能让人气变高。` : '岛上已经住满了邻居！';
     return h('div', { class: 'note p' }, h('b', null, '人气　', h('span', { class: 'stars' }, '★'.repeat(n), h('i', null, '★'.repeat(5 - n)))), h('div', null, hint));
@@ -500,6 +504,7 @@
   /* 手册：图鉴 / 成就 / 居民 */
   const hrs = (s) => (s.h0 === 0 && s.h1 === 24 ? '全天' : `${s.h0}点–${s.h1}点`);
   const sea = (s) => (s.se === '1111' ? '全年' : [...s.se].map((c, i) => (c === '1' ? D.SEASONS[i] : '')).join(''));
+  const DAILY_IC = { fish: 'rod', bug: 'net', fruit: 'apple', wood: 'wood', sell: 'ui_coin', talk: 'ui_talk', gift: 'ui_bag', quest: 'ui_list', pick: 'sh_scallop', water: 'can', fossil: 'shovel', craft: 'ui_hammer', clear: 'rubble', root: 'root', kill: 'ui_alien' };
   function openBook() {
     const body = h('div', { class: 'wbody' });
     let pick = null;
@@ -524,9 +529,14 @@
         }));
       } else {
         const dl = g.daily(), left = Math.max(1, Math.ceil(1440 - S.t.min));
-        content = h('div', { class: 'list' },
+        const ci = g.clearInfo(), nr = D.CLEAR_REW[ci.lv];
+        const clearCard = h('div', { class: 'lrow clearc' }, ic('root'), h('div', { class: 'lname' }, h('b', null, '开荒等级 Lv' + ci.lv + ' · ' + ci.title),
+          h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${ci.next ? Math.min(100, ((ci.n - ci.prev) / (ci.next - ci.prev)) * 100) : 100}%` }), h('span', null, ci.next ? `${ci.n} / ${ci.next}` : '满级！')),
+          h('div', { class: 'dim sm' }, ci.next ? '挖树桩、扒碎石堆、拔杂草都算开荒。' : '整座岛都被你收拾得干干净净。'),
+          nr && h('div', { class: 'needs' }, h('span', { class: 'sm' }, '下一级奖励'), Object.keys(nr).map((k) => h('span', { class: 'need' }, ic(k === 'xcrys' && !D.ITEMS.xcrys ? 'iron' : k, 'sm'), '×' + nr[k])))));
+        content = h('div', { class: 'list' }, clearCard,
           h('div', { class: 'dim' }, `每天零点换一张新的清单，做完一件就有奖励。下一张大约 ${Math.max(1, Math.ceil(left / 60))} 分钟后送到（岛上时间还有 ${Math.floor(left / 60)} 小时 ${left % 60} 分）。`),
-          dl.tasks.map((q) => h('div', { class: 'lrow' + (q.done ? ' ok' : '') }, h('div', { class: 'medal m' + (q.done ? 3 : 0) }, q.done ? '✓' : '·'), h('div', { class: 'lname' }, h('b', null, q.label), h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${Math.min(100, (q.cur / q.goal) * 100)}%` }), h('span', null, q.done ? '完成！' : `${q.cur.toLocaleString()} / ${q.goal.toLocaleString()}`))), coin(q.rew))),
+          dl.tasks.map((q) => h('div', { class: 'lrow' + (q.done ? ' ok' : '') }, q.done ? h('div', { class: 'medal m3' }, '✓') : ic(DAILY_IC[q.k] || 'ui_list'), h('div', { class: 'lname' }, h('b', null, q.label), h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${Math.min(100, (q.cur / q.goal) * 100)}%` }), h('span', null, q.done ? '完成！' : `${q.cur.toLocaleString()} / ${q.goal.toLocaleString()}`))), coin(q.rew))),
           h('div', { class: 'lrow' + (dl.all ? ' ok' : '') }, h('div', { class: 'medal m' + (dl.all ? 3 : 0) }, '🎁'), h('div', { class: 'lname' }, h('b', null, dl.all ? '今天的清单全部完成了！' : '三件全部完成的额外奖励'), h('div', { class: 'dim sm' }, (dl.streak ? `已经连续完成 ${dl.streak} 天。` : '') + '连续天数越多奖励越高，还会送一件家具或墙纸地板。')), coin(dl.bonus)));
       }
       body.replaceChildren(tabs(['图鉴', '成就', '居民', '今日清单'], state.bookTab, (i) => { state.bookTab = i; draw(); }), content);
@@ -586,6 +596,13 @@
       danger.replaceChildren(...S.mobs.filter((o) => o.k === 'wolf' || o.k === 'fox' || o.k === 'boar' || o.k === 'crow').map((o) => pct(h('div', { class: o.k === 'wolf' || o.k === 'boar' ? 'mwolf' : 'mfox' }), o.x, o.y - 0.4)));
     };
     upd(); const timer = setInterval(upd, 400);
+    // 摆好以后再检查一遍：两个地名叠在一起就把后一个往下挪开
+    const unclash = () => { const ls = [...wrap.querySelectorAll('.mlab')], placed = [];
+      for (const el of ls) { let r = el.getBoundingClientRect(), dy = 0;
+        for (let k = 0; k < 6; k++) { const hit = placed.find((q) => r.left < q.right - 2 && r.right > q.left + 2 && r.top + dy < q.bottom - 1 && r.bottom + dy > q.top + 1); if (!hit) break; dy = hit.bottom - r.top + 1; }
+        if (dy) el.style.marginTop = dy + 'px';
+        r = el.getBoundingClientRect(); placed.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }); } };
+    requestAnimationFrame(() => requestAnimationFrame(unclash));
     win('🗺️ 岛屿地图', h('div', { class: 'wbody' }, wrap, h('div', { class: 'dim sm' }, '红点是你，头像是正在外面活动的居民。狼群下山或狐狸出没时，地图上会出现闪动的圆点。')), { onClose: () => clearInterval(timer) });
   }
 
@@ -621,7 +638,15 @@
   /* 帮助 */
   function openHelp() {
     const k = (s) => h('kbd', null, s);
-    win('🍓 欢迎来到莓果岛', h('div', { class: 'wbody help' },
+    // 一张图看懂怎么玩：开荒 → 建造 → 守岛 → 变强 → 再去开更大的荒
+    const step = (n, icon, t, d) => h('div', { class: 'lstep' }, h('i', { class: 'lnum' }, n), ic(icon, 'big'), h('b', null, t), h('div', { class: 'dim sm' }, d));
+    const loop = h('div', { class: 'loop' },
+      step(1, 'root', '开荒', '砍树、挖树根、敲石头、拔草，清出空地，攒材料'),
+      step(2, 'ui_hammer', '建造', '工作台做工具、家具和炮塔；公告板盖房子、修码头'),
+      step(3, 'ui_alien', '守岛', '外星虫会来偷袭：拳头加炮塔打回去，掉晶体和经验'),
+      step(4, 'ui_coin', '变强', '升级、选能力卡、开荒等级提升、新邻居搬来——再去开更大的荒'));
+    win('🍓 欢迎来到莓果岛', h('div', { class: 'wbody help' }, loop,
+      h('div', { class: 'today' }, ic('ui_list', 'sm'), h('span', null, '每天 3 分钟：看左上角「清单」做 3 件小事 → 清几个树桩和碎石堆 → 守住一波外星虫。')),
       h('p', null, W.has('plaza') ? '这是一座可以慢慢生活的小岛：钓鱼、捉虫、种田、砍树、做家具、布置自己的家，和岛上的居民做朋友。没有任务期限，想做什么都可以。' : !W.has('stall') ? '这是一座还没有人住过的荒岛。你划着一条漏水的小船漂到了这里，腰上挂着一把旧斧头和一把旧铲子，背包里只有一个帐篷包和一捆生火的东西。' : '营地里已经有了帐篷、工作台和公告板，卡皮也在营地北边摆起了小摊。除此之外，岛上的一切都还等着你来建。'),
       !W.has('stall') && h('p', null, '找块空地搭起帐篷，在旁边生一堆营火，睡一觉。也许会有人看见炊烟，划船过来……左上角的绿色卡片只写一行建议，点一下能看详细说明。'),
       W.has('stall') && !W.has('plaza') && h('p', null, '砍树、敲石头、钓鱼、捉虫，把材料和莓币攒起来，到营地的', h('b', null, '公告板'), '上一样一样地建：广场、小屋、杂货铺、桥、博物馆、牧场……每建好一处，岛就热闹一点，新邻居也会搬来。没有期限，慢慢来。'),
@@ -638,6 +663,7 @@
         h('li', null, '🦋 虫子有的白天出来，有的晚上出来；花上、树上、沙滩上各有不同。'),
         h('li', null, '🌱 选中种子对着草地按一下：翻土、播种一次完成。每天浇水，熟了再按一下收获。水果和树苗也能直接种在草地上。'),
         h('li', null, '🔨 公告板的「建设」里列着所有能建的东西和要用的材料。斧头砍树出木材；铲子敲石头出石头、黏土和铁矿。'),
+        h('li', null, '🪵 砍完树留下的树桩会挡路：对着它按住行动键，用斧头或铲子挖两三下，就能把树根整个拔出来，地就空出来了。营火生起来以后，岛上每天还会冒出长满青苔的老树桩和碎石堆。挖树根、扒碎石、拔杂草都算「开荒」，清得越多开荒等级越高，每升一级都有奖励。树根能在工作台做树根凳、树根灯和挡外星人的树根拒马。'),
         h('li', null, '🛡️ 种了菜就会招来偷吃的：白天是乌鸦，傍晚和夜里是野猪。对着它们按行动键能赶走；在工作台的「防御」里做稻草人、火把、荆棘陷阱和弹弓塔，「建造」里做栅栏，野猪和狼会绕着栅栏走。'),
         h('li', null, '🔧 五样工具挂在腰带上（左上角那一排），不占背包，也不用切换：面对树就砍，面对石头就敲，面对水就钓。工具有旧的、结实的、精良的三档，用久了会钝；在工作台的「工具」页修理或升级。'),
         h('li', null, W.has('stall') ? '🏪 营地北边是卡皮的小摊，什么都收。盖成杂货铺以后货更全；博物馆建好后，新发现的东西先捐一份吧！' : '🏪 建好码头以后，卡皮的货船隔一天来一趟，什么都收——岛上的莓币就从他那儿开始。'),

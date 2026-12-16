@@ -122,7 +122,7 @@
   }
   /* ---------- 今日清单：每天 3 件小事，做完有奖励，连续做完奖励更多 ---------- */
   function dailyDef(day) {
-    const order = D.DAILY.map((d, i) => [W.hash(day, i, 31), i]).filter(([, i]) => W.has('kapi') || (D.DAILY[i][0] !== 'sell' && D.DAILY[i][0] !== 'quest')).sort((a, b) => a[0] - b[0]).slice(0, 3);
+    const order = D.DAILY.map((d, i) => [W.hash(day, i, 31), i]).filter(([, i]) => (W.has('kapi') || (D.DAILY[i][0] !== 'sell' && D.DAILY[i][0] !== 'quest')) && (W.has('fire') || !['clear', 'root', 'kill'].includes(D.DAILY[i][0]))).sort((a, b) => a[0] - b[0]).slice(0, 3);
     return order.map(([hv, i]) => { const d = D.DAILY[i], hi = W.hash(day, i, 47) < 0.5 ? 0 : 1, goal = d[0] === 'talk' ? Math.max(1, Math.min(d[2][hi], S.npcs.length)) : d[2][hi]; return { k: d[0], goal, label: d[1].replace('{n}', goal.toLocaleString()), rew: d[3] + (hi && d[2][1] !== d[2][0] ? 120 : 0) }; });
   }
   function ensureDaily() {
@@ -549,7 +549,12 @@
           if (W.hasFruit(o, t.gm)) return A_('shake', '摇树摘果子', D.TREES[o.v].fruit, () => shakeTree(o, at));
           return A_('chop', '砍树', 'axe', () => chop(o, f), { repeat: 1 });
         }
-        case 'cut': return A_('none', '树桩', 'wood', () => U().toast('树桩。过几天会重新长成大树'));
+        case 'cut': { // 树桩：斧头或铲子都能把树根挖出来，挖掉的地方就空出来了
+          const tool = game.hasTool('axe') ? 'axe' : game.hasTool('shovel') ? 'shovel' : null;
+          if (!tool) return A_('root', '挖树根', 'root', () => toolMissing('axe'), { dim: 1 });
+          return A_('root', '挖树根', 'root', () => digRoot(o, f, tool), { repeat: 1 });
+        }
+        case 'rub': return A_(game.hasTool('shovel') ? 'dig' : 'pick', '扒开碎石堆', 'rubble', () => clearRub(o, f), { repeat: 1 });
         case 'rock': return A_('rock', o.d === t.day && o.n >= rockMax() ? '石头（今天敲完了）' : '敲石头', 'shovel', () => hitRock(f, o), { repeat: 1 });
         case 'dig': return A_('dig', '挖宝', 'shovel', () => digSpot(f));
         case 'fl': return A_('none', item(o.v).n, o.v, () => U().toast(item(o.v).n + '开得正好（长按可以移栽）'), { pick });
@@ -600,6 +605,7 @@
   let press = null, realDt = 0;
   game.press = function () {
     if (!S.started) return;
+    S.holdStop = 0;
     if (S.fishing) { reel(); return; }
     if (busy()) { press = { t: 0, a: null, rep: true }; return; }
     const a = actInfo();
@@ -639,6 +645,7 @@
     }
     // 按住不放：砍树、敲石头、浇水一下接一下
     if (p.rep && p.t > 0.3 && S.me.lock <= 0 && !S.auto && !S.fishing) {
+      if (S.holdStop) { S.holdStop = 0; press = null; return; } // 树砍倒了：按住不会接着去挖树根，要再按一次
       const a = actInfo(); if (a && a.repeat && a.run && !a.dim) a.run(); else if (p.t > 1.2) press = null;
     }
   }
@@ -646,7 +653,7 @@
   function pickUp(o, at) {
     const room = S.room;
     switch (o.k) {
-      case 'weed': removeObj(room, at.x, at.y); game.give('weed'); A.play('pick'); stat('pick'); return;
+      case 'weed': removeObj(room, at.x, at.y); game.give('weed'); A.play('pick'); stat('pick'); cleared(); return;
       case 'mush': removeObj(room, at.x, at.y); game.give('mush'); A.play('pick'); stat('pick'); return;
       case 'twig': removeObj(room, at.x, at.y); game.give('branch'); A.play('pick'); stat('pick'); return;
       case 'pebble': removeObj(room, at.x, at.y); game.give('stone'); A.play('pick'); stat('pick'); return;
@@ -720,11 +727,61 @@
     if (last) {
       delete S.hits[i];
       if (W.hasFruit(o, t.gm)) { game.spill(D.TREES[o.v].fruit, 3, f.x + 0.5, f.y + 0.3, 1.7); stat('fruit', 3); }
+      S.holdStop = 1;
       S.falls.push({ x: f.x, y: f.y, v: o.v, st, t: 0, dir: S.me.dir === 1 ? -1 : S.me.dir === 2 ? 1 : f.x % 2 ? 1 : -1 });
       if (o.p == null) setObj(room, f.x, f.y, { k: 'cut', v: o.v, t: t.gm }); else removeObj(room, f.x, f.y);
       fx('dust', f.x + 0.5, f.y + 0.5, 6, '#c8914a'); fx('leaf', f.x + 0.5, f.y - 1.2, 8); S.freeze = 0.075;
     }
   }
+  /* ---------- 开荒：挖树根、扒碎石堆，清得越多开荒等级越高 ---------- */
+  const rootHits = (tool) => { const tl = game.tool(tool); return (tl && tl.lv >= 1 ? 2 : 3) + (game.dull(tool) ? 1 : 0); };
+  function digRoot(o, f, tool) {
+    const room = S.room, i = f.y * room.S + f.x;
+    swing(tool); wear(tool); A.play(tool === 'axe' ? 'chop' : 'dig');
+    S.shakes.set(i, 0.32); BI.R.shake(1.3); S.freeze = Math.max(S.freeze || 0, 0.04);
+    fx('chip', f.x + 0.5, f.y + 0.2, 6, '#b07a44'); fx('dust', f.x + 0.5, f.y + 0.6, 4, '#8a5a38'); hit('root', f.x + 0.5, f.y - 0.2);
+    S.hits[i] = (S.hits[i] || 0) + 1;
+    if (S.hits[i] < rootHits(tool)) return;
+    delete S.hits[i];
+    removeObj(room, f.x, f.y); // 挖掉就不会再长回来
+    const n = o.old ? 2 : 1 + (rnd() < 0.35 ? 1 : 0);
+    game.spill('root', n, f.x + 0.5, f.y + 0.3, 1.8); game.spill('wood', 1, f.x + 0.5, f.y + 0.3, 1.3); stat('wood', 1);
+    const r = rnd(), bonus = r < 0.1 && D.ITEMS.xcrys ? 'xcrys' : r < 0.16 ? 'coinbag' : r < 0.22 ? 'clay' : null;
+    if (bonus) { game.spill(bonus, 1, f.x + 0.5, f.y + 0.3, 2); setTimeout(() => float('树根底下缠着' + item(bonus).n + '！', '#ffe070'), 250); }
+    A.play('pick'); fx('dust', f.x + 0.5, f.y + 0.5, 12, '#8a5a38'); fx('chip', f.x + 0.5, f.y, 10, '#c8925a'); BI.R.shake(2.6); S.freeze = 0.08;
+    stat('root', n); cleared();
+  }
+  function clearRub(o, f) {
+    const room = S.room, i = f.y * room.S + f.x, sh = game.hasTool('shovel');
+    if (sh) { swing('shovel'); wear('shovel'); } else S.me.act = { k: 'swing', t: 0, dur: 0.28 };
+    S.me.lock = 0.28; A.play('dig'); S.shakes.set(i, 0.25); fx('dust', f.x + 0.5, f.y + 0.6, 5, '#9aa0a8'); hit('rub', f.x + 0.5, f.y + 0.2);
+    S.hits[i] = (S.hits[i] || 0) + 1;
+    if (S.hits[i] < (sh ? 2 : 3)) return;
+    delete S.hits[i]; removeObj(room, f.x, f.y);
+    game.spill('rubble', 2 + (rnd() < 0.5 ? 1 : 0), f.x + 0.5, f.y + 0.3, 1.5);
+    const r = rnd(), bonus = r < 0.12 ? 'stone' : r < 0.2 ? 'iron' : r < 0.25 ? 'fo_ammo' : null;
+    if (bonus && D.ITEMS[bonus]) game.spill(bonus, 1, f.x + 0.5, f.y + 0.3, 1.8);
+    A.play('pick'); fx('chip', f.x + 0.5, f.y + 0.2, 8, '#b0b6be'); BI.R.shake(1.6);
+    cleared();
+  }
+  // 开荒等级：清掉的树桩、碎石堆、杂草越多等级越高，每升一级送一份东西
+  const CLEAR_AT = [5, 15, 30, 50, 80, 120, 170, 230, 300];
+  game.CLEAR_AT = CLEAR_AT;
+  game.clearInfo = function () {
+    const n = (S.save.stats && S.save.stats.clear) || 0; let lv = 0;
+    while (lv < CLEAR_AT.length && n >= CLEAR_AT[lv]) lv++;
+    return { lv, n, prev: lv ? CLEAR_AT[lv - 1] : 0, next: CLEAR_AT[lv] || null, title: D.CLEAR_TITLES[lv] };
+  };
+  function cleared() {
+    const lv0 = game.clearInfo().lv; stat('clear'); const c = game.clearInfo();
+    if (c.lv <= lv0) return;
+    const rew = D.CLEAR_REW[c.lv - 1] || {}, names = [];
+    for (const k in rew) { const id = k === 'xcrys' && !D.ITEMS.xcrys ? 'iron' : k; game.give(id, rew[k], true); names.push(item(id).n + (rew[k] > 1 ? ' ×' + rew[k] : '')); }
+    A.play('fanfare'); fx('spark', S.me.x, S.me.y - 1.4, 18, '#ffe070'); BI.R.shake(2);
+    if (BI.X && BI.X.banner) BI.X.banner('开荒 Lv' + c.lv + '！', c.title + ' · 奖励：' + names.join('、'), 'won');
+    else U().toast('开荒 Lv' + c.lv + ' · ' + c.title + '　奖励：' + names.join('、'));
+  }
+  game.cleared = cleared;
   function castRod(f) {
     const room = S.room;
     const x2 = f.x + DX[S.me.dir], y2 = f.y + DY[S.me.dir], far = W.isWater(W.gAt(room, x2, y2));

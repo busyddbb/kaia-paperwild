@@ -685,6 +685,10 @@
   P('捡 ' + N + ' 个贝壳、杂草或蘑菇', 'Pick up $1 shells, weeds or mushrooms');
   PN('给 # 棵作物浇水', 'Water 1 crop', 'Water $1 crops');
   PN('做 # 件手工', 'Craft 1 item', 'Craft $1 items');
+  PN('清掉 # 个树桩、碎石堆或杂草', 'Clear 1 stump, rubble pile or weed', 'Clear $1 stumps, rubble piles or weeds');
+  PN('挖出 # 个树根', 'Dig up 1 root', 'Dig up $1 roots');
+  PN('打倒 # 只外星虫', 'Defeat 1 alien bug', 'Defeat $1 alien bugs');
+  PN('累计清掉 # 处荒地', 'Clear 1 patch of land', 'Clear $1 patches of land');
   // --- 物品说明 / 名字 ---
   P('田里收获的(.+)。', '$1, fresh from the field.');
   P('种在翻过的土地上。约 ([\\d.]+) 天成熟，浇水更快。', 'Plant in tilled soil. Ripens in about $1 days; faster if watered.');
@@ -936,5 +940,38 @@
   P0('材料齐了！去公告板建(.+)', 'Materials ready! Build $1 at the board');
   P0('再看看：(.+)', 'Also: $1');
 
+  /* ---------- 开荒 ---------- */
+  Object.assign(exact, {
+    '树根': 'Root', '从树桩底下挖出来的老树根，盘根错节，做家具和防御都特别结实。': 'An old root dug out from under a stump. Gnarled and tough, great for furniture and defenses.',
+    '碎石': 'Rubble', '碎石堆里扒出来的小石块，三块能拼成一块石头。': 'Small stones raked out of a rubble pile. Three make one stone.',
+    '树根凳': 'Root stool', '整块老树根削平的小凳子，坐上去稳稳当当。': 'A stool cut flat from one old root. Rock solid.',
+    '树根茶几': 'Root tea table', '用树根盘成的矮茶几，纹路一圈一圈的。': 'A low table woven from roots, with rings in the grain.',
+    '树根灯': 'Root lamp', '树根托着一盏小灯，晚上暖暖的。': 'A little lamp held up by roots. Warm at night.',
+    '树根拒马': 'Root barricade', '一排削尖的树根。狼和野猪过不去，外星人钻过去会慢得像在爬。长按可以收起来。': 'A row of sharpened roots. Wolves and boars can’t pass; aliens crawl through at a snail’s pace. Hold to pick it up.',
+    '挖树根': 'Dig out root', '扒开碎石堆': 'Clear rubble',
+    '刚上岛': 'Newcomer', '拓荒新手': 'Rookie clearer', '清地好手': 'Land tidier', '开荒能手': 'Skilled clearer', '拓荒队长': 'Clearing captain',
+    '荒地克星': 'Wilds breaker', '开荒达人': 'Clearing expert', '大地之友': 'Friend of the land', '开荒传说': 'Clearing legend', '岛主': 'Island lord',
+    '开荒': 'Clearing', '开荒等级': 'Clearing level',
+    '砍完树留下的树桩会挡路：对着它按住行动键，用斧头或铲子挖两三下，就能把树根整个拔出来，地就空出来了。营火生起来以后，岛上每天还会冒出长满青苔的老树桩和碎石堆。挖树根、扒碎石、拔杂草都算「开荒」，清得越多开荒等级越高，每升一级都有奖励。树根能在工作台做树根凳、树根灯和挡外星人的树根拒马。': 'Stumps left after chopping get in the way: hold the action button at one and dig two or three times with the axe or shovel to pull the whole root out and free the land. Once your campfire is lit, mossy old stumps and rubble piles pop up around the island every day. Digging roots, clearing rubble and pulling weeds all count as Clearing; the more you clear, the higher your clearing level, with a reward at each level. Roots make root stools, root lamps and root barricades that hold off aliens at the workbench.',
+    '开荒': 'Clear', '建造': 'Build', '守岛': 'Defend', '变强': 'Grow',
+    '砍树、挖树根、敲石头、拔草，清出空地，攒材料': 'Chop trees, dig roots, break rocks, pull weeds. Clear land, gather materials',
+    '工作台做工具、家具和炮塔；公告板盖房子、修码头': 'Make tools, furniture and towers at the workbench; build houses and the pier from the board',
+    '外星虫会来偷袭：拳头加炮塔打回去，掉晶体和经验': 'Alien bugs raid the island: punch them and let towers shoot. They drop crystals and XP',
+    '升级、选能力卡、开荒等级提升、新邻居搬来——再去开更大的荒': 'Level up, pick power cards, raise your clearing level, welcome new neighbors, then clear even more',
+    '每天 3 分钟：看左上角「清单」做 3 件小事 → 清几个树桩和碎石堆 → 守住一波外星虫。': '3 minutes a day: do the 3 tasks on the To-do card (top left) → clear a few stumps and rubble piles → hold off a wave of alien bugs.',
+    '挖树桩、扒碎石堆、拔杂草都算开荒。': 'Digging stumps, clearing rubble and pulling weeds all count.',
+    '整座岛都被你收拾得干干净净。': 'You have tidied up the whole island.',
+    '下一级奖励': 'Next reward', '满级！': 'Max level!', '今天的清单全部完成！': 'All done for today!',
+    '砍树得木材，铲子敲石头得石头和铁矿，挖树根得树根。': 'Chop trees for wood, break rocks with the shovel for stone and iron, dig stumps for roots.',
+    '对着树桩按住 行动键 把树根挖出来，地就空出来了': 'Hold the action button at a stump to dig out the root and free up the land',
+  });
+  pat.unshift(
+    ['树根底下缠着(.+)！', 'Tangled in the roots: $1!'],
+    ['开荒 Lv' + N + ' · (.+)　奖励：(.+)', 'Clearing Lv$1 · $2  Reward: $3'],
+    ['开荒 Lv' + N + ' · (.+)', 'Clearing Lv$1 · $2'],
+    ['开荒 Lv' + N + '！', 'Clearing Lv$1!'], ['(.+) · 奖励：(.+)', '$1 · Reward: $2'],
+    ['奖励：(.+)', 'Reward: $1'],
+    ['开荒等级 Lv' + N + ' · (.+)', 'Clearing level Lv$1 · $2'],
+    ['再清 ' + N + ' 处升到 Lv' + N, '$1 more to reach Lv$2']);
   BI.I18N = { en: { exact, pat } };
 })();

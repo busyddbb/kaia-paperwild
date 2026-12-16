@@ -439,6 +439,7 @@
   Z.freeze = (a, t) => { if (!a || a.dead || KIND[a.k].boss) return; a.frz = Math.max(a.frz, t); a.chg = null; A.play('freeze'); burst(a, 0, -0.3, ICE, 6); };
   function kill(a, src, ux, uy) {
     const K = KIND[a.k]; a.dead = 1; ux = ux || 0; uy = uy || 0;
+    if (game.stat) game.stat('kill');
     const i = foes.indexOf(a); if (i >= 0) foes.splice(i, 1);
     const mine = src === 'bolt' || src === 'melee' || src === 'throw';
     A.play('apop'); A.play('crunch', { em: K.boss || a.k === 'mech' ? 'strong' : 'subtle' });
@@ -573,7 +574,7 @@
       const d = Math.hypot(tx - a.x, ty - a.y) || 0.01;
       let sp = a.sp * (a.slowT > 0 ? 0.5 : 1) * (a.fear > 0 ? 1.3 : 1) * (a.rage ? 1.35 : 1);
       const gx = Math.floor(a.x), gy = Math.floor(a.y);
-      if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && o.v === 'f_fence') sp *= 0.25; }
+      if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && (o.v === 'f_fence' || o.v === 'f_rootwall')) sp *= o.v === 'f_rootwall' ? 0.12 : 0.25; }
       if (torchNear(a.x, a.y)) sp *= 0.6;
       let mx = 0, my = 0;
       const keep = a.fear > 0 ? 0 : K.ranged ? 3.4 : K.boss ? 1.6 : 0.5 + K.r;

@@ -398,6 +398,7 @@
         case 'rock': { s = G.misc.rock; cast(bx, by - 2, 6, 6); if (o.g) { list.push({ s, x: bx - 8, y: by - 16, z: zz, sc: 2 }); continue; }
           const k = S.shakes.get(i); if (k) { const j = Math.round(Math.sin(k * 90) * 1.4); push(s, bx - 8 + j, by - 16, zz); if (k > 0.12) push(G.white(s), bx - 8 + j, by - 16, zz + 0.01, Math.min(0.85, (k - 0.12) * 10)); continue; } break; }
         case 'weed': push(G.misc.weed, bx - 8, by - 16, zz, 1, 1, wind(x, y), 10); continue;
+        case 'rub': { const k = S.shakes.get(i), j = k ? Math.round(Math.sin(k * 90) * 1.2) : 0; cast(bx, by - 2, 6, 5); push(G.misc.rub, bx - 8 + j, by - 16, zz); continue; }
         case 'mush': s = G.misc.mush; break;
         case 'twig': push(G.misc.twig, bx - 8, by - 16, by - 15); continue;
         case 'pebble': push(G.misc.stones, bx - 8, by - 16, by - 15); continue;

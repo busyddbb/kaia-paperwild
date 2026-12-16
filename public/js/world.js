@@ -356,7 +356,8 @@
   /* ---------- 每日刷新层（贝壳 / 发光地面 / 杂草 / 蘑菇） ---------- */
   let dailyDay = -1, dailyMap = null;
   W.daily = function (room, day) {
-    if (day === dailyDay) return dailyMap;
+    const dk = day * 2 + (W.has('fire') ? 1 : 0); // 营火生起来的那一刻，当天就开始冒老树桩
+    if (dk === dailyDay) return dailyMap;
     const rnd = W.rng(day * 9973 + 17), m = new Map();
     const put = (list, n, mk) => { for (let k = 0; k < n && list.length; k++) { const i = list[Math.floor(rnd() * list.length)]; if (!m.has(i)) m.set(i, mk()); } };
     put(room.sandT, 16, () => { const r = rnd(); return { k: 'shell', v: r < 0.4 ? 'sh_scallop' : r < 0.7 ? 'sh_conch' : r < 0.87 ? 'sh_star' : r < 0.97 ? 'sh_coral' : 'sh_pearl' }; });
@@ -365,7 +366,13 @@
     if (Math.floor(day / 7) % 4 === 2) put(room.treeSide, 12, () => ({ k: 'mush' }));
     put(room.treeSide, 26, () => ({ k: 'twig' })); // 树下的枯枝、地上的小石子：每天都会有新的
     put(room.grassT, 12, () => ({ k: 'pebble' })); put(room.sandT, 6, () => ({ k: 'pebble' }));
-    dailyDay = day; dailyMap = m;
+    // 开荒：营火生起来以后，每天岛上会冒出几个长满青苔的老树桩和碎石堆，清掉它们出树根和碎石（离营地、广场远一点，不挡路）
+    if (W.has('fire')) {
+      const S_ = room.S, far = (i) => { const x = i % S_, y = (i / S_) | 0; return Math.hypot(x - W.LAND.x, y - W.LAND.y) > 7 && Math.hypot(x - 47, y - 33) > 9; };
+      put(room.treeSide.filter(far), 6, () => ({ k: 'cut', v: rnd() < 0.5 ? 'oak' : 'pine', old: 1 }));
+      put(room.grassT.filter(far), 5, () => ({ k: 'rub' }));
+    }
+    dailyDay = dk; dailyMap = m;
     return m;
   };
 
@@ -389,7 +396,7 @@
     return room.base[i] || W.daily(room, t.day).get(i) || null;
   };
   W.treeStage = function (o, gm) {
-    if (o.k === 'cut') { const a = (gm - o.t) / 1440; return a < 1 ? -1 : a < 2 ? 1 : 2; }
+    if (o.k === 'cut') { if (o.old) return -2; const a = (gm - o.t) / 1440; return a < 1 ? -1 : a < 2 ? 1 : 2; }
     if (o.p == null) return 3;
     const a = (gm - o.p) / 1440;
     return a < 1 ? 0 : a < 2 ? 1 : a < 3 ? 2 : 3;

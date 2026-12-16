@@ -380,3 +380,34 @@ body.touch .card .ckey{display:none}
 #caption .cap{display:inline-block;color:#fff8e8;font-weight:800;font-size:clamp(15px,2.4vw,20px);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.5);padding:6px 16px;background:linear-gradient(90deg,transparent,rgba(20,14,30,.55) 18%,rgba(20,14,30,.55) 82%,transparent);animation:capin .6s ease-out;transition:opacity .5s}
 #caption .cap.out{opacity:0}
 @keyframes capin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body.winopen #caption{display:none}
+/* 今日清单小卡：写出下一件事和进度 */
+#daily{display:flex;align-items:center;gap:5px;max-width:min(64vw,380px);white-space:nowrap}
+#daily .dn{color:#b0303e;font-weight:800}
+#daily .dt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#daily .dc{color:#3a7a2a;font-weight:800;flex:none}
+#daily.done .dn,#daily.done .dc{color:#2f6a2a}
+/* 开荒等级卡 */
+.lrow.clearc{background:linear-gradient(#fff3d2,#f8e2b0);box-shadow:inset 0 0 0 2px #d8a860}
+.lrow.clearc>.ic{width:32px;height:32px}
+@media (max-width:700px){#daily{max-width:74vw}}
+/* 窗口内容超过一屏时只滚动，不把里面的卡片压扁（之前按钮会压到下一段的标题上） */
+.wbody>*,.list>*,.tcard>*{flex-shrink:0}
+/* —— 窗口精修 —— */
+.bar.sm{height:20px;line-height:14px}
+.bar span{text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.sec::after{content:'';flex:1;height:2px;margin-left:6px;background:repeating-linear-gradient(90deg,#d8b888 0 4px,transparent 4px 8px);opacity:.9}
+.info .brow{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px}
+.info .brow .btn{width:100%}
+.list>.lrow>.ic{flex:none}
+.lrow .needs{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px}
+.note .dim.sm{margin-top:4px}
+/* 玩法循环图 */
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:s}
+.lstep{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 6px 10px;border:3px solid transparent;border-image:var(--f-slot) 12 fill/12px/0 stretch;image-rendering:pixelated}
+.lstep .ic.big{width:40px;height:40px}
+.lstep b{color:#b0303e;font-size:var(--t-m)!important}
+.lstep .lnum{position:absolute;left:6px;top:4px;font-style:normal;font-weight:900;color:#fff;background:#d84a64;width:20px;height:20px;line-height:20px;font-size:12px;box-shadow:0 2px 0 #8a2a3a}
+.lstep:not(:last-child)::after{content:'▶';position:absolute;right:-12px;top:40%;color:#d8a860;font-size:14px;z-index:1}
+.today{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#fff3d2;box-shadow:inset 0 0 0 2px #e0b870;font-weight:700}
+@media (max-width:700px){.loop{grid-template-columns:1fr 1fr}.lstep:nth-child(2)::after{content:'▼';right:auto;left:-10px;top:auto;bottom:-14px}}

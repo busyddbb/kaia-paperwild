@@ -821,6 +821,37 @@ body.touch .card .ckey{display:none}
 #caption .cap{display:inline-block;color:#fff8e8;font-weight:800;font-size:clamp(15px,2.4vw,20px);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.5);padding:6px 16px;background:linear-gradient(90deg,transparent,rgba(20,14,30,.55) 18%,rgba(20,14,30,.55) 82%,transparent);animation:capin .6s ease-out;transition:opacity .5s}
 #caption .cap.out{opacity:0}
 @keyframes capin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body.winopen #caption{display:none}
+/* 今日清单小卡：写出下一件事和进度 */
+#daily{display:flex;align-items:center;gap:5px;max-width:min(64vw,380px);white-space:nowrap}
+#daily .dn{color:#b0303e;font-weight:800}
+#daily .dt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#daily .dc{color:#3a7a2a;font-weight:800;flex:none}
+#daily.done .dn,#daily.done .dc{color:#2f6a2a}
+/* 开荒等级卡 */
+.lrow.clearc{background:linear-gradient(#fff3d2,#f8e2b0);box-shadow:inset 0 0 0 2px #d8a860}
+.lrow.clearc>.ic{width:32px;height:32px}
+@media (max-width:700px){#daily{max-width:74vw}}
+/* 窗口内容超过一屏时只滚动，不把里面的卡片压扁（之前按钮会压到下一段的标题上） */
+.wbody>*,.list>*,.tcard>*{flex-shrink:0}
+/* —— 窗口精修 —— */
+.bar.sm{height:20px;line-height:14px}
+.bar span{text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.sec::after{content:'';flex:1;height:2px;margin-left:6px;background:repeating-linear-gradient(90deg,#d8b888 0 4px,transparent 4px 8px);opacity:.9}
+.info .brow{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px}
+.info .brow .btn{width:100%}
+.list>.lrow>.ic{flex:none}
+.lrow .needs{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px}
+.note .dim.sm{margin-top:4px}
+/* 玩法循环图 */
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:s}
+.lstep{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 6px 10px;border:3px solid transparent;border-image:var(--f-slot) 12 fill/12px/0 stretch;image-rendering:pixelated}
+.lstep .ic.big{width:40px;height:40px}
+.lstep b{color:#b0303e;font-size:var(--t-m)!important}
+.lstep .lnum{position:absolute;left:6px;top:4px;font-style:normal;font-weight:900;color:#fff;background:#d84a64;width:20px;height:20px;line-height:20px;font-size:12px;box-shadow:0 2px 0 #8a2a3a}
+.lstep:not(:last-child)::after{content:'▶';position:absolute;right:-12px;top:40%;color:#d8a860;font-size:14px;z-index:1}
+.today{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#fff3d2;box-shadow:inset 0 0 0 2px #e0b870;font-weight:700}
+@media (max-width:700px){.loop{grid-template-columns:1fr 1fr}.lstep:nth-child(2)::after{content:'▼';right:auto;left:-10px;top:auto;bottom:-14px}}
 </style>
 </head>
 <body>
@@ -892,6 +923,8 @@ body.touch .card .ckey{display:none}
   I('clay', '黏土', 'mat', 100, { d: '可以烧成花瓶。' });
   I('branch', '树枝', 'mat', 5, { d: '地上捡的、树上摇下来的枯树枝。' });
   I('weed', '杂草', 'mat', 10, { d: '拔掉杂草，小岛更整洁。' });
+  I('root', '树根', 'mat', 40, { d: '从树桩底下挖出来的老树根，盘根错节，做家具和防御都特别结实。' });
+  I('rubble', '碎石', 'mat', 20, { d: '碎石堆里扒出来的小石块，三块能拼成一块石头。' });
   I('egg', '鸡蛋', 'prod', 130, { d: '牧场里的小鸡下的蛋，还带着温度。' });
   I('wool', '羊毛', 'prod', 420, { d: '蓬松的羊毛，绵羊每两天可以剪一次。' });
   I('milk', '牛奶', 'prod', 300, { d: '新鲜的牛奶，每天都能挤一瓶。' });
@@ -1038,6 +1071,11 @@ body.touch .card .ckey{display:none}
   F('sling', '弹弓塔', 900, { def: 'sling', d: '自动用小石子打跑 5 格内的狼、野猪、狐狸和乌鸦。' });
   F('spike', '荆棘陷阱', 150, { solid: 0, def: 'spike', d: '踩上去的狼和野猪会被扎一下、愣住一会儿。能用 3 次。' }); F('stove', '炉灶', 1500); F('fountain', '小喷泉', 2200); F('vase', '陶花瓶', 320);
   F('goldstatue', '黄金雕像', 12000, { light: 2 });
+  // 开荒：树根做的东西
+  F('rootstool', '树根凳', 260, { d: '整块老树根削平的小凳子，坐上去稳稳当当。' });
+  F('roottable', '树根茶几', 480, { d: '用树根盘成的矮茶几，纹路一圈一圈的。' });
+  F('rootlamp', '树根灯', 520, { light: 3.6, d: '树根托着一盏小灯，晚上暖暖的。' });
+  F('rootwall', '树根拒马', 200, { def: 'wall', d: '一排削尖的树根。狼和野猪过不去，外星人钻过去会慢得像在爬。长按可以收起来。' });
   F('lamp', '落地灯', 600, { b: 1200, light: 4.5 }); F('tv', '电视机', 1500, { b: 3000 }); F('fridge', '冰箱', 1400, { b: 2800 });
   F('sofa', '沙发', 900, { b: 1800 }); F('clock', '座钟', 1000, { b: 2000 }); F('piano', '钢琴', 4000, { b: 8000 });
   F('tank', '鱼缸', 1100, { b: 2200, light: 1.5 }); F('radio', '收音机', 500, { b: 1000 }); F('guitar', '吉他', 800, { b: 1600 });
@@ -1057,6 +1095,7 @@ body.touch .card .ckey{display:none}
   /* ---------- 手工配方 ---------- */
   const R = (out, need, n) => (n ? { out, need, n } : { out, need });
   D.RECIPES = [
+    R('f_rootstool', { root: 2 }), R('f_roottable', { root: 3, wood: 2 }), R('f_rootlamp', { root: 2, branch: 3, stone: 1 }), R('f_rootwall', { root: 2, branch: 2 }, 2),
     R('f_chair', { wood: 4 }), R('f_stool', { wood: 3 }), R('f_table', { wood: 6 }), R('f_bed', { wood: 10 }),
     R('f_shelf', { wood: 8 }), R('f_bench', { wood: 6 }), R('f_sign', { wood: 2 }),
     R('f_dresser', { wood: 12 }), R('f_workbench', { wood: 10, iron: 2 }), R('f_fire', { wood: 4, stone: 2 }),
@@ -1066,9 +1105,10 @@ body.touch .card .ckey{display:none}
     R('gong', { iron: 3, wood: 2 }), R('feed', { weed: 3 }),
     R('f_torch', { wood: 2, weed: 2 }), R('f_spike', { wood: 3, weed: 5 }), R('f_sling', { wood: 10, stone: 6, iron: 1 }),
     R('pave', { stone: 2 }, 2), R('f_fence', { wood: 2 }, 2),
+    R('stone', { rubble: 3 }),
   ];
   // 工作台「建造」页里的东西（其余是家具 / 防御）
-  D.BUILDS = ['pave', 'f_fence', 'feed', 'gong'];
+  D.BUILDS = ['pave', 'f_fence', 'feed', 'gong', 'stone'];
 
   /* ---------- 房屋 ---------- */
   D.HOUSE = [{ w: 4, h: 4, cost: 0 }, { w: 6, h: 5, cost: 0 }, { w: 8, h: 6, cost: 8000 }, { w: 10, h: 8, cost: 30000 }];
@@ -1185,7 +1225,11 @@ body.touch .card .ckey{display:none}
     ['wood', '砍到 {n} 个木材', [3, 6], 220], ['sell', '卖出价值 {n} 莓币的东西', [600, 1200], 260], ['talk', '和 {n} 位居民聊聊天', [2, 3], 200],
     ['gift', '送出 {n} 份礼物', [1, 1], 240], ['quest', '完成 {n} 个居民委托', [1, 1], 300], ['pick', '捡 {n} 个贝壳、杂草或蘑菇', [4, 6], 200],
     ['water', '给 {n} 棵作物浇水', [3, 5], 200], ['fossil', '挖出 {n} 个宝物', [1, 1], 280], ['craft', '做 {n} 件手工', [1, 1], 260],
+    ['clear', '清掉 {n} 个树桩、碎石堆或杂草', [4, 8], 240], ['root', '挖出 {n} 个树根', [2, 4], 240], ['kill', '打倒 {n} 只外星虫', [5, 10], 260],
   ];
+  // 开荒等级：清掉多少个树桩 / 碎石堆 / 杂草升一级（门槛在 game.js 的 CLEAR_AT），每级的称号和奖励
+  D.CLEAR_TITLES = ['刚上岛', '拓荒新手', '清地好手', '开荒能手', '拓荒队长', '荒地克星', '开荒达人', '大地之友', '开荒传说', '岛主'];
+  D.CLEAR_REW = [{ wood: 5, root: 2 }, { f_rootstool: 1 }, { iron: 2, root: 3 }, { f_rootlamp: 1 }, { xcrys: 4 }, { coinbag: 1 }, { f_roottable: 1, root: 4 }, { gold: 1 }, { gold: 2, xcrys: 6 }];
   /* ---------- 牧场 ---------- */
   // every: 喂饱几天出一次产品；sp: 走路速度；feed: 每天吃几份饲料
   D.ANIMALS = {
@@ -1207,6 +1251,7 @@ body.touch .card .ckey{display:none}
   D.GUIDE = [
     ['fruit', '走到果树前按 行动键 摇树，摘几个水果'],
     ['wood', '对着没果子的大树按住 行动键 砍木材；对着石头按能敲出石头'],
+    ['clear', '对着树桩按住 行动键 把树根挖出来，地就空出来了'],
     ['build', '到营地的公告板看「建设」，凑齐材料，建好第一个项目'],
     ['sell', '把多出来的东西卖给营地北边的卡皮'],
     ['fish', '对着水里的鱼影按 行动键 抛竿，浮标下沉时再按一次'],
@@ -1906,6 +1951,10 @@ body.touch .card .ckey{display:none}
   P('捡 ' + N + ' 个贝壳、杂草或蘑菇', 'Pick up $1 shells, weeds or mushrooms');
   PN('给 # 棵作物浇水', 'Water 1 crop', 'Water $1 crops');
   PN('做 # 件手工', 'Craft 1 item', 'Craft $1 items');
+  PN('清掉 # 个树桩、碎石堆或杂草', 'Clear 1 stump, rubble pile or weed', 'Clear $1 stumps, rubble piles or weeds');
+  PN('挖出 # 个树根', 'Dig up 1 root', 'Dig up $1 roots');
+  PN('打倒 # 只外星虫', 'Defeat 1 alien bug', 'Defeat $1 alien bugs');
+  PN('累计清掉 # 处荒地', 'Clear 1 patch of land', 'Clear $1 patches of land');
   // --- 物品说明 / 名字 ---
   P('田里收获的(.+)。', '$1, fresh from the field.');
   P('种在翻过的土地上。约 ([\\d.]+) 天成熟，浇水更快。', 'Plant in tilled soil. Ripens in about $1 days; faster if watered.');
@@ -2157,6 +2206,39 @@ body.touch .card .ckey{display:none}
   P0('材料齐了！去公告板建(.+)', 'Materials ready! Build $1 at the board');
   P0('再看看：(.+)', 'Also: $1');
 
+  /* ---------- 开荒 ---------- */
+  Object.assign(exact, {
+    '树根': 'Root', '从树桩底下挖出来的老树根，盘根错节，做家具和防御都特别结实。': 'An old root dug out from under a stump. Gnarled and tough, great for furniture and defenses.',
+    '碎石': 'Rubble', '碎石堆里扒出来的小石块，三块能拼成一块石头。': 'Small stones raked out of a rubble pile. Three make one stone.',
+    '树根凳': 'Root stool', '整块老树根削平的小凳子，坐上去稳稳当当。': 'A stool cut flat from one old root. Rock solid.',
+    '树根茶几': 'Root tea table', '用树根盘成的矮茶几，纹路一圈一圈的。': 'A low table woven from roots, with rings in the grain.',
+    '树根灯': 'Root lamp', '树根托着一盏小灯，晚上暖暖的。': 'A little lamp held up by roots. Warm at night.',
+    '树根拒马': 'Root barricade', '一排削尖的树根。狼和野猪过不去，外星人钻过去会慢得像在爬。长按可以收起来。': 'A row of sharpened roots. Wolves and boars can’t pass; aliens crawl through at a snail’s pace. Hold to pick it up.',
+    '挖树根': 'Dig out root', '扒开碎石堆': 'Clear rubble',
+    '刚上岛': 'Newcomer', '拓荒新手': 'Rookie clearer', '清地好手': 'Land tidier', '开荒能手': 'Skilled clearer', '拓荒队长': 'Clearing captain',
+    '荒地克星': 'Wilds breaker', '开荒达人': 'Clearing expert', '大地之友': 'Friend of the land', '开荒传说': 'Clearing legend', '岛主': 'Island lord',
+    '开荒': 'Clearing', '开荒等级': 'Clearing level',
+    '砍完树留下的树桩会挡路：对着它按住行动键，用斧头或铲子挖两三下，就能把树根整个拔出来，地就空出来了。营火生起来以后，岛上每天还会冒出长满青苔的老树桩和碎石堆。挖树根、扒碎石、拔杂草都算「开荒」，清得越多开荒等级越高，每升一级都有奖励。树根能在工作台做树根凳、树根灯和挡外星人的树根拒马。': 'Stumps left after chopping get in the way: hold the action button at one and dig two or three times with the axe or shovel to pull the whole root out and free the land. Once your campfire is lit, mossy old stumps and rubble piles pop up around the island every day. Digging roots, clearing rubble and pulling weeds all count as Clearing; the more you clear, the higher your clearing level, with a reward at each level. Roots make root stools, root lamps and root barricades that hold off aliens at the workbench.',
+    '开荒': 'Clear', '建造': 'Build', '守岛': 'Defend', '变强': 'Grow',
+    '砍树、挖树根、敲石头、拔草，清出空地，攒材料': 'Chop trees, dig roots, break rocks, pull weeds. Clear land, gather materials',
+    '工作台做工具、家具和炮塔；公告板盖房子、修码头': 'Make tools, furniture and towers at the workbench; build houses and the pier from the board',
+    '外星虫会来偷袭：拳头加炮塔打回去，掉晶体和经验': 'Alien bugs raid the island: punch them and let towers shoot. They drop crystals and XP',
+    '升级、选能力卡、开荒等级提升、新邻居搬来——再去开更大的荒': 'Level up, pick power cards, raise your clearing level, welcome new neighbors, then clear even more',
+    '每天 3 分钟：看左上角「清单」做 3 件小事 → 清几个树桩和碎石堆 → 守住一波外星虫。': '3 minutes a day: do the 3 tasks on the To-do card (top left) → clear a few stumps and rubble piles → hold off a wave of alien bugs.',
+    '挖树桩、扒碎石堆、拔杂草都算开荒。': 'Digging stumps, clearing rubble and pulling weeds all count.',
+    '整座岛都被你收拾得干干净净。': 'You have tidied up the whole island.',
+    '下一级奖励': 'Next reward', '满级！': 'Max level!', '今天的清单全部完成！': 'All done for today!',
+    '砍树得木材，铲子敲石头得石头和铁矿，挖树根得树根。': 'Chop trees for wood, break rocks with the shovel for stone and iron, dig stumps for roots.',
+    '对着树桩按住 行动键 把树根挖出来，地就空出来了': 'Hold the action button at a stump to dig out the root and free up the land',
+  });
+  pat.unshift(
+    ['树根底下缠着(.+)！', 'Tangled in the roots: $1!'],
+    ['开荒 Lv' + N + ' · (.+)　奖励：(.+)', 'Clearing Lv$1 · $2  Reward: $3'],
+    ['开荒 Lv' + N + ' · (.+)', 'Clearing Lv$1 · $2'],
+    ['开荒 Lv' + N + '！', 'Clearing Lv$1!'], ['(.+) · 奖励：(.+)', '$1 · Reward: $2'],
+    ['奖励：(.+)', 'Reward: $1'],
+    ['开荒等级 Lv' + N + ' · (.+)', 'Clearing level Lv$1 · $2'],
+    ['再清 ' + N + ' 处升到 Lv' + N, '$1 more to reach Lv$2']);
   BI.I18N = { en: { exact, pat } };
 })();
 </script>
@@ -2593,7 +2675,8 @@ body.touch .card .ckey{display:none}
   /* ---------- 每日刷新层（贝壳 / 发光地面 / 杂草 / 蘑菇） ---------- */
   let dailyDay = -1, dailyMap = null;
   W.daily = function (room, day) {
-    if (day === dailyDay) return dailyMap;
+    const dk = day * 2 + (W.has('fire') ? 1 : 0); // 营火生起来的那一刻，当天就开始冒老树桩
+    if (dk === dailyDay) return dailyMap;
     const rnd = W.rng(day * 9973 + 17), m = new Map();
     const put = (list, n, mk) => { for (let k = 0; k < n && list.length; k++) { const i = list[Math.floor(rnd() * list.length)]; if (!m.has(i)) m.set(i, mk()); } };
     put(room.sandT, 16, () => { const r = rnd(); return { k: 'shell', v: r < 0.4 ? 'sh_scallop' : r < 0.7 ? 'sh_conch' : r < 0.87 ? 'sh_star' : r < 0.97 ? 'sh_coral' : 'sh_pearl' }; });
@@ -2602,7 +2685,13 @@ body.touch .card .ckey{display:none}
     if (Math.floor(day / 7) % 4 === 2) put(room.treeSide, 12, () => ({ k: 'mush' }));
     put(room.treeSide, 26, () => ({ k: 'twig' })); // 树下的枯枝、地上的小石子：每天都会有新的
     put(room.grassT, 12, () => ({ k: 'pebble' })); put(room.sandT, 6, () => ({ k: 'pebble' }));
-    dailyDay = day; dailyMap = m;
+    // 开荒：营火生起来以后，每天岛上会冒出几个长满青苔的老树桩和碎石堆，清掉它们出树根和碎石（离营地、广场远一点，不挡路）
+    if (W.has('fire')) {
+      const S_ = room.S, far = (i) => { const x = i % S_, y = (i / S_) | 0; return Math.hypot(x - W.LAND.x, y - W.LAND.y) > 7 && Math.hypot(x - 47, y - 33) > 9; };
+      put(room.treeSide.filter(far), 6, () => ({ k: 'cut', v: rnd() < 0.5 ? 'oak' : 'pine', old: 1 }));
+      put(room.grassT.filter(far), 5, () => ({ k: 'rub' }));
+    }
+    dailyDay = dk; dailyMap = m;
     return m;
   };
 
@@ -2626,7 +2715,7 @@ body.touch .card .ckey{display:none}
     return room.base[i] || W.daily(room, t.day).get(i) || null;
   };
   W.treeStage = function (o, gm) {
-    if (o.k === 'cut') { const a = (gm - o.t) / 1440; return a < 1 ? -1 : a < 2 ? 1 : 2; }
+    if (o.k === 'cut') { if (o.old) return -2; const a = (gm - o.t) / 1440; return a < 1 ? -1 : a < 2 ? 1 : 2; }
     if (o.p == null) return 3;
     const a = (gm - o.p) / 1440;
     return a < 1 ? 0 : a < 2 ? 1 : a < 3 ? 2 : 3;
@@ -2877,6 +2966,11 @@ body.touch .card .ckey{display:none}
     if (season === 2 && kind === 'apple') cols = ['#a83a28', '#d05a30', '#e88848'];
     if (season === 3 && kind !== 'pine' && kind !== 'coconut') cols = ['#8a9aa8', '#c8d4de', '#ffffff'];
     const tr = ['#7a4e2a', '#96663a', '#5e3a1e'];
+    if (stage === -2) { // 长满青苔的老树桩：根须扎在地里，得挖出来
+      p.ln(9, 46, 12, 43, tr[2]).ln(23, 46, 20, 43, tr[2]).ln(16, 46, 16, 44, tr[0]).r(11, 39, 10, 7, tr[0]).r(11, 39, 2, 7, tr[1]).r(19, 40, 2, 6, tr[2]).r(11, 38, 10, 2, '#c8a068').r(13, 38, 6, 1, '#e0c088').r(15, 39, 2, 1, '#a88050')
+        .r(11, 38, 3, 2, '#6aa048').r(18, 41, 3, 2, '#5a9040').p(12, 37, '#84c060').p(20, 40, '#84c060').p(8, 46, tr[2]).p(24, 46, tr[2]);
+      return p.outline().c;
+    }
     if (stage === -1) { // 树桩
       p.r(12, 41, 8, 5, tr[0]).r(12, 40, 8, 2, '#d8b078').r(14, 41, 4, 1, '#b89058').r(10, 45, 2, 1, tr[0]).r(20, 45, 2, 1, tr[0]);
       return p.outline().c;
@@ -3086,6 +3180,9 @@ body.touch .card .ckey{display:none}
   // 材料
   /* 开荒：树枝、石斧、各种「包」 */
   IC.branch = (p) => { p.ln(2, 13, 13, 3, W2).ln(3, 13, 14, 3, W1).ln(7, 9, 4, 4, W2).ln(10, 6, 13, 8, W2).p(3, 4, '#68b058').p(4, 3, '#58a848').p(14, 8, '#68b058'); };
+  // 开荒：树根、碎石
+  IC.root = (p) => { const R0 = '#8a5a32', R1 = '#b07a44', R2 = '#d8a868'; p.el(8, 6, 4.5, 3.2, R1).el(8, 5.2, 3.2, 1.8, R2).r(6, 5, 4, 1, '#a06a38').ln(5, 8, 2, 13, R0).ln(6, 8, 4, 14, R1).ln(8, 9, 8, 14, R0).ln(10, 8, 12, 13, R1).ln(11, 8, 14, 11, R0).p(1, 13, R0).p(14, 12, R1).p(7, 4, '#f0c890'); };
+  IC.rubble = (p) => { p.el(5, 11, 3.2, 2.6, '#8a9098').el(11, 11.5, 3.4, 2.4, '#9aa0a8').el(8, 7.5, 3, 2.4, '#b0b6be').p(4, 10, '#d0d4da').p(7, 6, '#e0e4e8').p(10, 10, '#c8ccd2').r(3, 13, 11, 1, '#6a7078'); };
   IC.axe0 = (p) => { p.ln(4, 14, 10, 4, W2).ln(5, 14, 11, 4, W1); p.el(10.5, 4.5, 3.2, 2.6, '#9aa0a8').el(10, 4, 2, 1.4, '#c0c4cc').r(8, 6, 4, 1, '#d8c890').r(8, 7, 3, 1, '#b8a870').p(13, 3, '#80848c'); };
   IC.k_tent = (p) => { p.el(8, 10, 6, 3.6, '#e0584a').el(8, 9, 5, 2.4, '#f08070').r(3, 9, 10, 1, '#f4ead0').r(2, 12, 2, 3, W2).r(12, 12, 2, 3, W2).r(6, 3, 1, 6, W2).r(9, 3, 1, 6, W2).r(5, 2, 6, 1, W1); };
   IC.k_fire = (p) => { p.el(8, 12, 6.5, 2.5, '#9aa0a8').el(8, 11.5, 5, 1.6, '#5a4a40').ln(3, 12, 12, 6, W2).ln(12, 12, 4, 5, W1).ln(8, 13, 8, 4, W2).r(6, 4, 2, 2, '#f8b838').p(10, 3, '#f07828'); };
@@ -3228,6 +3325,12 @@ body.touch .card .ckey{display:none}
   FU.fountain = (p) => { p.el(8, 18, 7.5, 4, '#a0a4ac').el(8, 17, 6, 2.5, '#58b0e8').r(7, 8, 2, 9, '#c0c4cc').el(8, 8, 3.5, 1.5, '#c0c4cc').r(8, 3, 1, 5, '#a8dcf8').p(6, 5, '#a8dcf8').p(10, 5, '#a8dcf8').p(5, 8, '#a8dcf8').p(11, 8, '#a8dcf8').p(4, 12, '#e8f8ff').p(12, 12, '#e8f8ff'); };
   FU.vase = (p) => { p.el(8, 17, 4, 4.5, '#c87848').r(6, 10, 4, 3, '#c87848').r(5, 9, 6, 1, '#e09868').r(5, 16, 6, 1, '#f4e0c0').el(6, 5, 2, 2, '#f070b0').el(10, 4, 2, 2, '#f8c820').r(8, 5, 1, 4, '#48983c'); };
   FU.plant = (p) => { p.r(5, 16, 6, 6, '#c87848').r(4, 15, 8, 2, '#e09868').el(8, 9, 5, 5, '#3f8f3a').el(6, 8, 3, 3, '#58b04a').el(10, 11, 2.5, 2.5, '#58b04a').el(7, 6, 1.5, 1.5, '#84d066'); };
+  // 树根做的家具 / 防御
+  const RT0 = '#7a4a26', RT1 = '#a06a38', RT2 = '#c8925a', RT3 = '#e8c088';
+  FU.rootstool = (p) => { p.ln(4, 21, 6, 16, RT0).ln(12, 21, 10, 16, RT0).ln(8, 21, 8, 16, RT1).p(3, 21, RT0).p(13, 21, RT0).el(8, 15, 5.5, 3, RT1).el(8, 14.2, 4.6, 2, RT2).el(8, 14.2, 2.4, 1, RT3).p(6, 14, RT1).p(10, 15, RT1); };
+  FU.roottable = (p) => { p.ln(2, 21, 4, 15, RT0).ln(14, 21, 12, 15, RT0).ln(6, 21, 7, 15, RT1).ln(10, 21, 9, 15, RT1).p(1, 21, RT0).p(15, 21, RT0).el(8, 13, 7.5, 3.2, RT1).el(8, 12.3, 6.6, 2.3, RT2).el(8, 12.3, 4, 1.3, RT3).el(8, 12.3, 1.6, 0.6, RT2).p(4, 13, RT1).p(12, 12, RT1); };
+  FU.rootlamp = (p) => { p.ln(5, 21, 7, 13, RT0).ln(11, 21, 9, 13, RT0).ln(8, 21, 8, 12, RT1).p(4, 21, RT0).p(12, 21, RT0).ln(8, 12, 8, 8, RT1).el(8, 6, 3.6, 3.4, '#ffe9a0').el(8, 5.4, 2.2, 1.8, '#fff8d8').r(5, 9, 7, 1, RT0).r(6, 2, 5, 1, RT0).p(6, 4, '#f8d060').p(10, 7, '#f8d060'); };
+  FU.rootwall = (p) => { p.r(1, 18, 14, 3, RT1).r(1, 18, 14, 1, RT2).r(1, 20, 14, 1, RT0); for (const [x, h] of [[2, 9], [6, 11], [10, 9], [13, 7]]) p.ln(x, 19, x + 1, 19 - h, RT1).ln(x + 1, 19, x + 2, 19 - h + 1, RT0).p(x + 1, 19 - h, RT3); p.p(4, 16, '#5a8a3a').p(9, 17, '#5a8a3a').p(12, 15, '#6a9a44'); };
   FU.goldstatue = (p) => { p.r(3, 18, 10, 4, '#a0a4ac').r(3, 18, 10, 1, '#c0c4cc').el(8, 13, 4, 5, '#f0c030').el(8, 6, 3.5, 3.5, '#f0c030').r(5, 2, 2, 3, '#f0c030').r(9, 2, 2, 3, '#f0c030').el(7, 12, 1.5, 3, '#fce878').p(7, 5, '#fce878').p(6, 6, '#a87810').p(9, 6, '#a87810'); };
   FU.lamp = (p) => { p.r(7, 9, 2, 12, '#6a6a74').r(4, 21, 8, 1, '#4a4a54').r(3, 3, 10, 6, '#fff0a0').r(4, 2, 8, 1, '#f8d870').r(3, 8, 10, 1, '#e8c050').r(5, 4, 2, 3, '#ffffff'); };
   FU.tv = (p) => { p.r(1, 6, 14, 11, '#3a3a44').r(2, 7, 12, 8, '#68b8e8').r(2, 7, 12, 3, '#a8dcf8').el(6, 12, 2, 2, '#68b858').r(9, 11, 4, 4, '#58a848').r(13, 15, 1, 1, '#e84030').r(3, 17, 10, 5, W1).r(3, 17, 10, 1, W3).r(4, 19, 3, 2, W2).r(9, 19, 3, 2, W2); };
@@ -3382,6 +3485,7 @@ body.touch .card .ckey{display:none}
     let p = new P(16, 16); p.el(8, 11, 6.5, 4.5, '#9aa0a8').el(6.5, 9.5, 4, 2.5, '#b8bcc4').el(11, 12, 2.5, 1.5, '#7a8088').p(5, 9, '#d8dce0').r(9, 6, 3, 3, '#9aa0a8').p(10, 6, '#b8bcc4'); M.rock = p.outline().c;
     p = new P(16, 16); p.ln(8, 8, 3, 3, '#5a4a30').ln(8, 8, 13, 3, '#5a4a30').ln(8, 8, 3, 13, '#5a4a30').ln(8, 8, 13, 13, '#5a4a30').el(8, 8, 2, 2, '#3a2a1a').p(8, 7, '#fff8b0'); M.dig = p.c;
     p = new P(16, 16); IC.weed(p); M.weed = p.outline().c;
+    p = new P(16, 16); p.el(8, 12, 6.5, 3, '#7a8088').el(5, 10.5, 3, 2.4, '#9aa0a8').el(11, 10, 3.2, 2.6, '#a8aeb6').el(8, 7.6, 2.8, 2.2, '#b8bec6').p(4, 9, '#d8dce0').p(10, 8, '#e0e4e8').p(7, 6, '#e8ecf0').r(2, 13, 3, 1, '#5a6068').r(12, 13, 2, 1, '#5a6068').p(3, 12, '#6a9a44').p(13, 11, '#6a9a44'); M.rub = p.outline().c;
     p = new P(16, 16); IC.mush(p); M.mush = p.outline().c;
     // 公告板
     p = new P(24, 28); p.r(3, 14, 2, 13, W2).r(19, 14, 2, 13, W2).r(1, 4, 22, 14, W1).r(2, 5, 20, 12, '#e8dcc0').r(0, 2, 24, 3, '#c85a4a').r(4, 7, 6, 5, '#ffffff').r(12, 7, 7, 4, '#fff0a0').r(6, 13, 8, 3, '#c8e8f8').p(7, 7, '#e84030').p(15, 7, '#e84030'); M.board = p.outline().c;
@@ -4666,7 +4770,7 @@ body.touch .card .ckey{display:none}
   }
   /* ---------- 今日清单：每天 3 件小事，做完有奖励，连续做完奖励更多 ---------- */
   function dailyDef(day) {
-    const order = D.DAILY.map((d, i) => [W.hash(day, i, 31), i]).filter(([, i]) => W.has('kapi') || (D.DAILY[i][0] !== 'sell' && D.DAILY[i][0] !== 'quest')).sort((a, b) => a[0] - b[0]).slice(0, 3);
+    const order = D.DAILY.map((d, i) => [W.hash(day, i, 31), i]).filter(([, i]) => (W.has('kapi') || (D.DAILY[i][0] !== 'sell' && D.DAILY[i][0] !== 'quest')) && (W.has('fire') || !['clear', 'root', 'kill'].includes(D.DAILY[i][0]))).sort((a, b) => a[0] - b[0]).slice(0, 3);
     return order.map(([hv, i]) => { const d = D.DAILY[i], hi = W.hash(day, i, 47) < 0.5 ? 0 : 1, goal = d[0] === 'talk' ? Math.max(1, Math.min(d[2][hi], S.npcs.length)) : d[2][hi]; return { k: d[0], goal, label: d[1].replace('{n}', goal.toLocaleString()), rew: d[3] + (hi && d[2][1] !== d[2][0] ? 120 : 0) }; });
   }
   function ensureDaily() {
@@ -5093,7 +5197,12 @@ body.touch .card .ckey{display:none}
           if (W.hasFruit(o, t.gm)) return A_('shake', '摇树摘果子', D.TREES[o.v].fruit, () => shakeTree(o, at));
           return A_('chop', '砍树', 'axe', () => chop(o, f), { repeat: 1 });
         }
-        case 'cut': return A_('none', '树桩', 'wood', () => U().toast('树桩。过几天会重新长成大树'));
+        case 'cut': { // 树桩：斧头或铲子都能把树根挖出来，挖掉的地方就空出来了
+          const tool = game.hasTool('axe') ? 'axe' : game.hasTool('shovel') ? 'shovel' : null;
+          if (!tool) return A_('root', '挖树根', 'root', () => toolMissing('axe'), { dim: 1 });
+          return A_('root', '挖树根', 'root', () => digRoot(o, f, tool), { repeat: 1 });
+        }
+        case 'rub': return A_(game.hasTool('shovel') ? 'dig' : 'pick', '扒开碎石堆', 'rubble', () => clearRub(o, f), { repeat: 1 });
         case 'rock': return A_('rock', o.d === t.day && o.n >= rockMax() ? '石头（今天敲完了）' : '敲石头', 'shovel', () => hitRock(f, o), { repeat: 1 });
         case 'dig': return A_('dig', '挖宝', 'shovel', () => digSpot(f));
         case 'fl': return A_('none', item(o.v).n, o.v, () => U().toast(item(o.v).n + '开得正好（长按可以移栽）'), { pick });
@@ -5144,6 +5253,7 @@ body.touch .card .ckey{display:none}
   let press = null, realDt = 0;
   game.press = function () {
     if (!S.started) return;
+    S.holdStop = 0;
     if (S.fishing) { reel(); return; }
     if (busy()) { press = { t: 0, a: null, rep: true }; return; }
     const a = actInfo();
@@ -5183,6 +5293,7 @@ body.touch .card .ckey{display:none}
     }
     // 按住不放：砍树、敲石头、浇水一下接一下
     if (p.rep && p.t > 0.3 && S.me.lock <= 0 && !S.auto && !S.fishing) {
+      if (S.holdStop) { S.holdStop = 0; press = null; return; } // 树砍倒了：按住不会接着去挖树根，要再按一次
       const a = actInfo(); if (a && a.repeat && a.run && !a.dim) a.run(); else if (p.t > 1.2) press = null;
     }
   }
@@ -5190,7 +5301,7 @@ body.touch .card .ckey{display:none}
   function pickUp(o, at) {
     const room = S.room;
     switch (o.k) {
-      case 'weed': removeObj(room, at.x, at.y); game.give('weed'); A.play('pick'); stat('pick'); return;
+      case 'weed': removeObj(room, at.x, at.y); game.give('weed'); A.play('pick'); stat('pick'); cleared(); return;
       case 'mush': removeObj(room, at.x, at.y); game.give('mush'); A.play('pick'); stat('pick'); return;
       case 'twig': removeObj(room, at.x, at.y); game.give('branch'); A.play('pick'); stat('pick'); return;
       case 'pebble': removeObj(room, at.x, at.y); game.give('stone'); A.play('pick'); stat('pick'); return;
@@ -5264,11 +5375,61 @@ body.touch .card .ckey{display:none}
     if (last) {
       delete S.hits[i];
       if (W.hasFruit(o, t.gm)) { game.spill(D.TREES[o.v].fruit, 3, f.x + 0.5, f.y + 0.3, 1.7); stat('fruit', 3); }
+      S.holdStop = 1;
       S.falls.push({ x: f.x, y: f.y, v: o.v, st, t: 0, dir: S.me.dir === 1 ? -1 : S.me.dir === 2 ? 1 : f.x % 2 ? 1 : -1 });
       if (o.p == null) setObj(room, f.x, f.y, { k: 'cut', v: o.v, t: t.gm }); else removeObj(room, f.x, f.y);
       fx('dust', f.x + 0.5, f.y + 0.5, 6, '#c8914a'); fx('leaf', f.x + 0.5, f.y - 1.2, 8); S.freeze = 0.075;
     }
   }
+  /* ---------- 开荒：挖树根、扒碎石堆，清得越多开荒等级越高 ---------- */
+  const rootHits = (tool) => { const tl = game.tool(tool); return (tl && tl.lv >= 1 ? 2 : 3) + (game.dull(tool) ? 1 : 0); };
+  function digRoot(o, f, tool) {
+    const room = S.room, i = f.y * room.S + f.x;
+    swing(tool); wear(tool); A.play(tool === 'axe' ? 'chop' : 'dig');
+    S.shakes.set(i, 0.32); BI.R.shake(1.3); S.freeze = Math.max(S.freeze || 0, 0.04);
+    fx('chip', f.x + 0.5, f.y + 0.2, 6, '#b07a44'); fx('dust', f.x + 0.5, f.y + 0.6, 4, '#8a5a38'); hit('root', f.x + 0.5, f.y - 0.2);
+    S.hits[i] = (S.hits[i] || 0) + 1;
+    if (S.hits[i] < rootHits(tool)) return;
+    delete S.hits[i];
+    removeObj(room, f.x, f.y); // 挖掉就不会再长回来
+    const n = o.old ? 2 : 1 + (rnd() < 0.35 ? 1 : 0);
+    game.spill('root', n, f.x + 0.5, f.y + 0.3, 1.8); game.spill('wood', 1, f.x + 0.5, f.y + 0.3, 1.3); stat('wood', 1);
+    const r = rnd(), bonus = r < 0.1 && D.ITEMS.xcrys ? 'xcrys' : r < 0.16 ? 'coinbag' : r < 0.22 ? 'clay' : null;
+    if (bonus) { game.spill(bonus, 1, f.x + 0.5, f.y + 0.3, 2); setTimeout(() => float('树根底下缠着' + item(bonus).n + '！', '#ffe070'), 250); }
+    A.play('pick'); fx('dust', f.x + 0.5, f.y + 0.5, 12, '#8a5a38'); fx('chip', f.x + 0.5, f.y, 10, '#c8925a'); BI.R.shake(2.6); S.freeze = 0.08;
+    stat('root', n); cleared();
+  }
+  function clearRub(o, f) {
+    const room = S.room, i = f.y * room.S + f.x, sh = game.hasTool('shovel');
+    if (sh) { swing('shovel'); wear('shovel'); } else S.me.act = { k: 'swing', t: 0, dur: 0.28 };
+    S.me.lock = 0.28; A.play('dig'); S.shakes.set(i, 0.25); fx('dust', f.x + 0.5, f.y + 0.6, 5, '#9aa0a8'); hit('rub', f.x + 0.5, f.y + 0.2);
+    S.hits[i] = (S.hits[i] || 0) + 1;
+    if (S.hits[i] < (sh ? 2 : 3)) return;
+    delete S.hits[i]; removeObj(room, f.x, f.y);
+    game.spill('rubble', 2 + (rnd() < 0.5 ? 1 : 0), f.x + 0.5, f.y + 0.3, 1.5);
+    const r = rnd(), bonus = r < 0.12 ? 'stone' : r < 0.2 ? 'iron' : r < 0.25 ? 'fo_ammo' : null;
+    if (bonus && D.ITEMS[bonus]) game.spill(bonus, 1, f.x + 0.5, f.y + 0.3, 1.8);
+    A.play('pick'); fx('chip', f.x + 0.5, f.y + 0.2, 8, '#b0b6be'); BI.R.shake(1.6);
+    cleared();
+  }
+  // 开荒等级：清掉的树桩、碎石堆、杂草越多等级越高，每升一级送一份东西
+  const CLEAR_AT = [5, 15, 30, 50, 80, 120, 170, 230, 300];
+  game.CLEAR_AT = CLEAR_AT;
+  game.clearInfo = function () {
+    const n = (S.save.stats && S.save.stats.clear) || 0; let lv = 0;
+    while (lv < CLEAR_AT.length && n >= CLEAR_AT[lv]) lv++;
+    return { lv, n, prev: lv ? CLEAR_AT[lv - 1] : 0, next: CLEAR_AT[lv] || null, title: D.CLEAR_TITLES[lv] };
+  };
+  function cleared() {
+    const lv0 = game.clearInfo().lv; stat('clear'); const c = game.clearInfo();
+    if (c.lv <= lv0) return;
+    const rew = D.CLEAR_REW[c.lv - 1] || {}, names = [];
+    for (const k in rew) { const id = k === 'xcrys' && !D.ITEMS.xcrys ? 'iron' : k; game.give(id, rew[k], true); names.push(item(id).n + (rew[k] > 1 ? ' ×' + rew[k] : '')); }
+    A.play('fanfare'); fx('spark', S.me.x, S.me.y - 1.4, 18, '#ffe070'); BI.R.shake(2);
+    if (BI.X && BI.X.banner) BI.X.banner('开荒 Lv' + c.lv + '！', c.title + ' · 奖励：' + names.join('、'), 'won');
+    else U().toast('开荒 Lv' + c.lv + ' · ' + c.title + '　奖励：' + names.join('、'));
+  }
+  game.cleared = cleared;
   function castRod(f) {
     const room = S.room;
     const x2 = f.x + DX[S.me.dir], y2 = f.y + DY[S.me.dir], far = W.isWater(W.gAt(room, x2, y2));
@@ -8481,6 +8642,7 @@ body.touch .card .ckey{display:none}
         case 'rock': { s = G.misc.rock; cast(bx, by - 2, 6, 6); if (o.g) { list.push({ s, x: bx - 8, y: by - 16, z: zz, sc: 2 }); continue; }
           const k = S.shakes.get(i); if (k) { const j = Math.round(Math.sin(k * 90) * 1.4); push(s, bx - 8 + j, by - 16, zz); if (k > 0.12) push(G.white(s), bx - 8 + j, by - 16, zz + 0.01, Math.min(0.85, (k - 0.12) * 10)); continue; } break; }
         case 'weed': push(G.misc.weed, bx - 8, by - 16, zz, 1, 1, wind(x, y), 10); continue;
+        case 'rub': { const k = S.shakes.get(i), j = k ? Math.round(Math.sin(k * 90) * 1.2) : 0; cast(bx, by - 2, 6, 5); push(G.misc.rub, bx - 8 + j, by - 16, zz); continue; }
         case 'mush': s = G.misc.mush; break;
         case 'twig': push(G.misc.twig, bx - 8, by - 16, by - 15); continue;
         case 'pebble': push(G.misc.stones, bx - 8, by - 16, by - 15); continue;
@@ -9065,7 +9227,11 @@ body.touch .card .ckey{display:none}
     });
     const dl = game().daily(), dp = $('daily');
     dp.style.display = W.has('board') ? '' : 'none'; // 公告板立起来以后才有每日清单
-    dp.replaceChildren(ic('ui_list', 'sm'), tx('清单'), h('span', { class: 'pips' }, dl.tasks.map((q) => h('i', { class: q.done ? 'on' : '' })))); dp.classList.toggle('done', dl.all);
+    { // 清单小卡：直接写出下一件要做的事和进度，不再是三个看不懂的小方块
+      const nx = dl.tasks.find((q) => !q.done);
+      dp.replaceChildren(ic('ui_list', 'sm'), h('b', { class: 'dn' }, dl.n + '/3'), nx ? h('span', { class: 'dt' }, nx.label) : h('span', { class: 'dt' }, '今天的清单全部完成！'), nx ? h('span', { class: 'dc' }, nx.cur + '/' + nx.goal) : null);
+      dp.classList.toggle('done', dl.all);
+    }
     wolfPill();
     // 目标卡：只有一行建议；点一下展开说明（开荒时是剧情的下一步，之后是新手引导和正在攒材料的建设项目）
     const sg = game().storyGoal(), costs = (pj) => h('span', { class: 'costs' }, pj.cost.map((c) => h('span', { class: 'cost' + (c.have >= c.n ? ' ok' : '') }, c.k === 'coins' ? [ic('ui_coin', 'sm'), c.n.toLocaleString()] : [ic(c.k, 'sm'), Math.min(c.have, c.n) + '/' + c.n])));
@@ -9225,7 +9391,7 @@ body.touch .card .ckey{display:none}
   /* ---------- 窗口 ---------- */
   U.close = function () {
     if (!modal) return;
-    const m = modal; modal = null; $('modal').style.display = 'none'; $('modal').replaceChildren();
+    const m = modal; modal = null; $('modal').style.display = 'none'; $('modal').replaceChildren(); document.body.classList.remove('winopen');
     A.play('close');
     S.keys = {};
     if (m.onClose) m.onClose();
@@ -9236,7 +9402,7 @@ body.touch .card .ckey{display:none}
     modal = { refresh: o.refresh, onClose: o.onClose, sticky: o.sticky };
     const m = /^(\S+) (.*)$/.exec(title), tic = m && (m[1][0] === '@' ? m[1].slice(1) : TITLE_IC[m[1]]);
     const el = h('div', { class: 'win ' + (o.cls || '') }, h('div', { class: 'wtitle' }, h('span', null, tic ? [ic(tic), m[2]] : title), o.sticky ? null : btn('✕', U.close, 'x')), body);
-    $('modal').replaceChildren(el); $('modal').style.display = 'flex';
+    $('modal').replaceChildren(el); $('modal').style.display = 'flex'; document.body.classList.add('winopen'); // 开着窗口时开场字幕先藏起来
     S.keys = {}; S.joy.x = S.joy.y = 0;
     return el;
   }
@@ -9440,14 +9606,14 @@ body.touch .card .ckey{display:none}
     const order = { ok: 0, lack: 1, lock: 2, done: 3 };
     return h('div', { class: 'list' },
       h('div', { class: 'note y' }, h('b', null, W.TOWN_LV[lv] + '　', h('span', { class: 'stars' }, '★'.repeat(lv + 1), h('i', null, '★'.repeat(2 - lv)))), h('div', null, `已经建好 ${done} / ${list.length} 个项目。材料放在背包或家里的储物柜都算数。`),
-        h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${(done / list.length) * 100}%` }), h('span', null, done === list.length ? '全部建成！' : '砍树得木材，铲子敲石头得石头和铁矿'))),
+        h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${(done / list.length) * 100}%` }), h('span', null, done === list.length ? '全部建成！' : `${done} / ${list.length}`)), done < list.length && h('div', { class: 'dim sm' }, '砍树得木材，铲子敲石头得石头和铁矿，挖树根得树根。')),
       appealNote(),
       list.slice().sort((a, b) => order[a.st] - order[b.st]).map(row).filter(Boolean));
   }
   // 人气：五颗星，每颗代表一位坐船来的访客
   function appealNote() {
     const g = game(); if (!W.has('stall')) return null;
-    const ap = g.appeal(), n = D.VISITORS.filter(([, need]) => ap >= need).length, nx = g.nextVisitor(), v = g.visitorNow();
+    const ap = g.appeal(), nx = g.nextVisitor(), v = g.visitorNow(), n = nx || v ? D.VISITORS.filter(([, need]) => ap >= need).length : 5; // 邻居都搬来了就是满星
     const vd = v && D.NPCS.find((x) => x.id === v.id);
     const hint = v ? (v.ok ? `${vd.n}正在码头东边的沙滩上露营。小屋盖好的第二天早上，就会搬进来。` : `${vd.n}正在码头东边的沙滩上露营，想要一样「${D.KIND_N[v.w]}」。`) : nx && ap >= nx.need ? '人气够了！新的访客白天会坐船到码头，去看看吧。' : nx ? `再热闹一点，也许会有新的访客坐船来（人气 ${ap}/${nx.need}）。盖新建筑、种花、在外面摆家具都能让人气变高。` : '岛上已经住满了邻居！';
     return h('div', { class: 'note p' }, h('b', null, '人气　', h('span', { class: 'stars' }, '★'.repeat(n), h('i', null, '★'.repeat(5 - n)))), h('div', null, hint));
@@ -9462,6 +9628,7 @@ body.touch .card .ckey{display:none}
   /* 手册：图鉴 / 成就 / 居民 */
   const hrs = (s) => (s.h0 === 0 && s.h1 === 24 ? '全天' : `${s.h0}点–${s.h1}点`);
   const sea = (s) => (s.se === '1111' ? '全年' : [...s.se].map((c, i) => (c === '1' ? D.SEASONS[i] : '')).join(''));
+  const DAILY_IC = { fish: 'rod', bug: 'net', fruit: 'apple', wood: 'wood', sell: 'ui_coin', talk: 'ui_talk', gift: 'ui_bag', quest: 'ui_list', pick: 'sh_scallop', water: 'can', fossil: 'shovel', craft: 'ui_hammer', clear: 'rubble', root: 'root', kill: 'ui_alien' };
   function openBook() {
     const body = h('div', { class: 'wbody' });
     let pick = null;
@@ -9486,9 +9653,14 @@ body.touch .card .ckey{display:none}
         }));
       } else {
         const dl = g.daily(), left = Math.max(1, Math.ceil(1440 - S.t.min));
-        content = h('div', { class: 'list' },
+        const ci = g.clearInfo(), nr = D.CLEAR_REW[ci.lv];
+        const clearCard = h('div', { class: 'lrow clearc' }, ic('root'), h('div', { class: 'lname' }, h('b', null, '开荒等级 Lv' + ci.lv + ' · ' + ci.title),
+          h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${ci.next ? Math.min(100, ((ci.n - ci.prev) / (ci.next - ci.prev)) * 100) : 100}%` }), h('span', null, ci.next ? `${ci.n} / ${ci.next}` : '满级！')),
+          h('div', { class: 'dim sm' }, ci.next ? '挖树桩、扒碎石堆、拔杂草都算开荒。' : '整座岛都被你收拾得干干净净。'),
+          nr && h('div', { class: 'needs' }, h('span', { class: 'sm' }, '下一级奖励'), Object.keys(nr).map((k) => h('span', { class: 'need' }, ic(k === 'xcrys' && !D.ITEMS.xcrys ? 'iron' : k, 'sm'), '×' + nr[k])))));
+        content = h('div', { class: 'list' }, clearCard,
           h('div', { class: 'dim' }, `每天零点换一张新的清单，做完一件就有奖励。下一张大约 ${Math.max(1, Math.ceil(left / 60))} 分钟后送到（岛上时间还有 ${Math.floor(left / 60)} 小时 ${left % 60} 分）。`),
-          dl.tasks.map((q) => h('div', { class: 'lrow' + (q.done ? ' ok' : '') }, h('div', { class: 'medal m' + (q.done ? 3 : 0) }, q.done ? '✓' : '·'), h('div', { class: 'lname' }, h('b', null, q.label), h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${Math.min(100, (q.cur / q.goal) * 100)}%` }), h('span', null, q.done ? '完成！' : `${q.cur.toLocaleString()} / ${q.goal.toLocaleString()}`))), coin(q.rew))),
+          dl.tasks.map((q) => h('div', { class: 'lrow' + (q.done ? ' ok' : '') }, q.done ? h('div', { class: 'medal m3' }, '✓') : ic(DAILY_IC[q.k] || 'ui_list'), h('div', { class: 'lname' }, h('b', null, q.label), h('div', { class: 'bar sm' }, h('div', { class: 'barin', style: `width:${Math.min(100, (q.cur / q.goal) * 100)}%` }), h('span', null, q.done ? '完成！' : `${q.cur.toLocaleString()} / ${q.goal.toLocaleString()}`))), coin(q.rew))),
           h('div', { class: 'lrow' + (dl.all ? ' ok' : '') }, h('div', { class: 'medal m' + (dl.all ? 3 : 0) }, '🎁'), h('div', { class: 'lname' }, h('b', null, dl.all ? '今天的清单全部完成了！' : '三件全部完成的额外奖励'), h('div', { class: 'dim sm' }, (dl.streak ? `已经连续完成 ${dl.streak} 天。` : '') + '连续天数越多奖励越高，还会送一件家具或墙纸地板。')), coin(dl.bonus)));
       }
       body.replaceChildren(tabs(['图鉴', '成就', '居民', '今日清单'], state.bookTab, (i) => { state.bookTab = i; draw(); }), content);
@@ -9548,6 +9720,13 @@ body.touch .card .ckey{display:none}
       danger.replaceChildren(...S.mobs.filter((o) => o.k === 'wolf' || o.k === 'fox' || o.k === 'boar' || o.k === 'crow').map((o) => pct(h('div', { class: o.k === 'wolf' || o.k === 'boar' ? 'mwolf' : 'mfox' }), o.x, o.y - 0.4)));
     };
     upd(); const timer = setInterval(upd, 400);
+    // 摆好以后再检查一遍：两个地名叠在一起就把后一个往下挪开
+    const unclash = () => { const ls = [...wrap.querySelectorAll('.mlab')], placed = [];
+      for (const el of ls) { let r = el.getBoundingClientRect(), dy = 0;
+        for (let k = 0; k < 6; k++) { const hit = placed.find((q) => r.left < q.right - 2 && r.right > q.left + 2 && r.top + dy < q.bottom - 1 && r.bottom + dy > q.top + 1); if (!hit) break; dy = hit.bottom - r.top + 1; }
+        if (dy) el.style.marginTop = dy + 'px';
+        r = el.getBoundingClientRect(); placed.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }); } };
+    requestAnimationFrame(() => requestAnimationFrame(unclash));
     win('🗺️ 岛屿地图', h('div', { class: 'wbody' }, wrap, h('div', { class: 'dim sm' }, '红点是你，头像是正在外面活动的居民。狼群下山或狐狸出没时，地图上会出现闪动的圆点。')), { onClose: () => clearInterval(timer) });
   }
 
@@ -9583,7 +9762,15 @@ body.touch .card .ckey{display:none}
   /* 帮助 */
   function openHelp() {
     const k = (s) => h('kbd', null, s);
-    win('🍓 欢迎来到莓果岛', h('div', { class: 'wbody help' },
+    // 一张图看懂怎么玩：开荒 → 建造 → 守岛 → 变强 → 再去开更大的荒
+    const step = (n, icon, t, d) => h('div', { class: 'lstep' }, h('i', { class: 'lnum' }, n), ic(icon, 'big'), h('b', null, t), h('div', { class: 'dim sm' }, d));
+    const loop = h('div', { class: 'loop' },
+      step(1, 'root', '开荒', '砍树、挖树根、敲石头、拔草，清出空地，攒材料'),
+      step(2, 'ui_hammer', '建造', '工作台做工具、家具和炮塔；公告板盖房子、修码头'),
+      step(3, 'ui_alien', '守岛', '外星虫会来偷袭：拳头加炮塔打回去，掉晶体和经验'),
+      step(4, 'ui_coin', '变强', '升级、选能力卡、开荒等级提升、新邻居搬来——再去开更大的荒'));
+    win('🍓 欢迎来到莓果岛', h('div', { class: 'wbody help' }, loop,
+      h('div', { class: 'today' }, ic('ui_list', 'sm'), h('span', null, '每天 3 分钟：看左上角「清单」做 3 件小事 → 清几个树桩和碎石堆 → 守住一波外星虫。')),
       h('p', null, W.has('plaza') ? '这是一座可以慢慢生活的小岛：钓鱼、捉虫、种田、砍树、做家具、布置自己的家，和岛上的居民做朋友。没有任务期限，想做什么都可以。' : !W.has('stall') ? '这是一座还没有人住过的荒岛。你划着一条漏水的小船漂到了这里，腰上挂着一把旧斧头和一把旧铲子，背包里只有一个帐篷包和一捆生火的东西。' : '营地里已经有了帐篷、工作台和公告板，卡皮也在营地北边摆起了小摊。除此之外，岛上的一切都还等着你来建。'),
       !W.has('stall') && h('p', null, '找块空地搭起帐篷，在旁边生一堆营火，睡一觉。也许会有人看见炊烟，划船过来……左上角的绿色卡片只写一行建议，点一下能看详细说明。'),
       W.has('stall') && !W.has('plaza') && h('p', null, '砍树、敲石头、钓鱼、捉虫，把材料和莓币攒起来，到营地的', h('b', null, '公告板'), '上一样一样地建：广场、小屋、杂货铺、桥、博物馆、牧场……每建好一处，岛就热闹一点，新邻居也会搬来。没有期限，慢慢来。'),
@@ -9600,6 +9787,7 @@ body.touch .card .ckey{display:none}
         h('li', null, '🦋 虫子有的白天出来，有的晚上出来；花上、树上、沙滩上各有不同。'),
         h('li', null, '🌱 选中种子对着草地按一下：翻土、播种一次完成。每天浇水，熟了再按一下收获。水果和树苗也能直接种在草地上。'),
         h('li', null, '🔨 公告板的「建设」里列着所有能建的东西和要用的材料。斧头砍树出木材；铲子敲石头出石头、黏土和铁矿。'),
+        h('li', null, '🪵 砍完树留下的树桩会挡路：对着它按住行动键，用斧头或铲子挖两三下，就能把树根整个拔出来，地就空出来了。营火生起来以后，岛上每天还会冒出长满青苔的老树桩和碎石堆。挖树根、扒碎石、拔杂草都算「开荒」，清得越多开荒等级越高，每升一级都有奖励。树根能在工作台做树根凳、树根灯和挡外星人的树根拒马。'),
         h('li', null, '🛡️ 种了菜就会招来偷吃的：白天是乌鸦，傍晚和夜里是野猪。对着它们按行动键能赶走；在工作台的「防御」里做稻草人、火把、荆棘陷阱和弹弓塔，「建造」里做栅栏，野猪和狼会绕着栅栏走。'),
         h('li', null, '🔧 五样工具挂在腰带上（左上角那一排），不占背包，也不用切换：面对树就砍，面对石头就敲，面对水就钓。工具有旧的、结实的、精良的三档，用久了会钝；在工作台的「工具」页修理或升级。'),
         h('li', null, W.has('stall') ? '🏪 营地北边是卡皮的小摊，什么都收。盖成杂货铺以后货更全；博物馆建好后，新发现的东西先捐一份吧！' : '🏪 建好码头以后，卡皮的货船隔一天来一趟，什么都收——岛上的莓币就从他那儿开始。'),
@@ -10512,6 +10700,7 @@ body.touch .card .ckey{display:none}
   Z.freeze = (a, t) => { if (!a || a.dead || KIND[a.k].boss) return; a.frz = Math.max(a.frz, t); a.chg = null; A.play('freeze'); burst(a, 0, -0.3, ICE, 6); };
   function kill(a, src, ux, uy) {
     const K = KIND[a.k]; a.dead = 1; ux = ux || 0; uy = uy || 0;
+    if (game.stat) game.stat('kill');
     const i = foes.indexOf(a); if (i >= 0) foes.splice(i, 1);
     const mine = src === 'bolt' || src === 'melee' || src === 'throw';
     A.play('apop'); A.play('crunch', { em: K.boss || a.k === 'mech' ? 'strong' : 'subtle' });
@@ -10646,7 +10835,7 @@ body.touch .card .ckey{display:none}
       const d = Math.hypot(tx - a.x, ty - a.y) || 0.01;
       let sp = a.sp * (a.slowT > 0 ? 0.5 : 1) * (a.fear > 0 ? 1.3 : 1) * (a.rage ? 1.35 : 1);
       const gx = Math.floor(a.x), gy = Math.floor(a.y);
-      if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && o.v === 'f_fence') sp *= 0.25; }
+      if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && (o.v === 'f_fence' || o.v === 'f_rootwall')) sp *= o.v === 'f_rootwall' ? 0.12 : 0.25; }
       if (torchNear(a.x, a.y)) sp *= 0.6;
       let mx = 0, my = 0;
       const keep = a.fear > 0 ? 0 : K.ranged ? 3.4 : K.boss ? 1.6 : 0.5 + K.r;
