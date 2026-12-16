@@ -36,7 +36,7 @@
     for (const k of G.FRAMES) document.documentElement.style.setProperty('--f-' + k, `url(${G.frame(k)})`);
     for (const k of G.DISCS) document.documentElement.style.setProperty('--d-' + k, `url(${G.disc(k)})`);
     const tb = (icon, label, fn) => btn([ic(icon), h('small', null, label)], fn, 'sq');
-    $('topbtns').replaceChildren(tb('ui_bag', '背包', () => U.open('inv')), tb('ui_book', '手册', () => U.open('book')), tb('ui_home', '回家', () => game().goHome()), tb('ui_map', '地图', () => U.open('map')), tb('ui_gear', '设置', () => U.open('settings')), tb('ui_menu', '菜单', () => U.open('menu')));
+    $('topbtns').replaceChildren(tb('ui_bag', '背包', () => U.toggle('inv')), tb('ui_book', '手册', () => U.open('book')), tb('ui_home', '回家', () => game().goHome()), tb('ui_map', '地图', () => U.open('map')), tb('ui_gear', '设置', () => U.open('settings')), tb('ui_menu', '菜单', () => U.toggle('menu')));
     const tips = ['背包 (I)', '手册 (B)', '回家 (H)', '地图 (M)', '设置', '菜单'];
     if (!first) return;
     // 目标卡：点一下展开 / 收起说明（展开时再点「去公告板」能直接打开）
@@ -277,14 +277,23 @@
   // 「@图标id 文字」→ [小图标, 文字]
   const lab = (s) => { const m = /^@(\S+) (.*)$/.exec(s); return m ? [ic(m[1], 'sm'), m[2]] : s; };
   function tabs(names, cur, onPick) { return h('div', { class: 'tabs' }, names.map((n, i) => h('button', { class: 'tab' + (i === cur ? ' on' : ''), on: { click: () => { A.play('sel', { dir: Math.sign(i - cur) }); onPick(i); } } }, n))); }
-  const state = { boardTab: 0, shopTab: 0, bookTab: 0, dexTab: 0, musTab: 0, invSel: -1, stSel: -1 };
+  const state = { boardTab: 0, shopTab: 0, bookTab: 0, dexTab: 0, musTab: 0, invSel: -1, stSel: -1, invMove: -1 };
   U.open = function (name, tab) {
     if (dlg || (modal && modal.sticky)) return;
     A.play('open');
     if (name === 'board' && tab != null) state.boardTab = tab;
     if (name === 'shop') state.shopMode = tab || '';
     ({ inv: openInv, shop: openShop, craft: openCraft, museum: openMuseum, board: openBoard, book: openBook, help: openHelp, settings: openSettings, map: openMap, ranch: openRanch, menu: openMenu })[name]();
+    if (modal) { modal.name = name; if (PAGES.some((p) => p[0] === name)) addPages(name); }
   };
+  // 背包 / 手册 / 地图 之间一点就切，不用先关窗口
+  const PAGES = [['inv', 'ui_bag', '背包'], ['book', 'ui_book', '手册'], ['map', 'ui_map', '地图']];
+  function addPages(cur) {
+    const w = $('modal').querySelector('.win'), t = w && w.querySelector('.wtitle'); if (!t) return; w.classList.add('paged');
+    t.after(h('div', { class: 'pages' }, PAGES.map(([k, icn, label]) => h('button', { class: 'tab page' + (k === cur ? ' on' : ''), on: { click: () => { if (k === cur) return; A.play('sel', { dir: 1 }); const m = modal; modal = null; if (m && m.onClose) m.onClose(); U.open(k); } } }, ic(icn, 'sm'), h('span', null, label)))));
+  }
+  // 顶部按钮再点一下就关上
+  U.toggle = (name) => (modal && modal.name === name ? U.close() : U.open(name));
 
   /* 背包 */
   function invGrid(onClick, sel, filter) {
@@ -302,8 +311,9 @@
       if (it) {
         const d = item(it.id);
         info.append(h('div', { class: 'irow' }, ic(it.id, 'big'), h('div', null, h('b', null, d.n + (it.n > 1 ? ' ×' + it.n : '')), h('div', { class: 'dim' }, d.d || (d.sp ? '可以卖掉，或者捐给博物馆。' : '')), d.t !== 'kit' && h('div', { class: 'dim' }, '售价 ', coin(game().sellPrice(it.id))))),
-          h('div', { class: 'brow' }, sel >= D.HOT && btn('放到快捷栏', () => { game().swap(sel, s.sel); state.invSel = s.sel; draw(); }), sel < D.HOT && btn('拿在手上', () => { game().select(sel); U.close(); }), btn('放在地上', () => { game().drop(sel); if (!s.inv[sel]) state.invSel = -1; draw(); }), it.n > 1 && btn('全部放下', () => { game().drop(sel, true); state.invSel = -1; draw(); })));
-      } else info.classList.add('empty');
+          h('div', { class: 'brow' }, btn('拿着走', () => U.close(), 'pri'), btn(state.invMove === sel ? '取消换位' : '换位置', () => { state.invMove = state.invMove === sel ? -1 : sel; draw(); }), btn('放在地上', () => { game().drop(sel); if (!s.inv[sel]) state.invSel = -1; draw(); }), it.n > 1 && btn('全部放下', () => { game().drop(sel, true); state.invSel = -1; draw(); })));
+        if (state.invMove === sel) info.append(h('div', { class: 'dim sm movehint' }, '再点一个格子，和它换位置。'));
+      } else info.append(h('div', { class: 'dim sm' }, '点一下物品就拿在手上，再点一下收起背包。'));
       // 储物柜：只有在自己家里才能存取
       const st = s.store || (s.store = []), home = S.inHouse, sx = home && state.stSel >= 0 ? st[state.stSel] : null;
       if (sx) info.classList.remove('empty'), info.replaceChildren(h('div', { class: 'irow' }, ic(sx.id, 'big'), h('div', null, h('b', null, item(sx.id).n + ' ×' + sx.n), h('div', { class: 'dim' }, '存在储物柜里。'))),
@@ -315,15 +325,23 @@
             : h('div', { class: 'dim' }, '柜子是空的。选中背包里的东西，再点「存进储物柜」。'));
       body.replaceChildren(invGrid((i) => {
         state.stSel = -1;
-        if (state.invSel >= 0 && state.invSel !== i && s.inv[state.invSel]) { game().swap(state.invSel, i); state.invSel = -1; }
-        else state.invSel = s.inv[i] ? (state.invSel === i ? -1 : i) : -1;
+        const g = game();
+        // 换位置模式：再点一个格子就对调
+        if (state.invMove >= 0) { const a = state.invMove; state.invMove = -1; if (a !== i) { g.swap(a, i); if (s.sel === a || s.sel === i) g.select(s.sel); } state.invSel = s.inv[i] ? i : -1; return draw(); }
+        if (!s.inv[i]) { state.invSel = -1; return draw(); }
+        // 已经拿在手上的再点一下：收起背包，直接去用
+        if (state.invSel === i && (i === s.sel || i >= D.HOT)) return U.close();
+        // 点一下就拿在手上：快捷栏里的直接换手；背包深处的先换到手上那一格
+        if (i < D.HOT) { g.select(i); state.invSel = i; }
+        else { g.swap(i, s.sel); g.select(s.sel); state.invSel = s.sel; }
+        A.play('sel', { dir: 1 });
         draw();
       }, sx ? -1 : sel), info, store);
     };
     // 腰带上的工具（不占背包格子，也不用选）
     const belt = () => h('div', { class: 'beltrow' }, sec('@axe 腰带上的工具'), h('div', { class: 'belts' }, D.TOOL_IDS.map((id) => { const g = game(), tl = g.tool(id); return h('div', { class: 'bcard' + (tl ? '' : ' off') + (tl && tl.d <= 0 ? ' dull' : '') }, ic(id), h('small', null, tl ? g.toolName(id) : '还没有'), tl && h('i', { class: 'bar' }, h('b', { style: 'width:' + Math.max(tl.d <= 0 ? 100 : 4, Math.round((tl.d / g.toolMax(id)) * 100)) + '%' }))); })));
     const full = () => { draw0(); body.append(belt()); };
-    state.invSel = state.stSel = -1; win('🎒 背包', body, {}); full();
+    state.stSel = state.invMove = -1; state.invSel = S.save.inv[S.save.sel] ? S.save.sel : -1; win('🎒 背包', body, {}); full();
   }
   // 选择一个物品（送礼用）
   U.pickItem = function (title, cb) {

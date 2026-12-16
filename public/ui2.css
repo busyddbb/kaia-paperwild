@@ -295,3 +295,17 @@ body.arcade #guide,body.arcade #daily,body.arcade #wolf,body.arcade #hudbar #clo
   body:not(.arcade) #pacebar{top:100px}
   #combo b{font-size:24px!important}#combo.big b,#combo.won b{font-size:30px!important}#combo small{font-size:12px!important}
 }
+
+/* 背包 / 手册 / 地图 切换条 */
+.pages{display:flex;gap:6px;padding:6px 10px 0;justify-content:center}
+.page{flex:1;max-width:150px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px!important;min-height:40px}
+.page .ic{width:22px;height:22px}
+/* 三页一样大：切换时页签不跳位置 */
+.win.paged{height:min(88vh,720px)}
+.win.paged>.wbody{flex:1;min-height:0;overflow-y:auto}
+.info .movehint{margin-top:6px;color:#c2456a}
+@media (max-width:560px){
+  .pages{gap:4px;padding:4px 6px 0}
+  .page{font-size:13px!important;min-height:36px}
+  .page .ic{width:18px;height:18px}
+}
