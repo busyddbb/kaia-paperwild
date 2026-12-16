@@ -5634,7 +5634,7 @@ body.touch .card .ckey{display:none}
         if (Math.abs(ix) > Math.abs(iy) * 1.2) m.dir = ix < 0 ? 1 : 2; else if (Math.abs(iy) > Math.abs(ix) * 1.2 || (m.dir !== 1 && m.dir !== 2)) m.dir = iy < 0 ? 3 : 0;
         // 一直往前走会越走越快（最多 1.45 倍），停下或转身就回到走路速度
         m.runT = (m.runT || 0) + dt; const run = S.room.interior || S.auto ? 1 : 1 + 0.45 * Math.min(1, Math.max(0, (m.runT - 0.45) / 0.5)); m.run = run;
-        const sp = 4.6 * Math.min(1, mag) * run * (S.spK || 1); // spK：升级卡「疾风靴」 tvx = (ix / mag) * sp; tvy = (iy / mag) * sp;
+        const sp = 4.6 * Math.min(1, mag) * run * (S.spK || 1); /* spK：升级卡「疾风靴」 */ tvx = (ix / mag) * sp; tvy = (iy / mag) * sp;
       }
     }
     // 起步和停下都带一点缓冲，不会一顿一顿的
