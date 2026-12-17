@@ -980,6 +980,42 @@ body.touch #abtn #btnA small{max-width:62px!important;padding:0;overflow:hidden;
   #caption .cap{font-size:12.5px;padding:3px 10px 5px}
 }
 body.winopen #glove{display:none!important}
+
+/* =================== v3 皮肤「柔光晨岛」 ===================
+   奶油卡片 + 1 像素梅紫描边（框图在 gfx.js 的 FRAMES 里），字统一梅紫色；
+   深色条（提示、标题、地名）用梅紫底白字。夜里画面变暗变蓝，界面不变。 */
+:root{--ink:#4a3448;--cream:#fff8ec;--berry:#e0607e;--berryd:#7a2a48;--wood:#4a3448;--line:#4a3448;--edge:#4a3448;
+  --ol:2px 0 0 #4a3448,-2px 0 0 #4a3448,0 2px 0 #4a3448,0 -2px 0 #4a3448,2px 2px 0 #4a3448,-2px 2px 0 #4a3448,2px -2px 0 #4a3448,-2px -2px 0 #4a3448}
+html,body{color:var(--ink)}
+b,strong{color:#3a2438}
+.pill{filter:drop-shadow(0 2px 0 rgba(74,52,72,.22))}
+/* 左上：时间 + 莓币 也是奶油卡片 */
+#hudbar{border-image-source:var(--f-paper)!important;color:var(--ink)}
+#hudbar .ctime,#hudbar #coins{color:var(--ink)!important;text-shadow:none!important}
+#hudbar .sea{color:var(--berry)!important}
+#hudbar .hsep{background:#e6d6c4!important;box-shadow:none!important}
+/* 物品栏：奶油底 */
+#hotbar{border-image-source:var(--f-paper)!important}
+/* 大横幅：奶油字 + 梅紫描边，不再用荧光青 */
+#combo b{color:#fff8ec!important;text-shadow:var(--ol),0 5px 0 rgba(74,52,72,.35)!important}
+#combo.won b{color:#ffe08a!important}
+#combo.big b{color:#ffb08a!important}
+#combo.warn b{color:#ff9a9a!important}
+/* 摇杆：圆的，半透明 */
+body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!important;border-radius:50%!important;background:rgba(255,248,236,.28)!important}
+#nub{border:2px solid #4a3448!important;border-image:none!important;border-radius:50%!important;background:#fff8ec!important;box-shadow:0 3px 0 rgba(74,52,72,.3)}
+/* 新游戏：主角三选一 */
+.heroes{display:flex;gap:6px;justify-content:center;margin:2px 0 6px}
+.heroes .hero{display:flex;flex-direction:column;align-items:center;gap:1px;width:96px;padding:4px 4px 8px;border:3px solid transparent;border-image:var(--f-btn) 12 fill/12px/0 stretch;background:none;color:var(--ink);cursor:pointer;font:inherit}
+.heroes .hero img{width:56px;height:64px;image-rendering:pixelated}
+.heroes .hero b{font-size:var(--t-m)!important}
+.heroes .hero small{font-size:var(--t-s)!important;color:#8a6a80;line-height:1.2;text-align:center}
+.heroes .hero.on{border-image-source:var(--f-slotsel)}
+@media (max-width:420px){.heroes .hero{width:31%}.heroes .hero img{width:44px;height:50px}}
+/* 建造按钮：黄色奶油卡片，梅紫字 */
+#bbtn{border-image-source:var(--f-gold)!important;color:var(--ink)!important}
+#bbtn small{text-shadow:none!important;color:var(--ink)}
+#bbtn .ic{filter:none!important}
 </style>
 </head>
 <body>
@@ -1892,7 +1928,7 @@ body.winopen #glove{display:none!important}
     // 标题 / 捏人
     '从一顶帐篷开始的小岛生活': 'Island life from a single tent',
     '给自己起个名字': 'Enter your name', '点一下转身': 'Tap to turn',
-    '名字': 'Name', '肤色': 'Skin', '发型': 'Hair', '发色': 'Color', '上衣': 'Top', '裤子': 'Pants',
+    '名字': 'Name', '芽芽': 'Sprig', '嘀嘀': 'Beep', '狐灵': 'Ember', '种田快 · 藤鞭': 'Fast farmer · vine whip', '建造快 · 远攻': 'Fast builder · ranged', '单挑强 · 闪避': 'Duelist · dodge', '毛色': 'Color', '衣服': 'Outfit', '换个颜色': 'New colors', '种田快': 'Fast farmer', '藤鞭': 'Vine whip', '建造快': 'Fast builder', '远攻': 'Ranged', '单挑强': 'Duelist', '闪避': 'Dodge', '肤色': 'Skin', '发型': 'Hair', '发色': 'Color', '上衣': 'Top', '裤子': 'Pants',
     '短发': 'Short', '长发': 'Long', '刺猬头': 'Spiky', '丸子头': 'Bun', '双马尾': 'Pigtails',
     '换个造型': 'Change your look', '就这样': 'Done',
     '重新开始': 'Start over', '确定删除旧存档？再点一次': 'Delete old save? Tap again',
@@ -3004,8 +3040,8 @@ body.winopen #glove{display:none!important}
 
   /* ================= 地形 ================= */
   const PAL = [
-    { g: ['#7ec850', '#6ab544', '#98dc6a'], leaf: ['#3f8f3a', '#58b04a', '#84d066'] }, // 春
-    { g: ['#5fb548', '#4fa03c', '#78c95c'], leaf: ['#2f7a36', '#439a44', '#68ba58'] }, // 夏
+    { g: ['#8fd48a', '#7cc47a', '#a8e3a0'], leaf: ['#4f9e5a', '#6cbf6a', '#9be08a'] }, // 春（柔光晨岛）
+    { g: ['#7cc878', '#6ab86a', '#96d890'], leaf: ['#3f8a50', '#58aa5e', '#84cc7a'] }, // 夏
     { g: ['#c2b058', '#ab9846', '#d8c874'], leaf: ['#b8502a', '#e07a30', '#f0a848'] }, // 秋
     { g: ['#eef3f8', '#d8e2ec', '#ffffff'], leaf: ['#5a7a6a', '#7a9a8a', '#f4f8fc'] }, // 冬
   ];
@@ -3293,7 +3329,13 @@ body.winopen #glove{display:none!important}
     for (let d = 0; d < 4; d++) { f[d] = []; for (let k = 0; k < 4; k++) f[d][k] = drawChar(o, d, k); } // 第 4 帧是眨眼
     return f;
   };
-  G.lookToOpts = (l) => ({ skin: G.SKINS[l[0]] || G.SKINS[0], hair: G.HAIRS[l[1]] || G.HAIRS[0], style: l[2] || 0, shirt: G.CLOTHES[l[3]] || G.CLOTHES[0], pants: G.PANTS[l[4]] || G.PANTS[0], hat: l[5] || 0, outfit: l[6] || 0 });
+  // 主角不是人类：三选一（芽芽 / 铁蛋 / 狐灵），look[7] 是哪一只，look[0] 是毛色
+  G.HEROES = [
+    { sp: 'sprout', n: '芽芽', d: '种田快 · 藤鞭', furs: ['#fff3e0', '#e6f6d6', '#ffe2ea', '#e2eeff', '#fff0b4'], light: '#ffffff' },
+    { sp: 'bot', n: '嘀嘀', d: '建造快 · 远攻', furs: ['#c8cede', '#ecdcbc', '#b6dcec', '#f2c8cc', '#cfe8c0'], light: '#f4f6fa' },
+    { sp: 'fox', n: '狐灵', d: '单挑强 · 闪避', furs: ['#f39a4e', '#f2dcb4', '#dc6c4c', '#cac2dc', '#faf2ea'], light: '#fff6ea' },
+  ];
+  G.lookToOpts = (l) => { const hh = G.HEROES[l[7] || 0] || G.HEROES[0]; return { sp: hh.sp, skin: hh.furs[(l[0] || 0) % hh.furs.length], light: hh.light, shirt: G.CLOTHES[l[3]] || G.CLOTHES[0], pants: G.PANTS[l[4]] || G.PANTS[0], hat: 0, outfit: 0 }; };
   G.npcOpts = (n) => ({ sp: n.sp, skin: n.fur, light: n.light, shirt: n.shirt, pants: n.sp === 'penguin' ? n.fur : shade(n.fur, 0.9) });
 
   /* ================= 物品图标 ================= */
@@ -3550,37 +3592,37 @@ body.winopen #glove{display:none!important}
   IC.ui_pin = (p) => { p.el(8, 6, 4, 4, '#e0584a').el(7, 5, 1.5, 1.5, '#f8a090').r(7, 9, 2, 2, '#b03c34').ln(8, 11, 8, 14, MT2); };
 
   /* ---------- 界面边框：九宫格像素框，放大 3 倍后交给 CSS 的 border-image ---------- */
+  // v3 皮肤「柔光晨岛」：奶油底 + 1 像素梅紫描边 + 大圆角 + 底下一条浅阴影，不再用木纹斜面
+  const INK = '#4a3448';
   const FRAMES = {
-    paper: ['#5a3a22', '#fff6e2', '#ffffff', '#e6d2a8', 2], wood: ['#4a2e1a', '#d0a066', '#e8c08a', '#a8763f', 2],
-    slot: ['#b89a66', '#f1e2c0', '#dcc698', '#f8ecd2', 0], slotsel: ['#e0486a', '#ffe6ec', '#ffffff', '#f8b8c6', 0],
-    btn: ['#5a3a22', '#fff6e2', '#ffffff', '#d9bf8f', 2], btng: ['#2f6a2a', '#6cc04e', '#a4e284', '#4a9a3a', 2], btnp: ['#a8324c', '#f4728e', '#ffaabc', '#d04e6c', 2], btnr: ['#8a2c22', '#fbd4cc', '#ffffff', '#eaa89c', 2],
-    dark: ['#241812', '#4c362a', '#6a4e3c', '#38261c', 1], green: ['#2f6a2a', '#eaf7dc', '#ffffff', '#c2e0a6', 1], night: ['#1a1024', '#3c2a4e', '#5a4470', '#2a1c38', 1], red: ['#7a1c18', '#d8443a', '#f08a7c', '#a82c26', 1],
-    tab: ['#b89a66', '#f1e2c0', '#fbf0d6', '#dcc698', 1], gold: ['#a87410', '#ffe9a0', '#fffbe0', '#f0c850', 2],
-    // 界面 2.0：莓红主按钮、深色木牌、空格子
-    berry: ['#7a1832', '#ee4f74', '#ff9ab2', '#c0345a', 2], plank: ['#3a2214', '#7a4a2a', '#9a6a40', '#5a361e', 2], sock: ['#8a6a44', '#e9d6ae', '#dcc394', '#f4e6c6', 0],
+    paper: [INK, '#fff8ec', '#f0e2d2', 1], wood: [INK, '#f6e6d0', '#e6cfb2', 1],
+    slot: ['#dccab8', '#f6ecdf', '#ebdccb', 0], slotsel: ['#e0607e', '#ffe6ec', '#f8c4d0', 0],
+    btn: [INK, '#fff8ec', '#ead8c4', 2], btng: [INK, '#7cc47a', '#5ea65e', 2], btnp: [INK, '#e0607e', '#c04866', 2], btnr: [INK, '#ffe4de', '#f0c0b6', 2],
+    dark: ['#2e2033', '#4a3448', '#3a2838', 1], green: [INK, '#f4fbea', '#dcefc8', 1], night: ['#1a1024', '#3c2a4e', '#2a1c38', 1], red: [INK, '#e0607e', '#c04866', 1],
+    tab: ['#cdb8a6', '#f6ecdf', '#e6d6c4', 1], gold: [INK, '#ffe9a0', '#f0c850', 2],
+    berry: [INK, '#e0607e', '#c04866', 2], plank: ['#2e2033', '#4a3448', '#3a2838', 1], sock: ['#dccab8', '#efe2d2', '#e4d4c0', 0],
   };
   const frameURL = {};
   G.frame = function (k) {
     if (frameURL[k]) return frameURL[k];
-    const [out, fill, hi, lo, lip] = FRAMES[k], p = new P(12, 12);
-    p.r(0, 0, 12, 12, out).r(1, 1, 10, 10, fill).r(2, 1, 8, 1, hi).r(1, 2, 1, 8, hi);
-    if (lip) p.r(1, 11 - lip, 10, lip, lo).r(10, 2, 1, 9 - lip, lo); else p.r(2, 10, 8, 1, lo);
-    if (lip === 2) p.r(1, 11, 10, 1, out);
-    for (const [x, y] of [[0, 0], [11, 0], [0, 11], [11, 11]]) p.clr(x, y, 1, 1); // 像素圆角
-    for (const [x, y] of [[1, 0], [0, 1], [10, 0], [11, 1], [0, 10], [1, 11], [10, 11], [11, 10]]) p.clr(x, y, 1, 1);
+    const [out, fill, lo, lip] = FRAMES[k], p = new P(12, 12);
+    p.r(0, 0, 12, 12, out).r(1, 1, 10, 10, fill);
+    if (lip) p.r(1, 11 - lip, 10, lip, lo); else p.r(1, 10, 10, 1, lo);
+    // 圆角：每个角挖掉 3 个像素，再补一个描边像素
+    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [11, 0], [10, 0], [11, 1], [0, 11], [1, 11], [0, 10], [11, 11], [10, 11], [11, 10]]) p.clr(x, y, 1, 1);
     for (const [x, y] of [[1, 1], [10, 1], [1, 10], [10, 10]]) p.r(x, y, 1, 1, out);
     const c = mk(36, 36), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(p.c, 0, 0, 36, 36);
     return (frameURL[k] = c.toDataURL());
   };
   G.FRAMES = Object.keys(FRAMES);
   // 圆形像素按钮（行动键、手套、关闭）：24×24 的像素圆，放大 4 倍
-  const DISCS = { berry: ['#6a1430', '#ee4f74', '#ff9ab2', '#b8305a'], teal: ['#123c44', '#2ab8a0', '#8af8e0', '#1a8478'], cream: ['#4a2e1a', '#fff6e2', '#ffffff', '#dcc394'], red: ['#6a1a14', '#e0483a', '#ff8a7a', '#a82c22'], green: ['#1f4a1c', '#5fb04a', '#a4e284', '#3a8a30'] };
+  const DISCS = { berry: ['#4a3448', '#e0607e', '#ff9ab2', '#c04866'], teal: ['#4a3448', '#5cc8c0', '#a8f0e8', '#3aa8a0'], cream: ['#4a3448', '#fff8ec', '#ffffff', '#ead8c4'], red: ['#4a3448', '#ec6a5a', '#ffa89a', '#c84a3c'], green: ['#4a3448', '#7cc47a', '#b4e8a8', '#5ea65e'] };
   const discURL = {};
   G.disc = function (k) {
     if (discURL[k]) return discURL[k];
     const [out, fill, hi, lo] = DISCS[k], N = 24, c = mk(N, N + 3), g = c.getContext('2d');
     const dot = (cx, cy, r, col) => { g.fillStyle = col; for (let y = 0; y < N + 3; y++) for (let x = 0; x < N; x++) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) g.fillRect(x, y, 1, 1); };
-    dot(12, 14.5, 12, 'rgba(30,16,10,0.35)'); // 底下的影子
+    dot(12, 14.5, 12, 'rgba(74,52,72,0.3)'); // 底下的影子
     dot(12, 12, 12, out); dot(12, 12.6, 10.6, lo); dot(12, 11.4, 10.4, fill);
     g.fillStyle = hi; g.fillRect(6, 4, 5, 2); g.fillRect(4, 6, 2, 4); g.fillRect(5, 5, 2, 2);
     const big = mk(N * 4, (N + 3) * 4), bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, N * 4, (N + 3) * 4);
@@ -4163,7 +4205,7 @@ body.winopen #glove{display:none!important}
      亮晶晶的大眼睛 + 腮红，每位居民的招牌打扮缩成 Q 版小配件，头发、耳朵、尾巴、围巾跟着身体慢半拍地晃。 */
   // Q 版画风开关（v：0 原样 1 干净软萌 2 大眼萌 3 圆团子），给对比图用
   const QS = G.QS = { v: 3 };
-  const QB = { bear: { bw: 1.12, hk: 1.03 }, penguin: { bw: 1.08 }, frog: { hk: 1.06, rk: 0.9 }, capy: { bw: 1.1, hk: 1.04, rk: 0.92 }, squirrel: {}, rabbit: {}, cat: {}, deer: {} };
+  const QB = { bear: { bw: 1.12, hk: 1.03 }, penguin: { bw: 1.08 }, frog: { hk: 1.06, rk: 0.9 }, capy: { bw: 1.1, hk: 1.04, rk: 0.92 }, squirrel: {}, rabbit: {}, cat: {}, deer: {}, sprout: { hk: 1.05 }, bot: { bw: 1.04, hk: 1.02 }, fox: {} };
   const pp = (b, x, y, rows, map) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const ch = rows[j][i]; if (ch !== '.' && map[ch] != null) b.hp(x + i, y + j, map[ch]); } };
   const ppOn = (b, x, y, rows, map, pid) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const ch = rows[j][i]; if (ch !== '.' && map[ch] != null) b.onh(x + i, y + j, map[ch], pid); } };
   const mir = (rows) => rows.map((r) => r.split('').reverse().join(''));
@@ -4294,6 +4336,11 @@ body.winopen #glove{display:none!important}
       for (let i = 0; i < 4; i++) b.onh(Math.floor(sx + 2.6 + sw * 0.8 - i * 0.3), Math.floor(K.shY - 3 - i * 2), mix(F, LIT, 0.45), tl);
       b.path([[sx + 3.4 + sw, K.shY - 5], [sx + 2 + sw, K.cy - 4.4]], [1, 0.7], C.L, { grp: tl, line: 0 });
     }
+    if (an === 'fox') { // 蓬蓬的大尾巴，白尾尖
+      const sx = side ? x + 3 : x + 3.4, sw = t * 0.8;
+      const tl = b.path([[sx - 1, hy], [sx + 3 + sw * 0.4, hy - 2.4], [sx + 4.6 + sw, hy - 5.6], [sx + 3.8 + sw, hy - 8.6]], [1.8, 2.9, 2.7, 1.6], F, { soft: 1 });
+      b.path([[sx + 4.4 + sw, hy - 6.6], [sx + 3.8 + sw, hy - 8.6]], [1.6, 1.2], C.L, { grp: tl, line: 0 });
+    }
     if (an === 'cat') { const sx = side ? x + 3 : x + 3.2; b.path([[sx - 1, hy - 0.6], [sx + 2.4, hy - 1.6 + t * 0.6], [sx + 3.6, hy - 5 + t], [sx + 2.8 + t * 0.6, hy - 7.6]], [1, 1, 0.9, 0.8], F, {}); }
     if (an === 'rabbit' || an === 'deer') { if (side || back) b.ell(side ? x + 3.4 : x, hy - 0.6, 1.8, 1.7, an === 'rabbit' ? 0xffffff : C.L, { soft: 1 }); }
     if (an === 'bear' || an === 'capy') { if (side || back) b.ell(side ? x + 3.4 : x, hy - 0.8, 1.3, 1.2, F, {}); }
@@ -4317,6 +4364,8 @@ body.winopen #glove{display:none!important}
     if (QS.v && an === 'bear' && !back) { const mx = side ? cx - rx + 2.2 : cx, my = cy + 3.2; b.ell(mx, my, side ? 2 : 2.4, 1.6, mix(F, C.L, 0.55), { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 1.8 : mx - 1), Math.floor(my - 0.8), 0x3a2228); b.hp(Math.floor(side ? mx - 0.8 : mx), Math.floor(my - 0.8), 0x3a2228); }
     else if ((an === 'bear' || an === 'squirrel' || an === 'deer') && !back && !QS.v) { const mx = side ? cx - rx + 2.2 : cx; b.ell(mx, cy + 2.6, side ? 2.4 : 2.8, 2, mix(F, C.L, 0.55), { soft: 1, grp: h, line: 0 }); const n = an === 'deer' ? mix(F, INK, 0.55) : 0x3a2228; if (side) { b.hp(Math.floor(mx - 2.2), Math.floor(cy + 1.6), n); b.hp(Math.floor(mx - 1.2), Math.floor(cy + 1.6), n); } else { b.hp(Math.floor(cx - 1), Math.floor(cy + 1.6), n); b.hp(Math.floor(cx), Math.floor(cy + 1.6), n); } }
     if (an === 'cat' && !back && !QS.v) { const mx = side ? cx - rx + 2 : cx; b.ell(mx, cy + 2.8, side ? 2 : 2.6, 1.6, mix(F, C.L, 0.5), { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 1.8 : cx - 0.5), Math.floor(cy + 1.8), 0xf0889a); if (!side) b.hp(Math.floor(cx - 0.5) + 0, Math.floor(cy + 1.8), 0xf0889a); }
+    if (an === 'fox' && !back) { const mx = side ? cx - rx + 2.6 : cx; b.ell(mx, cy + 3.4, side ? 2.6 : 3.4, 1.9, C.L, { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 2.2 : mx - 0.5), Math.floor(cy + 2.4), 0x3a2228); }
+    if (an === 'bot' && !back) { b.onh(Math.floor(cx - (side ? 0 : 3)), Math.floor(cy - ry + 2.6), 0x5ff0e8, h); b.onh(Math.floor(cx - (side ? -1 : 2)), Math.floor(cy - ry + 2.6), 0x5ff0e8, h); }
     if (an === 'frog') { const E = side ? [cx - 2.6] : [cx - 4.4, cx + 4.4]; for (const ex of E) b.ell(ex, cy - ry + 0.6, 3, 2.8, F, { soft: 1 }); } // 青蛙：头顶两个鼓鼓的眼包
     if (an === 'rabbit' && !back && !QS.v) b.ell(side ? cx - rx + 2.2 : cx, cy + 2.6, side ? 1.8 : 2.2, 1.4, mix(F, 0xffffff, 0.5), { soft: 1, grp: h, line: 0 });
     return h;
@@ -4324,6 +4373,28 @@ body.winopen #glove{display:none!important}
   /* —— 耳朵 / 角 —— */
   function qEars(b, o, C, view, P, K, when) {
     const an = C.an, side = view === 1, back = view === 3, e = P.ear || 0, { cx, cy, rx, ry } = K, F = C.S, IN = 0xf6a6b8;
+    if (an === 'sprout') { // 芽芽：头顶一根小芽，两片叶子跟着身体慢半拍地晃
+      const sx = cx + (side ? 0.8 : 0) + e * 0.4, top = cy - ry;
+      b.path([[cx + (side ? 0.6 : 0), top + 1.4], [sx + 0.2, top - 1.8], [sx + 0.4, top - 3.2]], [0.75, 0.7, 0.6], 0x4f9e5a, {});
+      const L1 = b.ell(sx - 2.6, top - 3.2 + e * 0.3, 2.7, 1.45, 0x6cbf6a, { soft: 1 }); b.onh(Math.floor(sx - 3.6), Math.floor(top - 3.9 + e * 0.3), 0x9be08a, L1);
+      const L2 = b.ell(sx + 3, top - 4 - e * 0.3, 2.9, 1.55, 0x7ccf74, { soft: 1 }); b.onh(Math.floor(sx + 2), Math.floor(top - 4.8 - e * 0.3), 0xb4ec9e, L2);
+      return;
+    }
+    if (an === 'bot') { // 铁蛋：头顶天线 + 发光小球，两边螺丝耳
+      const ax = cx + (side ? 1.2 : 1.6) + e * 0.4, top = cy - ry;
+      b.path([[cx + (side ? 1 : 1.4), top + 1.2], [ax, top - 2.8]], [0.6, 0.55], 0x6a7088, {});
+      const ball = b.ell(ax, top - 3.8, 1.6, 1.6, 0xff7a9a, { soft: 1 }); b.onh(Math.floor(ax - 0.6), Math.floor(top - 4.6), 0xffe0ea, ball);
+      const es = side ? [cx + 3.8] : [cx - rx - 0.2, cx + rx + 0.2]; es.forEach((ex) => { const bo = b.ell(ex, cy + 0.8, 1.3, 2.1, mix(F, SHD, 0.28), {}); b.onh(Math.floor(ex), Math.floor(cy + 0.4), 0x5ff0e8, bo); });
+      return;
+    }
+    if (an === 'fox') { // 狐灵：大尖耳朵，耳尖带一点灵光
+      const xs = side ? [cx + 1.4] : [cx - 4.4, cx + 4.4];
+      xs.forEach((ex, i) => { const d = side ? 1 : i ? 1 : -1, ty = cy - ry - 4.4 - (e < 0 ? 0.6 : 0) + Math.max(0, e) * 0.6;
+        b.tri(ex - 2.8, cy - ry + 3, ex + 2.8, cy - ry + 3, ex + d * 1.4, ty, F, {});
+        if (!back) b.tri(ex - 1.2, cy - ry + 2.4, ex + 1.2, cy - ry + 2.4, ex + d * 1.1, ty + 2, 0xfff0e4, {});
+        b.hp(Math.floor(ex + d * 1.4), Math.floor(ty + 0.4), 0xb8f4ff); });
+      return;
+    }
     if (an === 'rabbit') {
       const xs = side ? [cx + 1.6] : [cx - 2.6, cx + 2.6];
       xs.forEach((ex, i) => { const tilt = (i ? 1 : -1) * (0.6 + e * 0.35) + (side ? 1.2 + e * 0.5 : 0); const top = [ex + tilt * 1.6, cy - ry - 6 + Math.max(0, e) * 0.8]; const ear = b.path([[ex, cy - ry + 2], [ex + tilt * 0.8, cy - ry - 2.4], top], [1.8, 1.9, 1.2], F, { soft: 1 }); if (!back) b.path([[ex + 0.2, cy - ry + 1], [ex + tilt * 0.8 + 0.2, cy - ry - 2.4], [top[0] + 0.2, top[1] + 1.4]], [0.6, 0.8, 0.4], IN, { grp: ear, line: 0 }); });
@@ -5224,7 +5295,7 @@ body.winopen #glove{display:none!important}
   }
   function placeInfo0(it, f) {
     const def = item(it.id), room = S.room, t = S.t, i = f.y * room.S + f.x, g = W.gAt(room, f.x, f.y), o = W.objAt(room, f.x, f.y, t);
-    const no = (why) => A_('none', '', it.id, () => { A.play('err'); U().toast(why); }, { bad: why });
+    const no = (why) => A_('none', '', it.id, () => { A.play('err'); U().toast(why); if (/规划|留给以后/.test(why)) BI.R.planUntil = performance.now() + 3000; }, { bad: why });
     const planMsg = !room.interior && room.plan && room.plan[i] ? planMsg_() : '';
     switch (def.t) {
       case 'seed':
@@ -9092,7 +9163,7 @@ body.winopen #glove{display:none!important}
       const it = S.save.inv[S.save.sel];
       { const dd = it && D.ITEMS[it.id] && D.ITEMS[it.id].def, rr = dd === 'sling' ? 5.5 : dd === 'scare' ? 4.2 : dd === 'torch' ? 2.6 : 0;
         if (rr) { const f = BI.game.front(), ox = (f.x + 0.5) * T - cx, oy = (f.y + 0.5) * T - cy, n = Math.round(rr * 9), sp = clock * 0.35; g.fillStyle = dd === 'sling' ? 'rgba(255,240,160,0.75)' : dd === 'scare' ? 'rgba(190,240,170,0.75)' : 'rgba(255,190,120,0.75)'; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + sp; g.fillRect(Math.round(ox + Math.cos(an) * rr * T), Math.round(oy + Math.sin(an) * rr * T), 1, 1); } } }
-      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking() && !S.carry && !(BI.X && BI.X.busy && BI.X.busy())) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; if (!ok && !door) { g.fillStyle = 'rgba(255,236,224,' + (0.35 + al) + ')'; for (let k = 0; k < T; k += 4) { g.fillRect(X + k, Y, 2, 1); g.fillRect(X + k, Y + T - 1, 2, 1); g.fillRect(X, Y + k, 1, 2); g.fillRect(X + T - 1, Y + k, 1, 2); } continue; } g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : 'rgba(150,255,130,' + (al + 0.12) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : 'rgba(235,255,215,0.9)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
+      { const pa = BI.U.lastAct; if (pa && pa.foot && !BI.U.blocking() && !S.carry && !(BI.X && BI.X.busy && BI.X.busy())) { const al = 0.26 + 0.1 * Math.sin(clock * 4), ok = !pa.bad; if (room.plan && pa.bad && /规划|留给以后/.test(pa.bad) && performance.now() < (R.planUntil || 0)) { const qx0 = Math.max(0, Math.floor(cx / T)), qy0 = Math.max(0, Math.floor(cy / T)), qx1 = Math.min(room.W - 1, Math.ceil((cx + vw) / T)), qy1 = Math.min(room.H - 1, Math.ceil((cy + vh) / T)); for (let py = qy0; py <= qy1; py++) for (let px = qx0; px <= qx1; px++) if (room.plan[py * room.S + px]) { const X = px * T - cx, Y = py * T - cy; g.fillStyle = 'rgba(255,238,190,' + (0.1 + al * 0.45) + ')'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,250,225,0.55)'; for (let k = 1; k < T; k += 8) g.fillRect(X + k + (py % 2) * 4, Y + 7, 3, 1); } } for (const [fx, fy, door] of pa.foot) { const X = fx * T - cx, Y = fy * T - cy; if (!ok && !door) { g.fillStyle = 'rgba(255,236,224,' + (0.35 + al) + ')'; for (let k = 0; k < T; k += 4) { g.fillRect(X + k, Y, 2, 1); g.fillRect(X + k, Y + T - 1, 2, 1); g.fillRect(X, Y + k, 1, 2); g.fillRect(X + T - 1, Y + k, 1, 2); } continue; } g.fillStyle = door ? 'rgba(255,255,255,' + (al * 0.7) + ')' : 'rgba(150,255,130,' + (al + 0.12) + ')'; g.fillRect(X + 1, Y + 1, T - 2, T - 2); g.fillStyle = door ? 'rgba(255,255,255,0.5)' : 'rgba(235,255,215,0.9)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X, Y, 1, T); g.fillRect(X + T - 1, Y, 1, T); } } }
       const ca = BI.U.lastAct; if (ca && ca.label && ca.k !== 'talk' && ca.k !== 'mob' && ca.k !== 'hit' && ca.k !== 'reel' && ca.k !== 'swing' && ca.k !== 'cap') { const f = ca.at || BI.game.front(), a = 0.4 + 0.22 * Math.sin(clock * 5), e = Math.round(Math.sin(clock * 5) * 0.6), X = f.x * T - cx - e, Y = f.y * T - cy - e, q = 15 + e * 2; g.fillStyle = 'rgba(255,255,255,' + a + ')'; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.fillRect(X + (ax ? q - 3 : 0), Y + (ay ? q : 0), 4, 1); g.fillRect(X + (ax ? q : 0), Y + (ay ? q - 3 : 0), 1, 4); } }
     }
     if (S.rings) for (const q of S.rings) { // 敲锣的声波
@@ -10114,8 +10185,8 @@ body.winopen #glove{display:none!important}
   /* ---------- 标题 / 捏人 ---------- */
   U.title = function (save, relook) {
     const box = $('title'); titleOn = true; box.style.display = 'flex';
-    const look = save ? save.look.slice() : [1, Math.floor(Math.random() * 6), Math.floor(Math.random() * 8), Math.floor(Math.random() * 8), 0, 0, 0];
-    while (look.length < 7) look.push(0);
+    const look = save ? save.look.slice() : [0, 0, 0, Math.floor(Math.random() * 8), Math.floor(Math.random() * 6), 0, 0, 0];
+    while (look.length < 8) look.push(0);
     const pv = h('canvas', { class: 'preview', width: '64', height: '88' }), pg = pv.getContext('2d');
     let dir = 0;
     let rig = null, lk = '', fi = 0, seen = false;
@@ -10124,14 +10195,20 @@ body.winopen #glove{display:none!important}
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
     const name = h('input', { class: 'inp', maxlength: '8', placeholder: '给自己起个名字', value: save ? save.name : '' });
-    const looks = h('div', { class: 'looks' }, row('肤色', G.SKINS, 0), row('发型', G.STYLES, 2, true), row('发色', G.HAIRS, 1), row('帽饰', G.HATS, 5, true), row('服装', G.OUTFITS, 6, true), row('上衣', G.CLOTHES, 3), row('裤子', G.PANTS, 4));
+    const looks = h('div', { class: 'looks' });
+    const fillLooks = () => looks.replaceChildren(row('毛色', (G.HEROES[look[7]] || G.HEROES[0]).furs, 0), row('衣服', G.CLOTHES, 3), row('裤子', G.PANTS, 4));
+    fillLooks();
+    // 主角三选一：芽芽 / 铁蛋 / 狐灵
+    const heroBtns = G.HEROES.map((hh, i) => h('button', { class: 'hero' + ((look[7] || 0) === i ? ' on' : ''), on: { click: () => { look[7] = i; look[0] = 0; heroBtns.forEach((b, j) => b.classList.toggle('on', j === i)); fillLooks(); redraw(); A.play('ui'); } } },
+      h('img', { src: G.portrait(G.lookToOpts([0, 0, 0, look[3], look[4], 0, 0, i])), alt: '' }), h('b', null, hh.n), hh.d.split(' · ').map((t) => h('small', null, t))));
+    const heroRow = h('div', { class: 'heroes' }, heroBtns);
     const rnd = (n) => Math.floor(Math.random() * n);
-    const shuffle = () => { look[0] = rnd(G.SKINS.length); look[1] = rnd(G.HAIRS.length); look[2] = rnd(G.STYLES.length); look[3] = rnd(G.CLOTHES.length); look[4] = rnd(G.PANTS.length); look[5] = Math.random() < 0.5 ? 0 : rnd(G.HATS.length); look[6] = rnd(G.OUTFITS.length); redraw(); looks.querySelectorAll('.swatches').forEach((sw, k) => { const idx = [0, 2, 1, 5, 6, 3, 4][k]; [...sw.children].forEach((b, j) => b.classList.toggle('on', look[idx] === j)); }); A.play('sel', { dir: 1 }); };
+    const shuffle = () => { look[0] = rnd(5); look[3] = rnd(G.CLOTHES.length); look[4] = rnd(G.PANTS.length); fillLooks(); redraw(); };
     let more = !!relook;
     const moreBtn = h('button', { class: 'btn sm ghost', on: { click: () => { more = !more; looks.style.display = more ? '' : 'none'; moreBtn.textContent = tx(more ? '收起' : '自己挑'); A.play('toggle', { dir: more ? 1 : -1 }); } } }, '自己挑');
     if (!more) looks.style.display = 'none';
     const editor = h('div', { class: 'editor' + (relook ? '' : ' quick') }, h('div', { class: 'pvwrap' }, pv, h('div', { class: 'dim sm' }, '点一下转身')),
-      h('div', { class: 'qcol' }, !relook && name, !relook && h('div', { class: 'brow2' }, btn('换一个', shuffle, 'sm', false, 0), moreBtn)), looks);
+      h('div', { class: 'qcol' }, heroRow, !relook && name, h('div', { class: 'brow2' }, btn('换个颜色', shuffle, 'sm', false, 0), moreBtn)), looks);
     const go = (s) => { A.init(); titleOn = false; box.style.display = 'none'; box.replaceChildren(); if (relook) { S.save.look = look; game().relook(); N.writeSave(S.save); } else game().start(s); };
     let content;
     if (relook) content = [h('h2', null, '换个造型'), editor, h('div', { class: 'brow' }, btn('就这样', () => go()))];

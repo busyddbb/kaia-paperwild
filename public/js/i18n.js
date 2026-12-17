@@ -497,7 +497,7 @@
     // 标题 / 捏人
     '从一顶帐篷开始的小岛生活': 'Island life from a single tent',
     '给自己起个名字': 'Enter your name', '点一下转身': 'Tap to turn',
-    '名字': 'Name', '肤色': 'Skin', '发型': 'Hair', '发色': 'Color', '上衣': 'Top', '裤子': 'Pants',
+    '名字': 'Name', '芽芽': 'Sprig', '嘀嘀': 'Beep', '狐灵': 'Ember', '种田快 · 藤鞭': 'Fast farmer · vine whip', '建造快 · 远攻': 'Fast builder · ranged', '单挑强 · 闪避': 'Duelist · dodge', '毛色': 'Color', '衣服': 'Outfit', '换个颜色': 'New colors', '种田快': 'Fast farmer', '藤鞭': 'Vine whip', '建造快': 'Fast builder', '远攻': 'Ranged', '单挑强': 'Duelist', '闪避': 'Dodge', '肤色': 'Skin', '发型': 'Hair', '发色': 'Color', '上衣': 'Top', '裤子': 'Pants',
     '短发': 'Short', '长发': 'Long', '刺猬头': 'Spiky', '丸子头': 'Bun', '双马尾': 'Pigtails',
     '换个造型': 'Change your look', '就这样': 'Done',
     '重新开始': 'Start over', '确定删除旧存档？再点一次': 'Delete old save? Tap again',

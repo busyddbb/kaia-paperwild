@@ -755,8 +755,8 @@
   /* ---------- 标题 / 捏人 ---------- */
   U.title = function (save, relook) {
     const box = $('title'); titleOn = true; box.style.display = 'flex';
-    const look = save ? save.look.slice() : [1, Math.floor(Math.random() * 6), Math.floor(Math.random() * 8), Math.floor(Math.random() * 8), 0, 0, 0];
-    while (look.length < 7) look.push(0);
+    const look = save ? save.look.slice() : [0, 0, 0, Math.floor(Math.random() * 8), Math.floor(Math.random() * 6), 0, 0, 0];
+    while (look.length < 8) look.push(0);
     const pv = h('canvas', { class: 'preview', width: '64', height: '88' }), pg = pv.getContext('2d');
     let dir = 0;
     let rig = null, lk = '', fi = 0, seen = false;
@@ -765,14 +765,20 @@
     pv.addEventListener('click', () => { dir = [1, 3, 0, 2][dir]; redraw(); });
     const row = (label, arr, idx, isStyle) => h('div', { class: 'lookrow' }, h('span', null, label), h('div', { class: 'swatches' }, arr.map((c, i) => h('button', { class: 'sw' + (look[idx] === i ? ' on' : '') + (isStyle ? ' txt' : ''), style: isStyle ? '' : 'background:' + c, on: { click: (e) => { look[idx] = i; [...e.currentTarget.parentNode.children].forEach((b, j) => b.classList.toggle('on', j === i)); redraw(); } } }, isStyle ? c : ''))));
     const name = h('input', { class: 'inp', maxlength: '8', placeholder: '给自己起个名字', value: save ? save.name : '' });
-    const looks = h('div', { class: 'looks' }, row('肤色', G.SKINS, 0), row('发型', G.STYLES, 2, true), row('发色', G.HAIRS, 1), row('帽饰', G.HATS, 5, true), row('服装', G.OUTFITS, 6, true), row('上衣', G.CLOTHES, 3), row('裤子', G.PANTS, 4));
+    const looks = h('div', { class: 'looks' });
+    const fillLooks = () => looks.replaceChildren(row('毛色', (G.HEROES[look[7]] || G.HEROES[0]).furs, 0), row('衣服', G.CLOTHES, 3), row('裤子', G.PANTS, 4));
+    fillLooks();
+    // 主角三选一：芽芽 / 铁蛋 / 狐灵
+    const heroBtns = G.HEROES.map((hh, i) => h('button', { class: 'hero' + ((look[7] || 0) === i ? ' on' : ''), on: { click: () => { look[7] = i; look[0] = 0; heroBtns.forEach((b, j) => b.classList.toggle('on', j === i)); fillLooks(); redraw(); A.play('ui'); } } },
+      h('img', { src: G.portrait(G.lookToOpts([0, 0, 0, look[3], look[4], 0, 0, i])), alt: '' }), h('b', null, hh.n), hh.d.split(' · ').map((t) => h('small', null, t))));
+    const heroRow = h('div', { class: 'heroes' }, heroBtns);
     const rnd = (n) => Math.floor(Math.random() * n);
-    const shuffle = () => { look[0] = rnd(G.SKINS.length); look[1] = rnd(G.HAIRS.length); look[2] = rnd(G.STYLES.length); look[3] = rnd(G.CLOTHES.length); look[4] = rnd(G.PANTS.length); look[5] = Math.random() < 0.5 ? 0 : rnd(G.HATS.length); look[6] = rnd(G.OUTFITS.length); redraw(); looks.querySelectorAll('.swatches').forEach((sw, k) => { const idx = [0, 2, 1, 5, 6, 3, 4][k]; [...sw.children].forEach((b, j) => b.classList.toggle('on', look[idx] === j)); }); A.play('sel', { dir: 1 }); };
+    const shuffle = () => { look[0] = rnd(5); look[3] = rnd(G.CLOTHES.length); look[4] = rnd(G.PANTS.length); fillLooks(); redraw(); };
     let more = !!relook;
     const moreBtn = h('button', { class: 'btn sm ghost', on: { click: () => { more = !more; looks.style.display = more ? '' : 'none'; moreBtn.textContent = tx(more ? '收起' : '自己挑'); A.play('toggle', { dir: more ? 1 : -1 }); } } }, '自己挑');
     if (!more) looks.style.display = 'none';
     const editor = h('div', { class: 'editor' + (relook ? '' : ' quick') }, h('div', { class: 'pvwrap' }, pv, h('div', { class: 'dim sm' }, '点一下转身')),
-      h('div', { class: 'qcol' }, !relook && name, !relook && h('div', { class: 'brow2' }, btn('换一个', shuffle, 'sm', false, 0), moreBtn)), looks);
+      h('div', { class: 'qcol' }, heroRow, !relook && name, h('div', { class: 'brow2' }, btn('换个颜色', shuffle, 'sm', false, 0), moreBtn)), looks);
     const go = (s) => { A.init(); titleOn = false; box.style.display = 'none'; box.replaceChildren(); if (relook) { S.save.look = look; game().relook(); N.writeSave(S.save); } else game().start(s); };
     let content;
     if (relook) content = [h('h2', null, '换个造型'), editor, h('div', { class: 'brow' }, btn('就这样', () => go()))];

@@ -447,7 +447,7 @@
   }
   function placeInfo0(it, f) {
     const def = item(it.id), room = S.room, t = S.t, i = f.y * room.S + f.x, g = W.gAt(room, f.x, f.y), o = W.objAt(room, f.x, f.y, t);
-    const no = (why) => A_('none', '', it.id, () => { A.play('err'); U().toast(why); }, { bad: why });
+    const no = (why) => A_('none', '', it.id, () => { A.play('err'); U().toast(why); if (/规划|留给以后/.test(why)) BI.R.planUntil = performance.now() + 3000; }, { bad: why });
     const planMsg = !room.interior && room.plan && room.plan[i] ? planMsg_() : '';
     switch (def.t) {
       case 'seed':

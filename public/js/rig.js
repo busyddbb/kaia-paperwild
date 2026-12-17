@@ -260,7 +260,7 @@
      亮晶晶的大眼睛 + 腮红，每位居民的招牌打扮缩成 Q 版小配件，头发、耳朵、尾巴、围巾跟着身体慢半拍地晃。 */
   // Q 版画风开关（v：0 原样 1 干净软萌 2 大眼萌 3 圆团子），给对比图用
   const QS = G.QS = { v: 3 };
-  const QB = { bear: { bw: 1.12, hk: 1.03 }, penguin: { bw: 1.08 }, frog: { hk: 1.06, rk: 0.9 }, capy: { bw: 1.1, hk: 1.04, rk: 0.92 }, squirrel: {}, rabbit: {}, cat: {}, deer: {} };
+  const QB = { bear: { bw: 1.12, hk: 1.03 }, penguin: { bw: 1.08 }, frog: { hk: 1.06, rk: 0.9 }, capy: { bw: 1.1, hk: 1.04, rk: 0.92 }, squirrel: {}, rabbit: {}, cat: {}, deer: {}, sprout: { hk: 1.05 }, bot: { bw: 1.04, hk: 1.02 }, fox: {} };
   const pp = (b, x, y, rows, map) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const ch = rows[j][i]; if (ch !== '.' && map[ch] != null) b.hp(x + i, y + j, map[ch]); } };
   const ppOn = (b, x, y, rows, map, pid) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const ch = rows[j][i]; if (ch !== '.' && map[ch] != null) b.onh(x + i, y + j, map[ch], pid); } };
   const mir = (rows) => rows.map((r) => r.split('').reverse().join(''));
@@ -391,6 +391,11 @@
       for (let i = 0; i < 4; i++) b.onh(Math.floor(sx + 2.6 + sw * 0.8 - i * 0.3), Math.floor(K.shY - 3 - i * 2), mix(F, LIT, 0.45), tl);
       b.path([[sx + 3.4 + sw, K.shY - 5], [sx + 2 + sw, K.cy - 4.4]], [1, 0.7], C.L, { grp: tl, line: 0 });
     }
+    if (an === 'fox') { // 蓬蓬的大尾巴，白尾尖
+      const sx = side ? x + 3 : x + 3.4, sw = t * 0.8;
+      const tl = b.path([[sx - 1, hy], [sx + 3 + sw * 0.4, hy - 2.4], [sx + 4.6 + sw, hy - 5.6], [sx + 3.8 + sw, hy - 8.6]], [1.8, 2.9, 2.7, 1.6], F, { soft: 1 });
+      b.path([[sx + 4.4 + sw, hy - 6.6], [sx + 3.8 + sw, hy - 8.6]], [1.6, 1.2], C.L, { grp: tl, line: 0 });
+    }
     if (an === 'cat') { const sx = side ? x + 3 : x + 3.2; b.path([[sx - 1, hy - 0.6], [sx + 2.4, hy - 1.6 + t * 0.6], [sx + 3.6, hy - 5 + t], [sx + 2.8 + t * 0.6, hy - 7.6]], [1, 1, 0.9, 0.8], F, {}); }
     if (an === 'rabbit' || an === 'deer') { if (side || back) b.ell(side ? x + 3.4 : x, hy - 0.6, 1.8, 1.7, an === 'rabbit' ? 0xffffff : C.L, { soft: 1 }); }
     if (an === 'bear' || an === 'capy') { if (side || back) b.ell(side ? x + 3.4 : x, hy - 0.8, 1.3, 1.2, F, {}); }
@@ -414,6 +419,8 @@
     if (QS.v && an === 'bear' && !back) { const mx = side ? cx - rx + 2.2 : cx, my = cy + 3.2; b.ell(mx, my, side ? 2 : 2.4, 1.6, mix(F, C.L, 0.55), { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 1.8 : mx - 1), Math.floor(my - 0.8), 0x3a2228); b.hp(Math.floor(side ? mx - 0.8 : mx), Math.floor(my - 0.8), 0x3a2228); }
     else if ((an === 'bear' || an === 'squirrel' || an === 'deer') && !back && !QS.v) { const mx = side ? cx - rx + 2.2 : cx; b.ell(mx, cy + 2.6, side ? 2.4 : 2.8, 2, mix(F, C.L, 0.55), { soft: 1, grp: h, line: 0 }); const n = an === 'deer' ? mix(F, INK, 0.55) : 0x3a2228; if (side) { b.hp(Math.floor(mx - 2.2), Math.floor(cy + 1.6), n); b.hp(Math.floor(mx - 1.2), Math.floor(cy + 1.6), n); } else { b.hp(Math.floor(cx - 1), Math.floor(cy + 1.6), n); b.hp(Math.floor(cx), Math.floor(cy + 1.6), n); } }
     if (an === 'cat' && !back && !QS.v) { const mx = side ? cx - rx + 2 : cx; b.ell(mx, cy + 2.8, side ? 2 : 2.6, 1.6, mix(F, C.L, 0.5), { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 1.8 : cx - 0.5), Math.floor(cy + 1.8), 0xf0889a); if (!side) b.hp(Math.floor(cx - 0.5) + 0, Math.floor(cy + 1.8), 0xf0889a); }
+    if (an === 'fox' && !back) { const mx = side ? cx - rx + 2.6 : cx; b.ell(mx, cy + 3.4, side ? 2.6 : 3.4, 1.9, C.L, { soft: 1, grp: h, line: 0 }); b.hp(Math.floor(side ? mx - 2.2 : mx - 0.5), Math.floor(cy + 2.4), 0x3a2228); }
+    if (an === 'bot' && !back) { b.onh(Math.floor(cx - (side ? 0 : 3)), Math.floor(cy - ry + 2.6), 0x5ff0e8, h); b.onh(Math.floor(cx - (side ? -1 : 2)), Math.floor(cy - ry + 2.6), 0x5ff0e8, h); }
     if (an === 'frog') { const E = side ? [cx - 2.6] : [cx - 4.4, cx + 4.4]; for (const ex of E) b.ell(ex, cy - ry + 0.6, 3, 2.8, F, { soft: 1 }); } // 青蛙：头顶两个鼓鼓的眼包
     if (an === 'rabbit' && !back && !QS.v) b.ell(side ? cx - rx + 2.2 : cx, cy + 2.6, side ? 1.8 : 2.2, 1.4, mix(F, 0xffffff, 0.5), { soft: 1, grp: h, line: 0 });
     return h;
@@ -421,6 +428,28 @@
   /* —— 耳朵 / 角 —— */
   function qEars(b, o, C, view, P, K, when) {
     const an = C.an, side = view === 1, back = view === 3, e = P.ear || 0, { cx, cy, rx, ry } = K, F = C.S, IN = 0xf6a6b8;
+    if (an === 'sprout') { // 芽芽：头顶一根小芽，两片叶子跟着身体慢半拍地晃
+      const sx = cx + (side ? 0.8 : 0) + e * 0.4, top = cy - ry;
+      b.path([[cx + (side ? 0.6 : 0), top + 1.4], [sx + 0.2, top - 1.8], [sx + 0.4, top - 3.2]], [0.75, 0.7, 0.6], 0x4f9e5a, {});
+      const L1 = b.ell(sx - 2.6, top - 3.2 + e * 0.3, 2.7, 1.45, 0x6cbf6a, { soft: 1 }); b.onh(Math.floor(sx - 3.6), Math.floor(top - 3.9 + e * 0.3), 0x9be08a, L1);
+      const L2 = b.ell(sx + 3, top - 4 - e * 0.3, 2.9, 1.55, 0x7ccf74, { soft: 1 }); b.onh(Math.floor(sx + 2), Math.floor(top - 4.8 - e * 0.3), 0xb4ec9e, L2);
+      return;
+    }
+    if (an === 'bot') { // 铁蛋：头顶天线 + 发光小球，两边螺丝耳
+      const ax = cx + (side ? 1.2 : 1.6) + e * 0.4, top = cy - ry;
+      b.path([[cx + (side ? 1 : 1.4), top + 1.2], [ax, top - 2.8]], [0.6, 0.55], 0x6a7088, {});
+      const ball = b.ell(ax, top - 3.8, 1.6, 1.6, 0xff7a9a, { soft: 1 }); b.onh(Math.floor(ax - 0.6), Math.floor(top - 4.6), 0xffe0ea, ball);
+      const es = side ? [cx + 3.8] : [cx - rx - 0.2, cx + rx + 0.2]; es.forEach((ex) => { const bo = b.ell(ex, cy + 0.8, 1.3, 2.1, mix(F, SHD, 0.28), {}); b.onh(Math.floor(ex), Math.floor(cy + 0.4), 0x5ff0e8, bo); });
+      return;
+    }
+    if (an === 'fox') { // 狐灵：大尖耳朵，耳尖带一点灵光
+      const xs = side ? [cx + 1.4] : [cx - 4.4, cx + 4.4];
+      xs.forEach((ex, i) => { const d = side ? 1 : i ? 1 : -1, ty = cy - ry - 4.4 - (e < 0 ? 0.6 : 0) + Math.max(0, e) * 0.6;
+        b.tri(ex - 2.8, cy - ry + 3, ex + 2.8, cy - ry + 3, ex + d * 1.4, ty, F, {});
+        if (!back) b.tri(ex - 1.2, cy - ry + 2.4, ex + 1.2, cy - ry + 2.4, ex + d * 1.1, ty + 2, 0xfff0e4, {});
+        b.hp(Math.floor(ex + d * 1.4), Math.floor(ty + 0.4), 0xb8f4ff); });
+      return;
+    }
     if (an === 'rabbit') {
       const xs = side ? [cx + 1.6] : [cx - 2.6, cx + 2.6];
       xs.forEach((ex, i) => { const tilt = (i ? 1 : -1) * (0.6 + e * 0.35) + (side ? 1.2 + e * 0.5 : 0); const top = [ex + tilt * 1.6, cy - ry - 6 + Math.max(0, e) * 0.8]; const ear = b.path([[ex, cy - ry + 2], [ex + tilt * 0.8, cy - ry - 2.4], top], [1.8, 1.9, 1.2], F, { soft: 1 }); if (!back) b.path([[ex + 0.2, cy - ry + 1], [ex + tilt * 0.8 + 0.2, cy - ry - 2.4], [top[0] + 0.2, top[1] + 1.4]], [0.6, 0.8, 0.4], IN, { grp: ear, line: 0 }); });

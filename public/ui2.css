@@ -539,3 +539,39 @@ body.touch #abtn #btnA small{max-width:62px!important;padding:0;overflow:hidden;
   #caption .cap{font-size:12.5px;padding:3px 10px 5px}
 }
 body.winopen #glove{display:none!important}
+
+/* =================== v3 皮肤「柔光晨岛」 ===================
+   奶油卡片 + 1 像素梅紫描边（框图在 gfx.js 的 FRAMES 里），字统一梅紫色；
+   深色条（提示、标题、地名）用梅紫底白字。夜里画面变暗变蓝，界面不变。 */
+:root{--ink:#4a3448;--cream:#fff8ec;--berry:#e0607e;--berryd:#7a2a48;--wood:#4a3448;--line:#4a3448;--edge:#4a3448;
+  --ol:2px 0 0 #4a3448,-2px 0 0 #4a3448,0 2px 0 #4a3448,0 -2px 0 #4a3448,2px 2px 0 #4a3448,-2px 2px 0 #4a3448,2px -2px 0 #4a3448,-2px -2px 0 #4a3448}
+html,body{color:var(--ink)}
+b,strong{color:#3a2438}
+.pill{filter:drop-shadow(0 2px 0 rgba(74,52,72,.22))}
+/* 左上：时间 + 莓币 也是奶油卡片 */
+#hudbar{border-image-source:var(--f-paper)!important;color:var(--ink)}
+#hudbar .ctime,#hudbar #coins{color:var(--ink)!important;text-shadow:none!important}
+#hudbar .sea{color:var(--berry)!important}
+#hudbar .hsep{background:#e6d6c4!important;box-shadow:none!important}
+/* 物品栏：奶油底 */
+#hotbar{border-image-source:var(--f-paper)!important}
+/* 大横幅：奶油字 + 梅紫描边，不再用荧光青 */
+#combo b{color:#fff8ec!important;text-shadow:var(--ol),0 5px 0 rgba(74,52,72,.35)!important}
+#combo.won b{color:#ffe08a!important}
+#combo.big b{color:#ffb08a!important}
+#combo.warn b{color:#ff9a9a!important}
+/* 摇杆：圆的，半透明 */
+body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!important;border-radius:50%!important;background:rgba(255,248,236,.28)!important}
+#nub{border:2px solid #4a3448!important;border-image:none!important;border-radius:50%!important;background:#fff8ec!important;box-shadow:0 3px 0 rgba(74,52,72,.3)}
+/* 新游戏：主角三选一 */
+.heroes{display:flex;gap:6px;justify-content:center;margin:2px 0 6px}
+.heroes .hero{display:flex;flex-direction:column;align-items:center;gap:1px;width:96px;padding:4px 4px 8px;border:3px solid transparent;border-image:var(--f-btn) 12 fill/12px/0 stretch;background:none;color:var(--ink);cursor:pointer;font:inherit}
+.heroes .hero img{width:56px;height:64px;image-rendering:pixelated}
+.heroes .hero b{font-size:var(--t-m)!important}
+.heroes .hero small{font-size:var(--t-s)!important;color:#8a6a80;line-height:1.2;text-align:center}
+.heroes .hero.on{border-image-source:var(--f-slotsel)}
+@media (max-width:420px){.heroes .hero{width:31%}.heroes .hero img{width:44px;height:50px}}
+/* 建造按钮：黄色奶油卡片，梅紫字 */
+#bbtn{border-image-source:var(--f-gold)!important;color:var(--ink)!important}
+#bbtn small{text-shadow:none!important;color:var(--ink)}
+#bbtn .ic{filter:none!important}

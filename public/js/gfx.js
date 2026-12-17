@@ -49,8 +49,8 @@
 
   /* ================= 地形 ================= */
   const PAL = [
-    { g: ['#7ec850', '#6ab544', '#98dc6a'], leaf: ['#3f8f3a', '#58b04a', '#84d066'] }, // 春
-    { g: ['#5fb548', '#4fa03c', '#78c95c'], leaf: ['#2f7a36', '#439a44', '#68ba58'] }, // 夏
+    { g: ['#8fd48a', '#7cc47a', '#a8e3a0'], leaf: ['#4f9e5a', '#6cbf6a', '#9be08a'] }, // 春（柔光晨岛）
+    { g: ['#7cc878', '#6ab86a', '#96d890'], leaf: ['#3f8a50', '#58aa5e', '#84cc7a'] }, // 夏
     { g: ['#c2b058', '#ab9846', '#d8c874'], leaf: ['#b8502a', '#e07a30', '#f0a848'] }, // 秋
     { g: ['#eef3f8', '#d8e2ec', '#ffffff'], leaf: ['#5a7a6a', '#7a9a8a', '#f4f8fc'] }, // 冬
   ];
@@ -338,7 +338,13 @@
     for (let d = 0; d < 4; d++) { f[d] = []; for (let k = 0; k < 4; k++) f[d][k] = drawChar(o, d, k); } // 第 4 帧是眨眼
     return f;
   };
-  G.lookToOpts = (l) => ({ skin: G.SKINS[l[0]] || G.SKINS[0], hair: G.HAIRS[l[1]] || G.HAIRS[0], style: l[2] || 0, shirt: G.CLOTHES[l[3]] || G.CLOTHES[0], pants: G.PANTS[l[4]] || G.PANTS[0], hat: l[5] || 0, outfit: l[6] || 0 });
+  // 主角不是人类：三选一（芽芽 / 铁蛋 / 狐灵），look[7] 是哪一只，look[0] 是毛色
+  G.HEROES = [
+    { sp: 'sprout', n: '芽芽', d: '种田快 · 藤鞭', furs: ['#fff3e0', '#e6f6d6', '#ffe2ea', '#e2eeff', '#fff0b4'], light: '#ffffff' },
+    { sp: 'bot', n: '嘀嘀', d: '建造快 · 远攻', furs: ['#c8cede', '#ecdcbc', '#b6dcec', '#f2c8cc', '#cfe8c0'], light: '#f4f6fa' },
+    { sp: 'fox', n: '狐灵', d: '单挑强 · 闪避', furs: ['#f39a4e', '#f2dcb4', '#dc6c4c', '#cac2dc', '#faf2ea'], light: '#fff6ea' },
+  ];
+  G.lookToOpts = (l) => { const hh = G.HEROES[l[7] || 0] || G.HEROES[0]; return { sp: hh.sp, skin: hh.furs[(l[0] || 0) % hh.furs.length], light: hh.light, shirt: G.CLOTHES[l[3]] || G.CLOTHES[0], pants: G.PANTS[l[4]] || G.PANTS[0], hat: 0, outfit: 0 }; };
   G.npcOpts = (n) => ({ sp: n.sp, skin: n.fur, light: n.light, shirt: n.shirt, pants: n.sp === 'penguin' ? n.fur : shade(n.fur, 0.9) });
 
   /* ================= 物品图标 ================= */
@@ -595,37 +601,37 @@
   IC.ui_pin = (p) => { p.el(8, 6, 4, 4, '#e0584a').el(7, 5, 1.5, 1.5, '#f8a090').r(7, 9, 2, 2, '#b03c34').ln(8, 11, 8, 14, MT2); };
 
   /* ---------- 界面边框：九宫格像素框，放大 3 倍后交给 CSS 的 border-image ---------- */
+  // v3 皮肤「柔光晨岛」：奶油底 + 1 像素梅紫描边 + 大圆角 + 底下一条浅阴影，不再用木纹斜面
+  const INK = '#4a3448';
   const FRAMES = {
-    paper: ['#5a3a22', '#fff6e2', '#ffffff', '#e6d2a8', 2], wood: ['#4a2e1a', '#d0a066', '#e8c08a', '#a8763f', 2],
-    slot: ['#b89a66', '#f1e2c0', '#dcc698', '#f8ecd2', 0], slotsel: ['#e0486a', '#ffe6ec', '#ffffff', '#f8b8c6', 0],
-    btn: ['#5a3a22', '#fff6e2', '#ffffff', '#d9bf8f', 2], btng: ['#2f6a2a', '#6cc04e', '#a4e284', '#4a9a3a', 2], btnp: ['#a8324c', '#f4728e', '#ffaabc', '#d04e6c', 2], btnr: ['#8a2c22', '#fbd4cc', '#ffffff', '#eaa89c', 2],
-    dark: ['#241812', '#4c362a', '#6a4e3c', '#38261c', 1], green: ['#2f6a2a', '#eaf7dc', '#ffffff', '#c2e0a6', 1], night: ['#1a1024', '#3c2a4e', '#5a4470', '#2a1c38', 1], red: ['#7a1c18', '#d8443a', '#f08a7c', '#a82c26', 1],
-    tab: ['#b89a66', '#f1e2c0', '#fbf0d6', '#dcc698', 1], gold: ['#a87410', '#ffe9a0', '#fffbe0', '#f0c850', 2],
-    // 界面 2.0：莓红主按钮、深色木牌、空格子
-    berry: ['#7a1832', '#ee4f74', '#ff9ab2', '#c0345a', 2], plank: ['#3a2214', '#7a4a2a', '#9a6a40', '#5a361e', 2], sock: ['#8a6a44', '#e9d6ae', '#dcc394', '#f4e6c6', 0],
+    paper: [INK, '#fff8ec', '#f0e2d2', 1], wood: [INK, '#f6e6d0', '#e6cfb2', 1],
+    slot: ['#dccab8', '#f6ecdf', '#ebdccb', 0], slotsel: ['#e0607e', '#ffe6ec', '#f8c4d0', 0],
+    btn: [INK, '#fff8ec', '#ead8c4', 2], btng: [INK, '#7cc47a', '#5ea65e', 2], btnp: [INK, '#e0607e', '#c04866', 2], btnr: [INK, '#ffe4de', '#f0c0b6', 2],
+    dark: ['#2e2033', '#4a3448', '#3a2838', 1], green: [INK, '#f4fbea', '#dcefc8', 1], night: ['#1a1024', '#3c2a4e', '#2a1c38', 1], red: [INK, '#e0607e', '#c04866', 1],
+    tab: ['#cdb8a6', '#f6ecdf', '#e6d6c4', 1], gold: [INK, '#ffe9a0', '#f0c850', 2],
+    berry: [INK, '#e0607e', '#c04866', 2], plank: ['#2e2033', '#4a3448', '#3a2838', 1], sock: ['#dccab8', '#efe2d2', '#e4d4c0', 0],
   };
   const frameURL = {};
   G.frame = function (k) {
     if (frameURL[k]) return frameURL[k];
-    const [out, fill, hi, lo, lip] = FRAMES[k], p = new P(12, 12);
-    p.r(0, 0, 12, 12, out).r(1, 1, 10, 10, fill).r(2, 1, 8, 1, hi).r(1, 2, 1, 8, hi);
-    if (lip) p.r(1, 11 - lip, 10, lip, lo).r(10, 2, 1, 9 - lip, lo); else p.r(2, 10, 8, 1, lo);
-    if (lip === 2) p.r(1, 11, 10, 1, out);
-    for (const [x, y] of [[0, 0], [11, 0], [0, 11], [11, 11]]) p.clr(x, y, 1, 1); // 像素圆角
-    for (const [x, y] of [[1, 0], [0, 1], [10, 0], [11, 1], [0, 10], [1, 11], [10, 11], [11, 10]]) p.clr(x, y, 1, 1);
+    const [out, fill, lo, lip] = FRAMES[k], p = new P(12, 12);
+    p.r(0, 0, 12, 12, out).r(1, 1, 10, 10, fill);
+    if (lip) p.r(1, 11 - lip, 10, lip, lo); else p.r(1, 10, 10, 1, lo);
+    // 圆角：每个角挖掉 3 个像素，再补一个描边像素
+    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [11, 0], [10, 0], [11, 1], [0, 11], [1, 11], [0, 10], [11, 11], [10, 11], [11, 10]]) p.clr(x, y, 1, 1);
     for (const [x, y] of [[1, 1], [10, 1], [1, 10], [10, 10]]) p.r(x, y, 1, 1, out);
     const c = mk(36, 36), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(p.c, 0, 0, 36, 36);
     return (frameURL[k] = c.toDataURL());
   };
   G.FRAMES = Object.keys(FRAMES);
   // 圆形像素按钮（行动键、手套、关闭）：24×24 的像素圆，放大 4 倍
-  const DISCS = { berry: ['#6a1430', '#ee4f74', '#ff9ab2', '#b8305a'], teal: ['#123c44', '#2ab8a0', '#8af8e0', '#1a8478'], cream: ['#4a2e1a', '#fff6e2', '#ffffff', '#dcc394'], red: ['#6a1a14', '#e0483a', '#ff8a7a', '#a82c22'], green: ['#1f4a1c', '#5fb04a', '#a4e284', '#3a8a30'] };
+  const DISCS = { berry: ['#4a3448', '#e0607e', '#ff9ab2', '#c04866'], teal: ['#4a3448', '#5cc8c0', '#a8f0e8', '#3aa8a0'], cream: ['#4a3448', '#fff8ec', '#ffffff', '#ead8c4'], red: ['#4a3448', '#ec6a5a', '#ffa89a', '#c84a3c'], green: ['#4a3448', '#7cc47a', '#b4e8a8', '#5ea65e'] };
   const discURL = {};
   G.disc = function (k) {
     if (discURL[k]) return discURL[k];
     const [out, fill, hi, lo] = DISCS[k], N = 24, c = mk(N, N + 3), g = c.getContext('2d');
     const dot = (cx, cy, r, col) => { g.fillStyle = col; for (let y = 0; y < N + 3; y++) for (let x = 0; x < N; x++) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) g.fillRect(x, y, 1, 1); };
-    dot(12, 14.5, 12, 'rgba(30,16,10,0.35)'); // 底下的影子
+    dot(12, 14.5, 12, 'rgba(74,52,72,0.3)'); // 底下的影子
     dot(12, 12, 12, out); dot(12, 12.6, 10.6, lo); dot(12, 11.4, 10.4, fill);
     g.fillStyle = hi; g.fillRect(6, 4, 5, 2); g.fillRect(4, 6, 2, 4); g.fillRect(5, 5, 2, 2);
     const big = mk(N * 4, (N + 3) * 4), bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, N * 4, (N + 3) * 4);
