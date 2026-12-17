@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>画风样稿</title>
+<style>
+@font-face{font-family:bp;src:url(../public/fonts/berrypixel.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#111}
+#wrap{position:relative;width:390px;height:844px;overflow:hidden;font-family:bp,system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:390px;height:844px;image-rendering:pixelated}
+.ui{position:absolute;inset:0;pointer-events:none}
+.ic{display:inline-block;width:18px;height:18px;image-rendering:pixelated;vertical-align:-4px}
+/* ---------- A 柔光晨岛：奶油卡片、细描边、少即是多 ---------- */
+.A .top{position:absolute;left:12px;top:14px;display:flex;gap:6px;align-items:center}
+.A .chip{background:#fff8ec;color:#4a3448;border:2px solid #4a3448;border-radius:12px;padding:4px 10px 5px;font-size:14px;box-shadow:0 3px 0 rgba(74,52,72,.25)}
+.A .chip b{color:#e0607e}
+.A .goal{position:absolute;left:12px;top:54px;width:228px;background:#fff8ec;border:2px solid #4a3448;border-radius:12px;padding:7px 10px 8px;color:#4a3448;font-size:13px;box-shadow:0 3px 0 rgba(74,52,72,.25)}
+.A .goal small{display:block;color:#9a7f8e;font-size:11px;margin-bottom:2px}
+.A .bar{height:6px;border-radius:3px;background:#f0e0d0;margin-top:6px;overflow:hidden}.A .bar i{display:block;height:100%;width:45%;background:#7cc47a}
+.A .menu{position:absolute;right:12px;top:14px;display:flex;gap:6px}
+.A .sq{width:40px;height:40px;background:#fff8ec;border:2px solid #4a3448;border-radius:12px;box-shadow:0 3px 0 rgba(74,52,72,.25);display:grid;place-items:center}
+.A .wave{position:absolute;right:12px;top:62px;background:#4a3448;color:#ffe0a0;border-radius:10px;padding:4px 9px;font-size:12px}
+.A .hot{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:4px;background:#fff8ec;border:2px solid #4a3448;border-radius:14px;padding:5px;box-shadow:0 3px 0 rgba(74,52,72,.25)}
+.A .slot{width:38px;height:38px;border-radius:9px;background:#f3e6d6;display:grid;place-items:center;position:relative}
+.A .slot.on{background:#ffd9e0;outline:2px solid #e0607e}
+.A .slot em{position:absolute;right:2px;bottom:0;font-style:normal;font-size:10px;color:#4a3448}
+.A .btn{position:absolute;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;border:2px solid #4a3448;box-shadow:0 4px 0 rgba(74,52,72,.3)}
+.A .b1{right:18px;bottom:96px;width:78px;height:78px;background:#7cc47a}
+.A .b2{right:104px;bottom:84px;width:56px;height:56px;background:#e0607e}
+.A .b3{right:28px;bottom:184px;width:50px;height:50px;background:#8fb0e8}
+.A .build{position:absolute;left:14px;bottom:96px;width:58px;height:58px;border-radius:14px;background:#ffd56b;border:2px solid #4a3448;display:grid;place-items:center;color:#4a3448;font-size:11px;box-shadow:0 4px 0 rgba(74,52,72,.3)}
+.A .toast{position:absolute;left:50%;top:136px;transform:translateX(-50%);background:#4a3448;color:#fff8ec;border-radius:10px;padding:6px 12px;font-size:13px;white-space:nowrap}
+/* ---------- B 暮光遗迹：深色玻璃面板、金边、青色光 ---------- */
+.B .top{position:absolute;left:10px;top:12px;display:flex;gap:6px}
+.B .chip,.B .goal,.B .sq,.B .hot,.B .wave{background:rgba(18,14,36,.78);border:1px solid #c9a35a;box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 0 12px rgba(0,0,0,.4);color:#f2e6c8}
+.B .chip{padding:5px 10px;font-size:14px;border-radius:4px}.B .chip b{color:#7ff3ff}
+.B .goal{position:absolute;left:10px;top:52px;width:232px;padding:8px 10px;font-size:13px;border-radius:4px}
+.B .goal small{display:block;color:#c9a35a;font-size:11px;letter-spacing:.1em;margin-bottom:2px}
+.B .bar{height:4px;background:rgba(255,255,255,.1);margin-top:7px}.B .bar i{display:block;height:100%;width:45%;background:linear-gradient(90deg,#4ff7ff,#a07cff);box-shadow:0 0 6px #4ff7ff}
+.B .menu{position:absolute;right:10px;top:12px;display:flex;gap:6px}
+.B .sq{width:40px;height:40px;border-radius:4px;display:grid;place-items:center}
+.B .wave{position:absolute;right:10px;top:60px;padding:4px 9px;font-size:12px;border-radius:4px;color:#ff8a8a;border-color:#ff6a6a}
+.B .hot{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:3px;padding:4px;border-radius:4px}
+.B .slot{width:38px;height:38px;background:rgba(255,255,255,.05);border:1px solid rgba(201,163,90,.35);display:grid;place-items:center;position:relative}
+.B .slot.on{border-color:#7ff3ff;box-shadow:0 0 8px #4ff7ff inset}
+.B .slot em{position:absolute;right:2px;bottom:0;font-style:normal;font-size:10px;color:#f2e6c8}
+.B .btn{position:absolute;border-radius:50%;display:grid;place-items:center;color:#f2e6c8;font-size:12px;background:rgba(18,14,36,.8);border:2px solid #c9a35a}
+.B .b1{right:16px;bottom:92px;width:78px;height:78px;border-color:#7ff3ff;box-shadow:0 0 14px rgba(79,247,255,.5)}
+.B .b2{right:102px;bottom:80px;width:56px;height:56px;border-color:#ff7a6a}
+.B .b3{right:26px;bottom:182px;width:50px;height:50px}
+.B .build{position:absolute;left:12px;bottom:92px;width:58px;height:58px;border-radius:4px;background:rgba(18,14,36,.8);border:1px solid #c9a35a;display:grid;place-items:center;color:#f2e6c8;font-size:11px}
+.B .toast{position:absolute;left:50%;top:136px;transform:translateX(-50%);background:rgba(18,14,36,.85);border-top:1px solid #c9a35a;border-bottom:1px solid #c9a35a;color:#f2e6c8;padding:6px 18px;font-size:13px;white-space:nowrap}
+/* ---------- C 绘本暖阳：粗描边、圆胖、贴纸感 ---------- */
+.C .top{position:absolute;left:10px;top:12px;display:flex;gap:6px}
+.C .chip,.C .goal,.C .sq,.C .hot{background:#fff3d6;border:3px solid #5a3220;color:#5a3220;box-shadow:3px 4px 0 #5a3220}
+.C .chip{padding:4px 10px;font-size:15px;border-radius:16px}.C .chip b{color:#e85a3a}
+.C .goal{position:absolute;left:10px;top:56px;width:230px;padding:7px 11px;font-size:13px;border-radius:16px;transform:rotate(-1deg)}
+.C .goal small{display:block;color:#b07a50;font-size:11px;margin-bottom:2px}
+.C .bar{height:8px;border:2px solid #5a3220;border-radius:6px;background:#fff;margin-top:6px;overflow:hidden}.C .bar i{display:block;height:100%;width:45%;background:#8cc84a}
+.C .menu{position:absolute;right:10px;top:12px;display:flex;gap:8px}
+.C .sq{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.C .wave{position:absolute;right:12px;top:66px;background:#e85a3a;color:#fff;border:3px solid #5a3220;border-radius:14px;padding:3px 9px;font-size:12px;transform:rotate(2deg)}
+.C .hot{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:4px;padding:5px;border-radius:18px}
+.C .slot{width:38px;height:38px;border-radius:12px;background:#ffe6b0;display:grid;place-items:center;position:relative}
+.C .slot.on{background:#ffb8a0;outline:3px solid #e85a3a}
+.C .slot em{position:absolute;right:2px;bottom:0;font-style:normal;font-size:10px;color:#5a3220}
+.C .btn{position:absolute;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;border:3px solid #5a3220;box-shadow:3px 4px 0 #5a3220;text-shadow:0 2px 0 #5a3220}
+.C .b1{right:18px;bottom:96px;width:78px;height:78px;background:#8cc84a}
+.C .b2{right:104px;bottom:84px;width:56px;height:56px;background:#e85a3a}
+.C .b3{right:28px;bottom:184px;width:50px;height:50px;background:#5ab0e8}
+.C .build{position:absolute;left:14px;bottom:96px;width:58px;height:58px;border-radius:16px;background:#ffc84a;border:3px solid #5a3220;box-shadow:3px 4px 0 #5a3220;display:grid;place-items:center;color:#5a3220;font-size:11px}
+.C .toast{position:absolute;left:50%;top:140px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:3px solid #5a3220;border-radius:14px;color:#5a3220;padding:5px 12px;font-size:13px;white-space:nowrap;box-shadow:3px 3px 0 #5a3220}
+.tag{position:absolute;left:0;right:0;bottom:0;height:0}
+</style></head>
+<body><div id="wrap"><canvas id="cv" width="130" height="282"></canvas><div class="ui" id="ui"></div></div>
+<script>
+const S = (new URLSearchParams(location.search).get('s') || 'A');
+const PAL = {
+  A: { g0:'#8fd48a', g1:'#7cc47a', g2:'#a8e3a0', tuft:'#5aa866', path:'#ecd9b0', path2:'#d6bd90', soil:'#a8714f', soil2:'#8a5a3e', st0:'#d4cfe0', st1:'#aca5c2', st2:'#837b9c', moss:'#7cc47a', rune:'#ffd56b', alien:'#7ff0e6', alien2:'#3fc7c7', wood:'#c9865a', wood2:'#9a5f3c', leaf0:'#6cbf6a', leaf1:'#4f9e5a', leaf2:'#9be08a', ol:'#3d2b3a', sea:'#7fd0e8', sea2:'#a8e4f2', sand:'#f4e2b8', berry:'#e0607e', body:'#fff3e0', body2:'#f2d8c0', pet1:'#c8a0f0', pet1b:'#a07cd8', bot:'#c8ccd8', bot2:'#9aa0b4', foe:'#8a3a5a', foe2:'#5e2440', tint:'rgba(255,240,220,0.0)', shade:'rgba(70,40,90,.16)', light:'rgba(255,240,190,.0)', vig:'rgba(90,60,110,.18)' },
+  B: { g0:'#3f6b5a', g1:'#355c50', g2:'#4f7d66', tuft:'#2a4a40', path:'#8a7f9e', path2:'#6c6284', soil:'#5c3f48', soil2:'#432c36', st0:'#7d79a0', st1:'#5f5b84', st2:'#423e64', moss:'#5f9a6e', rune:'#ffcf5a', alien:'#4ff7ff', alien2:'#1fb0c8', wood:'#8a5a4a', wood2:'#5e3a34', leaf0:'#2f5e4c', leaf1:'#234a3e', leaf2:'#47806a', ol:'#120e22', sea:'#2a4a7a', sea2:'#3f6aa0', sand:'#9a8aa0', berry:'#ff6a8a', body:'#e8f0ff', body2:'#b8c4e8', pet1:'#b080ff', pet1b:'#7a50d0', bot:'#9aa0c0', bot2:'#6a7090', foe:'#ff4a5a', foe2:'#9a2040', tint:'rgba(20,20,70,.30)', shade:'rgba(10,6,30,.3)', light:'rgba(120,240,255,.0)', vig:'rgba(8,4,24,.55)' },
+  C: { g0:'#b8d86a', g1:'#a2c85a', g2:'#d0e88c', tuft:'#7aa840', path:'#f6dca0', path2:'#e2c080', soil:'#b8693e', soil2:'#94502e', st0:'#eadcc0', st1:'#cfb894', st2:'#a68c6a', moss:'#8cc84a', rune:'#ff9a3a', alien:'#6ae8d8', alien2:'#2fb8a8', wood:'#d8884a', wood2:'#a85e30', leaf0:'#7cc04a', leaf1:'#5a9c38', leaf2:'#a8e070', ol:'#4a2a1a', sea:'#6ac8e0', sea2:'#a0e0f0', sand:'#fae0a8', berry:'#e85a3a', body:'#fff0c8', body2:'#f0cc90', pet1:'#f0a0c8', pet1b:'#d070a0', bot:'#e0d8c8', bot2:'#b0a490', foe:'#6a4a9a', foe2:'#40286a', tint:'rgba(255,200,120,.08)', shade:'rgba(110,60,20,.18)', light:'rgba(255,220,150,.0)', vig:'rgba(120,70,20,.15)' },
+}[S];
+const W = 130, H = 282, cv = document.getElementById('cv'), g = cv.getContext('2d');
+let rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+const R = (x, y, w, h, c, ctx = g) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w | 0, h | 0); };
+const E = (cx, cy, rx, ry, c, ctx = g) => { ctx.fillStyle = c; for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) ctx.fillRect(x, y, 1, 1); } };
+// 画一个带自动描边的小精灵
+function spr(w, h, fn, ol = PAL.ol, thick = S === 'C' ? 1 : 1) {
+  const c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const x = c.getContext('2d'); x.translate(1, 1); fn(x); x.setTransform(1, 0, 0, 1, 0, 0);
+  const d = x.getImageData(0, 0, w + 2, h + 2), a = (i, j) => (i < 0 || j < 0 || i >= w + 2 || j >= h + 2) ? 0 : d.data[(j * (w + 2) + i) * 4 + 3];
+  const o = document.createElement('canvas'); o.width = w + 2; o.height = h + 2; const ox = o.getContext('2d'); ox.fillStyle = ol;
+  for (let j = 0; j < h + 2; j++) for (let i = 0; i < w + 2; i++) if (!a(i, j) && (a(i - 1, j) || a(i + 1, j) || a(i, j - 1) || a(i, j + 1))) ox.fillRect(i, j, 1, 1);
+  ox.drawImage(c, 0, 0); return o;
+}
+const shadow = (cx, cy, rx) => E(cx, cy, rx, rx * 0.38, PAL.shade);
+const put = (s, x, y) => g.drawImage(s, Math.round(x), Math.round(y));
+
+/* ---------- 地面 ---------- */
+R(0, 0, W, H, PAL.g0);
+for (let i = 0; i < 260; i++) { const x = rnd() * W, y = rnd() * H, r = 2 + rnd() * 5; E(x, y, r, r * 0.7, rnd() < 0.5 ? PAL.g1 : PAL.g2); }
+for (let i = 0; i < 90; i++) { const x = rnd() * W | 0, y = rnd() * H | 0; R(x, y, 1, 2, PAL.tuft); R(x + 2, y + 1, 1, 2, PAL.tuft); R(x + 1, y - 1, 1, 2, PAL.g2); }
+// 海岸
+for (let x = 0; x < W; x++) { const y = 246 + Math.sin(x * 0.12) * 3 + Math.sin(x * 0.31) * 1.5; R(x, y, 1, H - y, PAL.sand); R(x, y + 8, 1, H, PAL.sea); if (x % 7 < 4) R(x, y + 8, 1, 1, PAL.sea2); }
+for (let i = 0; i < 18; i++) R(rnd() * W, 258 + rnd() * 20, 3 + rnd() * 4, 1, PAL.sea2);
+// 小路：从海边蜿蜒到小窝
+const pathPts = []; for (let t = 0; t <= 1; t += 0.004) pathPts.push([64 + Math.sin(t * 5) * 14 - t * 4, 248 - t * 160]);
+for (const [x, y] of pathPts) E(x, y, 6.5, 4, PAL.path2);
+for (const [x, y] of pathPts) E(x, y - 0.6, 5.5, 3.4, PAL.path);
+for (let i = 0; i < 40; i++) { const [x, y] = pathPts[(rnd() * pathPts.length) | 0]; R(x - 3 + rnd() * 6, y - 2 + rnd() * 4, 2, 1, PAL.path2); }
+// 农田 3×2
+for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) {
+  const x = 10 + i * 13, y = 150 + j * 12; R(x, y, 12, 11, PAL.soil2); R(x, y, 12, 9, PAL.soil); for (let k = 0; k < 3; k++) R(x + 1, y + 2 + k * 3, 10, 1, PAL.soil2);
+  const ripe = (i + j) % 2 === 0; const lc = PAL.leaf0; R(x + 5, y + 2, 2, 4, lc); R(x + 3, y + 2, 2, 2, PAL.leaf2); R(x + 7, y + 3, 2, 2, PAL.leaf2); if (ripe) { E(x + 6, y + 7, 2.2, 2, PAL.berry); R(x + 5, y + 6, 1, 1, '#fff'); }
+}
+// 篱笆
+const fence = spr(42, 6, (c) => { for (let i = 0; i < 6; i++) { R(i * 8, 0, 2, 6, PAL.wood, c); } R(0, 2, 42, 1, PAL.wood2, c); R(0, 4, 42, 1, PAL.wood2, c); });
+put(fence, 8, 142);
+
+/* ---------- 远古遗迹：拱门 + 符文石 ---------- */
+function ruin() {
+  return spr(34, 40, (c) => {
+    R(2, 8, 8, 32, PAL.st1, c); R(24, 8, 8, 32, PAL.st1, c); R(2, 8, 2, 32, PAL.st0, c); R(24, 8, 2, 32, PAL.st0, c); R(8, 8, 2, 32, PAL.st2, c); R(30, 8, 2, 32, PAL.st2, c);
+    R(0, 2, 34, 7, PAL.st1, c); R(0, 2, 34, 2, PAL.st0, c); R(0, 8, 34, 1, PAL.st2, c); R(12, 0, 10, 3, PAL.st1, c); R(12, 0, 10, 1, PAL.st0, c);
+    for (const y of [16, 24, 32]) { R(2, y, 8, 1, PAL.st2, c); R(24, y, 8, 1, PAL.st2, c); }
+    R(15, 3, 4, 4, PAL.rune, c); R(16, 4, 2, 2, '#fff', c); // 发光符文
+    R(0, 7, 6, 3, PAL.moss, c); R(26, 2, 6, 2, PAL.moss, c); R(2, 36, 3, 4, PAL.moss, c); R(29, 30, 3, 5, PAL.moss, c);
+  });
+}
+shadow(24, 70, 18); put(ruin(), 7, 31);
+// 断掉的石柱
+const pillar = spr(8, 14, (c) => { R(0, 3, 8, 11, PAL.st1, c); R(0, 3, 2, 11, PAL.st0, c); R(6, 3, 2, 11, PAL.st2, c); R(1, 0, 3, 3, PAL.st1, c); R(5, 1, 3, 2, PAL.st1, c); R(0, 11, 4, 3, PAL.moss, c); });
+shadow(48, 93, 6); put(pillar, 44, 80);
+
+/* ---------- 树 ---------- */
+function tree(fruit) {
+  return spr(22, 28, (c) => {
+    R(9, 17, 4, 11, PAL.wood, c); R(9, 17, 1, 11, PAL.wood2, c);
+    E(11, 10, 11, 9.5, PAL.leaf1, c); E(10, 9, 9.5, 8, PAL.leaf0, c); E(8, 6, 5, 3.5, PAL.leaf2, c);
+    if (fruit) for (const [x, y] of [[5, 11], [15, 8], [12, 14], [17, 13]]) { E(x, y, 1.6, 1.6, PAL.berry, c); R(x - 1, y - 1, 1, 1, '#fff', c); }
+  });
+}
+for (const [x, y, f] of [[-6, 2, 0], [96, -4, 1], [112, 18, 0], [-8, 100, 1], [108, 128, 0], [-4, 196, 0]]) { shadow(x + 12, y + 28, 10); put(tree(f), x, y); }
+
+/* ---------- 伙伴窝（叶子圆顶） ---------- */
+const hut = spr(26, 22, (c) => {
+  E(13, 13, 13, 10, PAL.leaf1, c); E(13, 12, 12, 9, PAL.leaf0, c); for (let i = 0; i < 5; i++) E(4 + i * 4.5, 6 + (i % 2) * 3, 3, 2, PAL.leaf2, c);
+  R(0, 18, 26, 4, PAL.wood, c); R(0, 18, 26, 1, PAL.wood2, c); E(13, 18, 4.5, 5, PAL.wood2, c); E(13, 18.5, 3.5, 4, '#2a1a24', c); R(12, 0, 1, 4, PAL.st2, c); E(12.5, 0.5, 1.5, 1.5, PAL.alien, c);
+});
+shadow(66, 94, 14); put(hut, 53, 72);
+
+/* ---------- 防御塔：远古石座 + 外星晶体 ---------- */
+const tower = spr(14, 30, (c) => {
+  R(1, 12, 12, 18, PAL.st1, c); R(1, 12, 3, 18, PAL.st0, c); R(10, 12, 3, 18, PAL.st2, c); R(0, 10, 14, 3, PAL.st0, c); R(0, 28, 14, 2, PAL.st2, c);
+  R(5, 18, 4, 4, PAL.rune, c); R(6, 19, 2, 2, '#fff', c);
+  R(4, 2, 6, 9, PAL.alien2, c); R(5, 0, 4, 11, PAL.alien, c); R(6, 1, 1, 7, '#fff', c);
+});
+shadow(98, 121, 9); put(tower, 91, 92);
+
+/* ---------- 坠毁的外星舱 ---------- */
+const pod = spr(30, 18, (c) => {
+  E(15, 11, 15, 7, PAL.bot2, c); E(15, 10, 14, 6, PAL.bot, c); E(15, 7, 8, 5, PAL.alien2, c); E(14, 6, 6, 3.5, PAL.alien, c); R(11, 4, 3, 1, '#fff', c);
+  for (const x of [5, 15, 25]) R(x, 12, 2, 2, PAL.rune, c); R(0, 15, 6, 3, PAL.st2, c); R(25, 15, 5, 3, PAL.st2, c);
+});
+shadow(98, 196, 16); put(pod, 83, 180);
+// 晶体碎块
+for (const [x, y] of [[78, 200], [116, 186], [110, 204]]) { const cr = spr(4, 6, (c) => { R(1, 0, 2, 6, PAL.alien, c); R(0, 2, 4, 4, PAL.alien2, c); R(1, 1, 1, 3, '#fff', c); }); put(cr, x, y); }
+
+/* ---------- 主角：芽芽（非人类的小芽团子） ---------- */
+const hero = spr(14, 16, (c) => {
+  E(7, 10, 7, 6, PAL.body, c); E(7, 11.5, 6, 4.5, PAL.body, c); R(1, 13, 12, 2, PAL.body2, c);
+  R(3, 8, 2, 3, PAL.ol, c); R(9, 8, 2, 3, PAL.ol, c); R(3, 8, 1, 1, '#fff', c); R(9, 8, 1, 1, '#fff', c);
+  R(1, 11, 2, 1, PAL.berry, c); R(11, 11, 2, 1, PAL.berry, c); R(6, 11, 2, 1, PAL.ol, c);
+  R(6, 1, 2, 4, PAL.leaf1, c); E(3.5, 2, 3, 1.8, PAL.leaf0, c); E(10.5, 1.5, 3, 1.8, PAL.leaf2, c);
+  R(3, 15, 3, 1, PAL.body2, c); R(8, 15, 3, 1, PAL.body2, c);
+});
+shadow(62, 213, 7); put(hero, 54, 197);
+// 伙伴：果冻噗噗 + 小机器人铁蛋
+const jelly = spr(12, 11, (c) => { E(6, 6.5, 6, 4.5, PAL.pet1, c); R(0, 8, 12, 3, PAL.pet1, c); R(0, 10, 12, 1, PAL.pet1b, c); E(4, 4, 1.5, 1, '#fff', c); R(3, 6, 1, 2, PAL.ol, c); R(8, 6, 1, 2, PAL.ol, c); R(5, 0, 1, 3, PAL.pet1b, c); E(5.5, 0.5, 1.2, 1.2, PAL.rune, c); });
+shadow(44, 224, 6); put(jelly, 37, 213);
+const bot = spr(12, 13, (c) => { R(1, 3, 10, 8, PAL.bot, c); R(1, 3, 10, 1, '#fff', c); R(9, 3, 2, 8, PAL.bot2, c); R(2, 5, 8, 3, PAL.ol, c); R(3, 6, 2, 1, PAL.alien, c); R(7, 6, 2, 1, PAL.alien, c); R(3, 11, 2, 2, PAL.bot2, c); R(7, 11, 2, 2, PAL.bot2, c); R(5, 0, 2, 3, PAL.bot2, c); R(5, 0, 2, 1, PAL.berry, c); });
+shadow(78, 228, 6); put(bot, 72, 215);
+// 侵略者（右边过来）
+const foe = spr(16, 12, (c) => { E(8, 7, 8, 5, PAL.foe2, c); E(8, 6, 7, 4.2, PAL.foe, c); for (const x of [2, 6, 10, 14]) R(x - 1, 9, 2, 3, PAL.foe2, c); R(3, 1, 2, 3, PAL.foe2, c); R(11, 1, 2, 3, PAL.foe2, c); R(4, 5, 2, 2, '#ffee70', c); R(10, 5, 2, 2, '#ffee70', c); R(4, 4, 4, 1, PAL.foe2, c); });
+for (const [x, y] of [[116, 150], [122, 168]]) { shadow(x + 8, y + 12, 7); put(foe, x, y); }
+
+/* ---------- 光影 ---------- */
+g.fillStyle = PAL.tint; g.fillRect(0, 0, W, H);
+const glow = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+g.globalCompositeOperation = S === 'B' ? 'lighter' : 'screen';
+const k = S === 'B' ? 1 : 0.45;
+glow(24, 35, 18, 'rgba(255,210,110,A)', 0.55 * k); glow(98, 98, 16, 'rgba(90,240,255,A)', 0.6 * k); glow(98, 186, 22, 'rgba(90,240,255,A)', 0.5 * k); glow(66, 72, 10, 'rgba(90,240,255,A)', 0.4 * k); glow(53, 186, 14, 'rgba(255,240,200,A)', 0.25 * k);
+for (const [x, y] of [[116, 156], [122, 174]]) glow(x + 5, y, 8, 'rgba(255,120,90,A)', 0.5 * k);
+g.globalCompositeOperation = 'source-over';
+const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, PAL.vig); g.fillStyle = v; g.fillRect(0, 0, W, H);
+// 萤火 / 光尘
+for (let i = 0; i < 16; i++) R(rnd() * W, rnd() * H, 1, 1, S === 'B' ? 'rgba(160,255,255,.9)' : 'rgba(255,255,240,.8)');
+
+/* ---------- 小图标 ---------- */
+function icon(draw) { const c = document.createElement('canvas'); c.width = 9; c.height = 9; const x = c.getContext('2d'); draw(x); return c.toDataURL(); }
+const I = {
+  coin: icon((c) => { E(4.5, 4.5, 4, 4, PAL.rune, c); E(4.5, 4.5, 2.5, 2.5, '#fff6c0', c); R(4, 2, 1, 5, PAL.wood2, c); }),
+  sun: icon((c) => { E(4.5, 4.5, 2.5, 2.5, PAL.rune, c); for (const [x, y] of [[4, 0], [4, 8], [0, 4], [8, 4]]) R(x, y, 1, 1, PAL.rune, c); }),
+  bag: icon((c) => { R(1, 3, 7, 6, PAL.wood, c); R(3, 1, 3, 2, PAL.wood2, c); R(1, 3, 7, 1, PAL.wood2, c); R(4, 5, 1, 2, PAL.rune, c); }),
+  map: icon((c) => { R(1, 1, 7, 7, PAL.sand, c); R(2, 3, 3, 3, PAL.leaf0, c); R(6, 5, 1, 1, PAL.berry, c); }),
+  seed: icon((c) => { E(4.5, 6, 3, 2.5, PAL.soil, c); R(4, 1, 1, 4, PAL.leaf1, c); E(3, 2, 1.5, 1, PAL.leaf2, c); }),
+  stone: icon((c) => { E(4.5, 5, 4, 3, PAL.st1, c); E(3.5, 4, 2, 1.5, PAL.st0, c); }),
+  wood: icon((c) => { R(0, 3, 9, 4, PAL.wood, c); E(8, 5, 1, 2, PAL.wood2, c); }),
+  crys: icon((c) => { R(3, 0, 3, 9, PAL.alien, c); R(1, 3, 2, 5, PAL.alien2, c); R(6, 2, 2, 6, PAL.alien2, c); R(4, 1, 1, 5, '#fff', c); }),
+  hammer: icon((c) => { R(1, 1, 6, 3, PAL.st1, c); R(4, 4, 2, 5, PAL.wood, c); }),
+};
+const im = (k, s = 18) => `<img class="ic" style="width:${s}px;height:${s}px" src="${I[k]}">`;
+document.getElementById('wrap').className = S;
+document.getElementById('ui').innerHTML = `
+<div class="top"><div class="chip">${im('sun')} 第3天 18:40</div><div class="chip">${im('coin')} <b>1,280</b></div></div>
+<div class="menu"><div class="sq">${im('bag', 22)}</div><div class="sq">${im('map', 22)}</div></div>
+<div class="wave">${S === 'B' ? '⚠ ' : ''}入侵 · 夜里 2 波</div>
+<div class="goal"><small>${S === 'B' ? '主线 · 第二章' : '下一步'}</small>给伙伴盖第二个窝 1/2<div class="bar"><i></i></div></div>
+<div class="toast">${im('crys', 14)} 拿到 外星晶体 ×2</div>
+<div class="build">${im('hammer', 26)}建造</div>
+<div class="btn b3">冲刺</div><div class="btn b2">攻击</div><div class="btn b1">${im('seed', 30)}</div>
+<div class="hot">${['seed', 'stone', 'wood', 'crys', '', ''].map((k, i) => `<div class="slot ${i === 0 ? 'on' : ''}">${k ? im(k, 26) + `<em>${[5, 26, 30, 3][i]}</em>` : ''}</div>`).join('')}</div>`;
+</script></body></html>
