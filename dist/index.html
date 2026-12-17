@@ -960,6 +960,26 @@ body.building.touch #pad{bottom:176px}
 .bkok small{text-shadow:var(--ol)}
 @media (max-width:700px){.bkc,.bkdel,.bkok{width:58px;min-height:68px}.bkc .ic{width:28px;height:28px}.bktip span{min-width:100px}.bktip i{display:none}}
 body.building #bbtn{display:none!important}
+/* ===== 通知排队（U.lanes 按顺序给 top）：文字一律折行在屏幕里、底色实心好读 ===== */
+#toasts,#combo,#caption,#area{transition:top .18s ease-out}
+#toasts{max-width:min(94vw,540px)}
+.toast{max-width:100%;overflow-wrap:anywhere;line-height:1.35;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+#combo{white-space:normal;width:max-content;max-width:min(94vw,540px)}
+#combo b{line-height:1.1;overflow-wrap:anywhere}
+#combo small{display:inline-block;margin-top:6px;padding:3px 12px 4px;background:rgba(36,22,16,.88);border-radius:8px;line-height:1.35;text-shadow:none;color:#fff6e2}
+#caption{width:max-content;max-width:min(94vw,540px)}
+#caption .cap{background:rgba(36,22,16,.86);border:2px solid #5a3a26;border-radius:10px;text-shadow:0 1px 0 #000;padding:5px 14px 7px;line-height:1.4;overflow-wrap:anywhere}
+#area{white-space:normal;width:max-content;max-width:min(94vw,540px);text-align:center}
+@media (max-width:700px){#caption .cap{font-size:14px}#combo b{font-size:26px!important}#combo.big b,#combo.won b{font-size:30px!important}#combo small{font-size:12.5px!important}}
+body.touch #abtn #btnA small{max-width:62px!important;padding:0;overflow:hidden;text-overflow:ellipsis}
+/* 横屏矮屏：通知挤在左右按钮中间的窄空档里，字再收一号 */
+@media (max-height:500px){
+  #combo b{font-size:19px!important}#combo.big b,#combo.won b{font-size:21px!important}#combo small{font-size:11px!important;margin-top:3px;padding:2px 8px 3px}
+  #area{font-size:13px!important;padding:3px 12px 6px;letter-spacing:.08em}
+  .toast{font-size:12px!important;padding:4px 10px 7px}
+  #caption .cap{font-size:12.5px;padding:3px 10px 5px}
+}
+body.winopen #glove{display:none!important}
 </style>
 </head>
 <body>
@@ -9503,7 +9523,7 @@ body.building #bbtn{display:none!important}
     if (wp.dataset.t !== txt) { wp.dataset.t = txt; wp.replaceChildren(...(fc ? [ic(fc.k === 'pest' ? (fc.kind === 'crow' ? 'ui_crow' : 'ui_boar') : 'ui_wolf', 'sm'), ...BI.rich(txt)] : [])); }
   }
   let wolfT = 0;
-  U.area = function (name) { const el = $('area'); el.textContent = '— ' + tx(name) + ' —'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); };
+  U.area = function (name) { areaT = performance.now() + 2600; const el = $('area'); el.textContent = '— ' + tx(name) + ' —'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); };
   U.tick = function (dt) {
     clockT -= dt; promptT -= dt;
     if ((wolfT -= dt) < 0) { wolfT = 2; wolfPill(); }
@@ -9538,17 +9558,48 @@ body.building #bbtn{display:none!important}
     }
   };
   U.toast = function (text) {
-    const el = h('div', { class: 'toast' }, text), tb = $('toasts');
-    if (innerWidth < 700) { const g = $('guide'), r = (g.offsetParent ? g : $('daily')).getBoundingClientRect(); tb.style.top = Math.round(r.bottom + 8) + 'px'; } else tb.style.top = '';
+    const el = h('div', { class: 'toast' }, text), tb = $('toasts'), key = el.textContent;
+    for (const o of [...tb.children]) if (o.textContent === key) o.remove(); // 同一句不叠两遍
     tb.append(el);
-    while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+    const max = innerWidth < 700 || innerHeight < 500 ? 2 : 3;
+    while (tb.children.length > max) tb.firstChild.remove();
     setTimeout(() => el.classList.add('out'), 2800); setTimeout(() => el.remove(), 3300);
+    U.lanes();
   };
   // 电影字幕：屏幕上方一句一句淡入淡出，不挡操作
   U.caption = function (lines) {
     let box = $('caption'); if (!box) { box = h('div', { id: 'caption' }); document.body.append(box); }
-    lines.forEach((t, i) => setTimeout(() => { const el = h('div', { class: 'cap' }, t); box.replaceChildren(el); setTimeout(() => el.classList.add('out'), 2900); setTimeout(() => el.remove(), 3400); }, i * 3300));
+    lines.forEach((t, i) => setTimeout(() => { const el = h('div', { class: 'cap' }, t); box.replaceChildren(el); U.lanes(); setTimeout(() => el.classList.add('out'), 2900); setTimeout(() => { el.remove(); U.lanes(); }, 3400); }, i * 3300));
   };
+  // 通知排队：地名 → 大横幅 → 字幕 → 小提示，从上往下各占一行，谁也不压谁
+  let areaT = 0;
+  U.lanes = function () {
+    const vw = innerWidth, vh = innerHeight, rect = (id) => { const e = $(id); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
+    const tl = rect('tl'), bt = rect('bottom');
+    let L = tl ? tl.right + 10 : 10, R = vw - 10;
+    for (const id of ['topbtns', 'pets', 'glove', 'abtn']) { const r = rect(id); if (r && r.width && r.top < vh * 0.5 && r.left > vw * 0.4) R = Math.min(R, r.left - 10); }
+    let y, w, cx = vw / 2;
+    if (vw >= 700 && vw - 2 * L >= 380) { y = 64; w = Math.min(540, vw - 2 * L); }          // 电脑：正上方居中
+    else if ((vh < 500 && R - L >= 160) || (vw >= 700 && R - L >= 300)) { y = vh < 500 ? 10 : 64; w = Math.min(540, R - L); cx = (L + R) / 2; } // 横屏/窄电脑：左右按钮中间的空档
+    else { y = tl ? tl.bottom + 8 : 64; w = Math.min(vw * 0.94, 540); }                    // 竖屏：目标卡片下面
+    const limit = Math.min(bt ? bt.top - 6 : vh - 90, vw < 700 && vh >= 500 ? vh * 0.66 : vh) ;
+    const cb = $('combo'), cap = $('caption'), ar = $('area'), tb = $('toasts');
+    const items = [[ar, performance.now() < areaT], [cb, !!cb && cb.classList.contains('on')], [cap, !!cap && cap.childElementCount > 0], [tb, tb.childElementCount > 0]];
+    const place = () => {
+      let yy = y;
+      for (const [el, on] of items) {
+        if (!el) continue;
+        el.style.left = Math.round(cx) + 'px'; el.style.maxWidth = Math.round(w) + 'px'; if (el === tb) el.style.width = Math.round(w) + 'px';
+        if (!on) continue;
+        el.style.top = Math.round(yy) + 'px'; yy += el.offsetHeight + 6;
+      }
+      return yy;
+    };
+    let end = place();
+    while (end > limit && tb.childElementCount > 1) { tb.firstChild.remove(); end = place(); } // 放不下：先丢旧提示
+    if (cap) { cap.style.visibility = ''; if (end > limit && items[2][1]) { items[2][1] = false; cap.style.visibility = 'hidden'; end = place(); } }
+  };
+  setInterval(() => { if ($('toasts')) U.lanes(); }, 150);
   U.catchPopup = function (id, isNew, kind) {
     const d = item(id), sp = d.sp;
     const el = h('div', { class: 'catch' }, ic(id, 'big'),
@@ -9949,10 +10000,14 @@ body.building #bbtn{display:none!important}
     };
     upd(); const timer = setInterval(upd, 400);
     // 摆好以后再检查一遍：两个地名叠在一起就把后一个往下挪开
-    const unclash = () => { const ls = [...wrap.querySelectorAll('.mlab')], placed = [];
+    const unclash = () => { const ls = [...wrap.querySelectorAll('.mlab')], placed = [], wr = wrap.getBoundingClientRect();
       for (const el of ls) { let r = el.getBoundingClientRect(), dy = 0;
+        // 先把字收进地图框里（靠边的地名不出框）
+        const dx = r.left < wr.left + 2 ? wr.left + 2 - r.left : r.right > wr.right - 2 ? wr.right - 2 - r.right : 0;
+        if (dx) { el.style.marginLeft = dx + 'px'; r = el.getBoundingClientRect(); }
+        if (r.top < wr.top + 2) { el.style.marginTop = (wr.top + 2 - r.top) + 'px'; r = el.getBoundingClientRect(); }
         for (let k = 0; k < 6; k++) { const hit = placed.find((q) => r.left < q.right - 2 && r.right > q.left + 2 && r.top + dy < q.bottom - 1 && r.bottom + dy > q.top + 1); if (!hit) break; dy = hit.bottom - r.top + 1; }
-        if (dy) el.style.marginTop = dy + 'px';
+        if (dy) el.style.marginTop = ((parseFloat(el.style.marginTop) || 0) + dy) + 'px';
         r = el.getBoundingClientRect(); placed.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }); } };
     requestAnimationFrame(() => requestAnimationFrame(unclash));
     win('🗺️ 岛屿地图', h('div', { class: 'wbody' }, wrap, h('div', { class: 'dim sm' }, '红点是你，头像是正在外面活动的居民。狼群下山或狐狸出没时，地图上会出现闪动的圆点。')), { onClose: () => clearInterval(timer) });

@@ -519,3 +519,23 @@ body.building.touch #pad{bottom:176px}
 .bkok small{text-shadow:var(--ol)}
 @media (max-width:700px){.bkc,.bkdel,.bkok{width:58px;min-height:68px}.bkc .ic{width:28px;height:28px}.bktip span{min-width:100px}.bktip i{display:none}}
 body.building #bbtn{display:none!important}
+/* ===== 通知排队（U.lanes 按顺序给 top）：文字一律折行在屏幕里、底色实心好读 ===== */
+#toasts,#combo,#caption,#area{transition:top .18s ease-out}
+#toasts{max-width:min(94vw,540px)}
+.toast{max-width:100%;overflow-wrap:anywhere;line-height:1.35;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+#combo{white-space:normal;width:max-content;max-width:min(94vw,540px)}
+#combo b{line-height:1.1;overflow-wrap:anywhere}
+#combo small{display:inline-block;margin-top:6px;padding:3px 12px 4px;background:rgba(36,22,16,.88);border-radius:8px;line-height:1.35;text-shadow:none;color:#fff6e2}
+#caption{width:max-content;max-width:min(94vw,540px)}
+#caption .cap{background:rgba(36,22,16,.86);border:2px solid #5a3a26;border-radius:10px;text-shadow:0 1px 0 #000;padding:5px 14px 7px;line-height:1.4;overflow-wrap:anywhere}
+#area{white-space:normal;width:max-content;max-width:min(94vw,540px);text-align:center}
+@media (max-width:700px){#caption .cap{font-size:14px}#combo b{font-size:26px!important}#combo.big b,#combo.won b{font-size:30px!important}#combo small{font-size:12.5px!important}}
+body.touch #abtn #btnA small{max-width:62px!important;padding:0;overflow:hidden;text-overflow:ellipsis}
+/* 横屏矮屏：通知挤在左右按钮中间的窄空档里，字再收一号 */
+@media (max-height:500px){
+  #combo b{font-size:19px!important}#combo.big b,#combo.won b{font-size:21px!important}#combo small{font-size:11px!important;margin-top:3px;padding:2px 8px 3px}
+  #area{font-size:13px!important;padding:3px 12px 6px;letter-spacing:.08em}
+  .toast{font-size:12px!important;padding:4px 10px 7px}
+  #caption .cap{font-size:12.5px;padding:3px 10px 5px}
+}
+body.winopen #glove{display:none!important}
