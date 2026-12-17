@@ -497,6 +497,14 @@
     setObj(room, f.x, f.y, { k: 'crop', v: def.crop, p: t.gm, b: 0 }); game.takeSlot(S.save.sel); A.play('plant'); fx('dust', f.x + 0.5, f.y + 0.6, 4, '#8a5a38');
     swing('shovel', 0.26);
   }
+  // 建造模式：在指定格子放下背包里的东西 / 收起格子上的东西（返回 '' 表示放好了，否则是原因）
+  game.placeAt = function (id, x, y) {
+    const inv = S.save.inv, idx = inv.findIndex((it) => it && it.id === id); if (idx < 0) return '背包里没有';
+    const old = S.save.sel; S.save.sel = idx;
+    try { const a = placeInfo(inv[idx], { x, y }); if (!a || !a.run) return '这里放不下'; if (a.bad) return a.bad; a.run(); return ''; } finally { S.save.sel = old; }
+  };
+  game.pickAt = function (x, y) { const fn = pickInfo(W.objAt(S.room, x, y, S.t), { x, y }); if (fn) { fn(); return true; } return false; };
+  game.payMats = (need) => payMats(need);
   // 长按能收起来的东西
   function pickInfo(o, at) {
     const room = S.room, t = S.t;
@@ -1604,8 +1612,8 @@
     if (W.has('stall')) return null;
     const H = W.has, t = S.t;
     let g;
-    if (!H('tent')) g = { t: '找块空地，把帐篷搭起来', more: '在快捷栏选中帐篷包，面对一块 3×2 格的空地按行动键。搭在哪儿都行。' };
-    else if (!H('fire')) g = { t: '在帐篷附近生一堆营火', more: '选中营火，对着空地按行动键。以后长按就能挪地方。' };
+    if (!H('tent')) g = { t: '点「建造」，把帐篷搭起来', more: '「建造」→「营地」→ 帐篷包，在一块 3×2 格的空地上点一下。搭在哪儿都行。', btn: 1 };
+    else if (!H('fire')) g = { t: '在帐篷附近生一堆营火', more: '「建造」→「营地」→ 营火，点一下空地。以后用「拆除」就能收回来换地方。', btn: 1 };
     else if (!H('tz')) {
       const slept = t.day > W.town.fire;
       g = slept ? { t: '炊烟飘得很远……四处走走看', more: '白天在营火附近转转，说不定会有人来。' } : { t: '钻进帐篷，睡到天亮', more: '面对帐篷门按行动键进去，对着睡袋再按一下。' };

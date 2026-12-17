@@ -181,7 +181,7 @@
     { out: 'f_laser', need: { wood: 4, iron: 2, xcrys: 3 } }, { out: 'f_frost', need: { stone: 6, xcrys: 3 } },
     { out: 'f_well', need: { iron: 3, xcrys: 5 } }, { out: 'f_zap', need: { wood: 2, iron: 1, xcrys: 2 } });
   const TWK = {}; for (const id in TW) TWK[TW[id].def] = id;
-  const isTower = (o) => !!(o && o.k === 'f' && (TW[o.v] || o.v === 'f_sling'));
+  const isTower = (o) => !!(o && o.k === 'f' && o.bp == null && (TW[o.v] || o.v === 'f_sling'));
 
   /* ================= 英文 ================= */
   if (BI.I18N && BI.I18N.en) {

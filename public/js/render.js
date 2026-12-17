@@ -36,7 +36,7 @@
   function resize() {
     // 缩放：手机竖屏大约横着看到 10 格、电脑大约 20 格；按设备像素取整，像素点才不会糊
     const w = window.innerWidth, h = window.innerHeight, dp = window.devicePixelRatio || 1, want = Math.max(2, Math.min(6, Math.sqrt(w * h) / 240));
-    const z = (R.zoom = Math.max(1, Math.round(want * dp)) / dp); R.dp = dp;
+    const z = (R.zoom = Math.max(HDK, Math.round((want * dp) / HDK) * HDK) / dp); R.dp = dp; // 屏幕像素正好是画布像素的整数倍：像素点大小一致，不发糊
     vw = Math.ceil(w / z); vh = Math.ceil(h / z); R.vw = vw; R.vh = vh;
     for (const c of [cv, cf]) { c.width = (vw + 1) * HDK; c.height = (vh + 1) * HDK; c.style.width = (vw + 1) * z + 'px'; c.style.height = (vh + 1) * z + 'px'; }
     shC.width = Math.ceil((vw + 1) / 2); shC.height = Math.ceil((vh + 1) / 2); /* 影子画在半分辨率上，放大时被抹柔 */ pv.width = 64 * HDK; pv.height = 72 * HDK; pv.style.width = 64 * z + 'px'; pv.style.height = 72 * z + 'px';
@@ -44,7 +44,7 @@
     vig.width = vw; vig.height = vh;
     const vg = vig.getContext('2d'), gr = vg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.56);
     gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgb(188,182,210)'); vg.fillStyle = gr; vg.fillRect(0, 0, vw, vh);
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(3, window.devicePixelRatio || 1); // 文字按屏幕实际像素画，三倍屏也清楚
     ov.width = w * dpr; ov.height = h * dpr; ov.style.width = w + 'px'; ov.style.height = h + 'px';
     for (const x of [ga, gb, pg]) { x.setTransform(HDK, 0, 0, HDK, 0, 0); x.imageSmoothingEnabled = false; } // 主画面按 2 倍精度存，角色的细像素才画得出来
     weatherP.length = 0; motes.length = 0; first = true;
@@ -411,6 +411,7 @@
         case 'crop': { const st = W.cropStage(o, t.gm); s = G.misc.crop[o.v][st]; push(s, bx - 8, by - 17, zz, 1, 1, st > 0 ? wind(x, y + 2) : 0, 10); if (o.g) list[list.length - 1].sc = 2; if (o.wd === t.day && st < 3) push(null, bx, by, zz + 1, 0, 'wet'); continue; }
         case 'it': { const ic = G.icon(o.v), bob = Math.round(Math.sin(clock * 3 + x) * 1); push(G.misc.shadow, bx - 8, by - 6, by - 15); push(ic, bx - 8, by - 17 + bob, zz - 1); continue; }
         case 'f': {
+          if (o.bp != null && BI.BD) { BI.BD.drawSite(o, x, y, list, push); cast(bx, by - 1, 6, 11); continue; }
           const def = D.ITEMS[o.v]; s = o.v === 'f_fence' ? G.fenceJ(fenceMask(x, y, t)) : G.furn[o.v]; if (!s) continue;
           push(s, bx - 8, by - 24, def.flat ? by - 15.5 : zz);
           if (BI.Z && BI.Z.bigAt(i)) list[list.length - 1].sc = 1.5; // 放大手套放大的炮塔

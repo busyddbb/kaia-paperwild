@@ -655,9 +655,9 @@
     const step = (n, icon, t, d) => h('div', { class: 'lstep' }, h('i', { class: 'lnum' }, n), ic(icon, 'big'), h('b', null, t), h('div', { class: 'dim sm' }, d));
     const loop = h('div', { class: 'loop' },
       step(1, 'root', '开荒', '砍树、挖树根、敲石头、拔草，清出空地，攒材料'),
-      step(2, 'ui_hammer', '建造', '工作台做工具、家具和炮塔；公告板盖房子、修码头'),
-      step(3, 'ui_paw', '收编伙伴', '打残的外星虫、喂果子的小毛球都能变成伙伴，派它们种地、开荒、守岛'),
-      step(4, 'ui_coin', '变强', '升级、选能力卡、开荒等级提升、新邻居搬来——再去开更大的荒'));
+      step(2, 'ui_hammer', '建造', '点「建造」（电脑按 T）：铺路、开田、围栏杆、伙伴窝、炮塔，想放哪就放哪'),
+      step(3, 'ui_paw', '收编伙伴', '打残的外星虫、喂果子的小毛球都能变成伙伴：帮你盖房、种地、开荒、守岛'),
+      step(4, 'b_base', '基地升级', '盖得越多基地等级越高，解锁新的路、炮塔和装饰；新邻居也会搬来'));
     win('🍓 欢迎来到莓果岛', h('div', { class: 'wbody help' }, loop,
       h('div', { class: 'today' }, ic('ui_list', 'sm'), h('span', null, '每天 3 分钟：看左上角「清单」做 3 件小事 → 清几个树桩和碎石堆 → 守住一波外星虫。')),
       h('p', null, W.has('plaza') ? '这是一座可以慢慢生活的小岛：钓鱼、捉虫、种田、砍树、做家具、布置自己的家，和岛上的居民做朋友。没有任务期限，想做什么都可以。' : !W.has('stall') ? '这是一座还没有人住过的荒岛。你划着一条漏水的小船漂到了这里，腰上挂着一把旧斧头和一把旧铲子，背包里只有一个帐篷包和一捆生火的东西。' : '营地里已经有了帐篷、工作台和公告板，卡皮也在营地北边摆起了小摊。除此之外，岛上的一切都还等着你来建。'),
@@ -668,6 +668,7 @@
         h('li', null, k('W'), k('A'), k('S'), k('D'), ' / 方向键：走路（触屏用左下角摇杆）'),
         h('li', null, k('J'), ' / ', k('Z'), '：攻击键——只打：外星虫、野兽、树、石头、树桩，没东西就空挥。打架时鼠标左键朝鼠标方向打。', ' ', k('F'), '：互动键——只用手：说话、捡、收获、种、喂伙伴、收编。', ' ', k('Shift'), ' / ', k('K'), '：冲刺。'),
         h('li', null, k(BI.L('空格')), ' / ', k('E'), '：行动键——看面前是什么就做什么（附近有外星虫时只会打或收编，不会误种、误钓）：说话、捡东西、收获、浇水、摇树、砍树、敲石头、捕虫、钓鱼、进门、放下选中的东西。按住可以连着砍、敲、浇。'),
+        h('li', null, k('T'), '：建造模式（铺路、开田、盖伙伴窝）'),
         h('li', null, '长按行动键：把自己摆的家具、营火、工作台、公告板、栅栏、铺路砖、花和帐篷收起来，换个地方再摆。'),
         h('li', null, k('1'), '–', k('8'), ' / ', k('Q'), ' ', k('R'), ' 或滚轮：选快捷栏（只放种子、家具这些要用掉或摆出来的东西）　', k('I'), ' 背包　', k('B'), ' 手册　', k('M'), ' 地图　', k('H'), ' 回家'),
         h('li', null, '👆 手机或鼠标：点一下地面就会走过去；点树、东西、居民或房门，会自己走到旁边并互动。')),
@@ -744,7 +745,7 @@
       let sure = false;
       const nb = btn('重新开始', () => { if (!sure) { sure = true; nb.textContent = tx('确定删除旧存档？再点一次'); return; } N.wipe(); location.reload(); }, 'ghost');
       content = [logo(), h('div', { class: 'cont' }, h('img', { class: 'por', src: G.portrait(G.lookToOpts(save.look)), alt: '' }), h('div', null, h('b', null, save.name), h('div', { class: 'dim sm' }, coin((Number.isFinite(save.coins) ? save.coins : 0).toLocaleString()), ' · 图鉴 ' + Object.keys(save.dex).length))), h('div', { class: 'brow' }, btn('继续游戏', () => go(save), 'pri big'), nb)];
-    } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '走到哪，按一下行动键，面前是什么就做什么。'), h('div', { class: 'dim sm tc' }, '打残的外星虫、草地上的小毛球……都能变成帮你干活的伙伴。')];
+    } else content = [logo(), editor, h('div', { class: 'brow' }, btn('上岛！', () => { const n = name.value.trim() || '岛民'; go(game().newSave(n.slice(0, 8), look)); }, 'pri big')), h('div', { class: 'dim sm tc' }, '走到哪，按一下行动键，面前是什么就做什么。'), h('div', { class: 'dim sm tc' }, '点「建造」随便铺路、开田、盖房子，伙伴们会跑来帮你一起盖。')];
     const lb = relook ? null : h('button', { class: 'btn sm langbtn', on: { click: () => { A.play('ui'); BI.setLang(BI.lang === 'zh' ? 'en' : 'zh'); U.init(); U.title(save); } } }, ic('ui_lang', 'sm'), document.createTextNode(BI.lang === 'zh' ? ' English' : ' 中文'));
     const big = relook ? null : content[0] && content[0].classList && content[0].classList.contains('logo') ? content.shift() : null;
     if (big) big.classList.add('tlogo');
@@ -799,5 +800,5 @@
     const timer = setInterval(draw, 90); setTimeout(draw, 0);
     return cv;
   }
-  function logo() { return h('div', { class: 'logo' }, h('div', { class: 'l1' }, ic('berry', 'big'), h('span', null, '莓果岛')), h('div', { class: 'l3' }, 'BERRY ISLE'), h('div', { class: 'l2' }, '收编外星小怪，一起把荒岛变成家')); }
+  function logo() { return h('div', { class: 'logo' }, h('div', { class: 'l1' }, ic('berry', 'big'), h('span', null, '莓果岛')), h('div', { class: 'l3' }, 'BERRY ISLE'), h('div', { class: 'l2' }, '收编外星小怪，一起建造你的荒岛基地')); }
 })();

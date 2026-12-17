@@ -93,6 +93,9 @@
   }
   PT.data = ps;
   const MAX = 8, MAXF = 3;
+  // 能住几只：一开始 2 只，每盖一个伙伴窝多 1 只（最多 8 只）。已经有的伙伴不会因此离开
+  const cap = () => Math.min(MAX, 2 + (BI.BD ? BI.BD.huts() : MAX));
+  PT.cap = cap;
   const rt = new Map(); // 运行时：位置、动作
   const st = (p) => { let r = rt.get(p.id); if (!r) { const m = S.me; r = { x: m.x + (rnd() - 0.5), y: m.y + 0.6, vx: 0, vy: 0, dir: 1, t: rnd() * 9, ph: 0, cd: 2 + rnd() * 3, act: null, atkCd: 0, hop: 0, emo: null, flash: 0, trail: 0 }; rt.set(p.id, r); } return r; };
   const xpNeed = (lv) => 6 + lv * 6;
@@ -113,7 +116,7 @@
   // 收编：外星围城里打残的外星虫（siege.js 调用），返回 true = 成了伙伴
   PT.tame = function (sp, x, y) {
     if (!SP[sp] || !S.save) return false;
-    const d = ps(); if (d.list.length >= MAX) { U().toast('伙伴已经满 ' + MAX + ' 只了，这只变成了炮塔'); return false; }
+    const d = ps(); if (d.list.length >= cap()) { U().toast(d.list.length >= MAX ? '伙伴已经满 ' + MAX + ' 只了，这只变成了炮塔' : '伙伴窝住满了！再盖一个伙伴窝就能多收一只（这只先变成了炮塔）'); return false; }
     const p = mk(sp), r = st(p); r.x = x; r.y = y; r.hop = 0.6; emote(r, 'heart', 1.6);
     setTimeout(() => { if (p.sh) banner('闪光的' + SP[sp].n + '！', '十六只里才有一只', 'won'); else U().toast(plain(p.nm) + '（' + SP[sp].n + '）成了你的伙伴！点右上角的爪子看看它'); }, 1600);
     game.stat && game.stat('tame'); game.touch(); U().hud();
@@ -140,7 +143,7 @@
       if (w.emo && (w.emo.t += dt) > w.emo.life) w.emo = null; if (w.hop > 0) w.hop -= dt;
     }
     if ((wildT -= dt) > 0) return; wildT = 6;
-    if (U().blocking() || ps().list.length >= MAX) return;
+    if (U().blocking() || ps().list.length >= cap()) return;
     for (const sp of ['fluff', 'bubble']) {
       if (wild.some((w) => w.sp === sp)) continue;
       if (sp === 'fluff' && (t.hour < 8 || t.hour >= 18)) continue;
@@ -261,6 +264,23 @@
     if ((r.atkCd -= dt) <= 0) { r.atkCd = 1 / (1 + p.lv * 0.06); al.shoot({ x: r.x, y: r.y - 0.9 }, best, best.y - 0.5, { dmg: 1.4 + p.lv * 0.4, col: '#ff8ad0', sp: 7, home: 1, life: 1.6 }); A.play('laser', { em: 'subtle' }); }
     return true;
   }
+  // 盖房子：附近有工地就跑过去敲（base.js 的建造模式放下的大件）
+  function build(p, r, dt, cx, cy, rad) {
+    const B = BI.BD; if (!B) return false;
+    if ((r.bdT = (r.bdT || 0) - dt) <= 0) { r.bdT = 0.6; r.site = B.siteNear(cx, cy, rad); }
+    const s = r.site; if (!s || !B.siteAt(s.x, s.y)) { r.site = null; return false; }
+    const side = p.id % 2 ? -0.62 : 0.62, dd = moveTo(p, r, s.x + 0.5 + side, s.y + 0.85, dt, spd(p) * 1.1);
+    if (dd < 0.3) {
+      r.vx = r.vy = 0; r.dir = side > 0 ? -1 : 1;
+      if ((r.hitT = (r.hitT || 0) - dt) <= 0) {
+        r.hitT = 0.45; r.lg = 0.12; r.lgx = r.dir; r.hop = 0.16;
+        if (rnd() < 0.5) A.play('bash', { em: 'subtle' });
+        const tr0 = TRAITS[p.tr][0], k = 0.45 * (1 + p.lv * 0.06) * (tr0 === '勤快' ? 1.3 : tr0 === '爱睡' ? 0.8 : 1);
+        if (B.work(s.x, s.y, k, 'pet')) { r.site = null; emote(r, 'heart', 1.2); gainXp(p, 3); }
+      }
+    } else if (!r.emo && rnd() < dt * 0.6) emote(r, '!', 0.5);
+    return true;
+  }
   let handT = 0;
   function tick(dt) {
     if (!S.started || !S.save) return;
@@ -276,7 +296,7 @@
       const sleepy = TRAITS[p.tr][0] === '爱睡' && t.hour >= 12 && t.hour < 14;
       if (p.mode === 'follow') {
         if (Math.hypot(r.x - m.x, r.y - m.y) > 11) { r.x = m.x - 0.8; r.y = m.y + 0.4; game.fx('puff', r.x, r.y, 5, '#e8f4d0'); }
-        if (!fight(p, r, dt)) {
+        if (!fight(p, r, dt) && !build(p, r, dt, m.x, m.y, 8)) {
           const back = (TRAITS[p.tr][0] === '黏人' ? 1 : 2) + fi * 2, pt = tr[Math.max(0, tr.length - 1 - back)] || [m.x, m.y];
           const dd = Math.hypot(pt[0] - r.x, pt[1] - r.y);
           if (dd > 0.5 || Math.hypot(r.x - m.x, r.y - m.y) > 1.6 + fi * 0.9) moveTo(p, r, pt[0] + (fi % 2 ? 0.3 : -0.3), pt[1] + 0.15, dt, Math.max(spd(p), Math.hypot(m.vx || 0, m.vy || 0) * 1.05));
@@ -286,6 +306,7 @@
       } else if (p.mode === 'work') {
         if (jobOf(p) === 'guard' && guard(p, r, dt)) { moveTo(p, r, p.hx, p.hy, dt, 2); continue; }
         if (sleepy) { moveTo(p, r, p.hx, p.hy, dt, 1.5); if (!r.emo) emote(r, 'z', 2); continue; }
+        if (build(p, r, dt, p.hx, p.hy, 9)) continue;
         if (r.act) {
           const a = r.act, dd = moveTo(p, r, a.x + 0.5 + (r.x < a.x + 0.5 ? -0.55 : 0.55), a.y + 0.7, dt, spd(p) * 0.7);
           if (dd < 0.2) { a.t += dt; r.vx = r.vy = 0; r.dir = a.x + 0.5 < r.x ? -1 : 1; if (a.t > (jobOf(p) === 'clear' ? 1.6 : 0.7)) { doJob(p, r, a); r.act = null; } else if ((r.hitT = (r.hitT || 0) - dt) <= 0) { r.hitT = 0.4; r.lg = 0.12; r.lgx = r.dir; } }
@@ -298,8 +319,9 @@
           // 没活干：在那一片溜达
           if (!r.act) { if ((r.wt = (r.wt || 0) - dt) <= 0) { r.wt = 2 + rnd() * 3; r.wx = p.hx + (rnd() - 0.5) * 3; r.wy = p.hy + (rnd() - 0.5) * 2; } moveTo(p, r, r.wx, r.wy, dt, 1.4); }
         }
-      } else { // 休息：在飞船舱旁边打盹
-        const u = S.save.ufo, hx = u && u.x != null ? u.x + 2.5 + (p.id % 3) : W.SPAWN.x, hy = u && u.y != null ? u.y + 1.6 + Math.floor(p.id / 3) % 2 : W.SPAWN.y;
+      } else { // 休息：有伙伴窝就回窝里睡，没有就在飞船舱旁边打盹
+        const hl = BI.BD ? BI.BD.hutList() : [], hut = hl.length ? hl[d.list.filter((q) => q.mode === 'rest').indexOf(p) % hl.length] : null;
+        const u = S.save.ufo, hx = hut ? hut.x + 0.5 : u && u.x != null ? u.x + 2.5 + (p.id % 3) : W.SPAWN.x, hy = hut ? hut.y + 1.05 : u && u.y != null ? u.y + 1.6 + Math.floor(p.id / 3) % 2 : W.SPAWN.y;
         moveTo(p, r, hx, hy, dt, 2); if (!r.emo && rnd() < dt * 0.2) emote(r, 'z', 2.2);
       }
       // 篮子：你走过来就塞给你
@@ -370,7 +392,7 @@
     if (mode === 'work' && game.stat) game.stat('petwork');
     if (at) { p.hx = at.x + 0.5; p.hy = at.y + 0.6; }
     r.hop = 0.35; emote(r, mode === 'work' ? '!' : mode === 'follow' ? 'heart' : 'z', 1);
-    U().toast(plain(p.nm) + (mode === 'follow' ? '跟着你走' : mode === 'work' ? '在这里' + SP[p.sp].jn + '（周围 ' + workR + ' 格）' : '回飞船舱旁边休息了'));
+    U().toast(plain(p.nm) + (mode === 'follow' ? '跟着你走' : mode === 'work' ? '在这里' + SP[p.sp].jn + '（周围 ' + workR + ' 格）' : BI.BD && BI.BD.huts() ? '回窝里睡觉了' : '回飞船舱旁边休息了'));
     game.touch(); U().hud();
   }
   PT.setMode = setMode; PT.feed = feed; PT.feedWild = feedWild; PT.petMenu = petMenu;
@@ -451,7 +473,7 @@
     const body = h('div', { class: 'wbody' });
     const img = (sp, hue, sat, hatId, cls) => h('img', { class: 'petimg ' + (cls || ''), src: petURL(sp, hue || 0, sat || 0, hatId || ''), alt: '' });
     const draw = () => {
-      const d = ps(), tb = state.petTab || 0, out = [tabs(['我的伙伴 ' + d.list.length + '/' + MAX, '图鉴', '装扮'], tb, (i) => { state.petTab = i; draw(); })];
+      const d = ps(), tb = state.petTab || 0, out = [tabs(['我的伙伴 ' + d.list.length + '/' + cap(), '图鉴', '装扮'], tb, (i) => { state.petTab = i; draw(); })];
       if (tb === 0) {
         if (!d.list.length) out.push(h('div', { class: 'pethint' }, h('b', null, '还没有伙伴'), h('div', { class: 'dim' }, '· 外星围城时把外星虫打到残血（血条变青色），按行动键收编。'), h('div', { class: 'dim' }, '· 白天草地上的毛毛星、傍晚水边的泡泡鱼，喂果子就会跟你走。')));
         const hearts = (n) => h('span', { class: 'hearts' }, '♥'.repeat(Math.ceil(n / 2)), h('i', null, '♥'.repeat(5 - Math.ceil(n / 2))));
@@ -532,9 +554,9 @@
       ['伙伴 ' + N, 'Buddies $1'], ['-' + N + ' (.+)', '-$1 $2'], ['和(.+)玩', 'Play with $1'], ['喂(.+)吃果子', 'Feed the $1 fruit'], ['(.+)想吃果子', 'The $1 wants fruit'], ['(.+)想吃果子（摇树、收菜都能拿到）', 'The $1 wants fruit (shake trees or harvest crops)'],
       ['(.+)吃得很开心（再喂 ' + N + ' 次）', 'The $1 loved it (feed $2 more)'], ['(.+)跟你走了！', 'The $1 is coming with you!'], ['闪光的(.+)！', 'A shiny $1!'],
       ['(.+) · (.+)：(.+)', '$1 · $2: $3'], ['(.+)（(.+)）成了你的伙伴！点右上角的爪子看看它', '$1 ($2) is your buddy now! Tap the paw at the top right'],
-      ['伙伴已经满 ' + N + ' 只了，这只变成了炮塔', 'You already have $1 buddies, so this one became a tower'], ['最多 ' + N + ' 只一起跟着你', 'Up to $1 buddies can follow you'], ['跟着我（最多 ' + N + ' 只）', 'Follow me (max $1)'],
+      ['伙伴已经满 ' + N + ' 只了，这只变成了炮塔', 'You already have $1 buddies, so this one became a tower'], ['伙伴窝住满了！再盖一个伙伴窝就能多收一只（这只先变成了炮塔）', 'Your huts are full! Build another buddy hut to take one more (this one became a tower for now)'], ['最多 ' + N + ' 只一起跟着你', 'Up to $1 buddies can follow you'], ['跟着我（最多 ' + N + ' 只）', 'Follow me (max $1)'],
       ['就在这里(.+)', 'Do $1 here'], ['在我这里(.+)', '$1 here'], ['(.+)今天吃饱啦', '$1 is full today'], ['好感 ' + N + '：解锁了帽子「(.+)」', 'Love $1: unlocked the "$2" hat'], ['好感到 ' + N + ' 才能戴', 'Needs love $1'],
-      ['(.+)跟着你走', '$1 follows you'], ['(.+)在这里(.+)（周围 ' + N + ' 格）', '$1 is $2 here ($3 tiles around)'], ['(.+)回飞船舱旁边休息了', '$1 went to rest by the pod'],
+      ['(.+)跟着你走', '$1 follows you'], ['(.+)在这里(.+)（周围 ' + N + ' 格）', '$1 is $2 here ($3 tiles around)'], ['(.+)回飞船舱旁边休息了', '$1 went to rest by the pod'], ['(.+)回窝里睡觉了', '$1 went home to its hut to sleep'],
       ['背包满了，(.+)先帮你拿着', 'Bag full. $1 will hold it for you'], ['篮子里：(.+)', 'Basket: $1'], ['(.+)：(.+) · 会(.+)', '$1: $2 · $3'], ['♥' + N + ' (.+)', '♥$1 $2'], ['(.+)配色', '$1 colors'],
       ['(.+) Lv' + N + '！', '$1 Lv$2!'], ['(.+) · (.+) Lv' + N, '$1 · $2 Lv$3'], [' (.+) Lv' + N + '( ✦闪光)?', ' $1 Lv$2$3'],
       ['（(.+)）(.+) 现在：(.+)。好感 ' + N + '/10。', '($1) $2 Now: $3. Love $4/10.'], ['在干活（(.+)）', 'working ($1)'],

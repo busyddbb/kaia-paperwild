@@ -539,7 +539,7 @@
     defs = []; crops = [];
     const R = S.island; if (!R) return;
     for (const [i, o] of R.ovr) {
-      if (o.k === 'f') { const d = ITEMS[o.v] && ITEMS[o.v].def; if (d) defs.push({ i, x: i % R.S, y: (i / R.S) | 0, d }); }
+      if (o.k === 'f' && o.bp == null) { const d = ITEMS[o.v] && ITEMS[o.v].def; if (d) defs.push({ i, x: i % R.S, y: (i / R.S) | 0, d }); }
       else if (o.k === 'crop') crops.push({ i, x: i % R.S, y: (i / R.S) | 0, o });
     }
     for (const k of cds.keys()) if (!defs.some((d) => d.i === k)) cds.delete(k);
