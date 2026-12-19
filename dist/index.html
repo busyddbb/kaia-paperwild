@@ -3040,9 +3040,9 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
 
   /* ================= 地形 ================= */
   const PAL = [
-    { g: ['#8fd48a', '#7cc47a', '#a8e3a0'], leaf: ['#4f9e5a', '#6cbf6a', '#9be08a'] }, // 春（柔光晨岛）
-    { g: ['#7cc878', '#6ab86a', '#96d890'], leaf: ['#3f8a50', '#58aa5e', '#84cc7a'] }, // 夏
-    { g: ['#c2b058', '#ab9846', '#d8c874'], leaf: ['#b8502a', '#e07a30', '#f0a848'] }, // 秋
+    { g: ['#9bd884', '#84c672', '#b6e89c'], leaf: ['#3f8e5a', '#54ae66', '#8cd884'] }, // 春（柔光晨岛）
+    { g: ['#86cc74', '#70b862', '#a2dc8a'], leaf: ['#347e50', '#46a05c', '#78c474'] }, // 夏
+    { g: ['#dcc474', '#c8ac5c', '#ecd890'], leaf: ['#b8502a', '#e07a30', '#f0a848'] }, // 秋
     { g: ['#eef3f8', '#d8e2ec', '#ffffff'], leaf: ['#5a7a6a', '#7a9a8a', '#f4f8fc'] }, // 冬
   ];
   G.PAL = PAL;
@@ -3057,9 +3057,9 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
       T[name] = [];
       for (let v = 0; v < 4; v++) { const p = new P(16, 16).r(0, 0, 16, 16, cols[0]); speck(p, rnd, cols, n1, n2, 0, 0); extra && extra(p, v); T[name].push(p.c); }
     };
-    tile('grass', pal.g, 9, 6, (p, v) => { if (v === 1 && season < 3) { p.p(4, 6, pal.g[2]).p(5, 5, pal.g[2]).p(6, 6, pal.g[2]); } if (v === 3 && season < 3) { p.p(10, 11, pal.g[1]).p(11, 10, pal.g[1]).p(12, 11, pal.g[1]); } });
-    tile('sand', season === 3 ? ['#f0e6c4', '#dfd3ac', '#fffbe8'] : ['#f2e0a8', '#e3cd8c', '#fff0c4'], 6, 5);
-    tile('path', ['#dcbb80', '#c9a468', '#ecd29c'], 8, 6);
+    tile('grass', pal.g, 0, 0);
+    tile('sand', season === 3 ? ['#f0e6c4', '#dfd3ac', '#fffbe8'] : ['#f4e2ac', '#e6d092', '#fff2cc'], 1, 2);
+    tile('path', ['#dfc088', '#cba86e', '#eed6a2'], 2, 2);
     tile('plaza', ['#dcd4c8', '#c8c0b2', '#e8e2d8'], 3, 3, (p) => { p.r(0, 0, 16, 1, '#bcb4a6').r(0, 8, 16, 1, '#bcb4a6').r(0, 0, 1, 8, '#bcb4a6').r(8, 8, 1, 8, '#bcb4a6'); });
     tile('soil', ['#8a5a38', '#7a4c2e', '#9c6a44'], 5, 4, (p) => { for (let y = 2; y < 16; y += 4) p.r(1, y, 14, 1, '#6e4428'); });
     tile('pave', ['#b8b0a4', '#a49c90', '#ccc6ba'], 2, 2, (p, v) => { // 玩家铺的石砖：错缝的小方石
@@ -3073,19 +3073,19 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
   G.water = { sea: [], river: [], pond: [] };
   (function () {
     // 每种水 4 帧，每帧一张 64×64（4×4 格）的大图：几道弯弯的浪纹慢慢往右漂，格子之间是连着的
-    const cols = { sea: ['#3a8fd8', '#62b0ec', '#2f7fc8', '#4a9ae0'], river: ['#4aa8e0', '#84ccf4', '#3c98d2', '#5ab2e6'], pond: ['#46a8c4', '#7ccce0', '#3a98b4', '#56b2cc'] };
+    const cols = { sea: ['#4a9cdc', '#a6dcf8', '#3c88cc', '#62aee6'], river: ['#58b2e6', '#b4e4fa', '#469ed6', '#70c0ec'], pond: ['#54b6cc', '#b0e8ee', '#44a2ba', '#6cc4d6'] };
     for (const k in cols) {
       const rnd = BI.W.rng(k.length * 31 + 7), waves = [];
-      for (let i = 0; i < 22; i++) waves.push({ x: rnd() * 64, y: rnd() * 64, len: 3 + Math.floor(rnd() * 5), c: rnd() < 0.62 ? 1 : 2, ph: rnd() * 6.28 });
+      // 平涂的水面上只留几道长短不一的弧形浪纹：亮的在上，底下垫一小段暗的
+      for (let i = 0; i < 13; i++) waves.push({ x: rnd() * 64, y: rnd() * 64, len: 4 + Math.floor(rnd() * 7), dk: rnd() < 0.55, ph: rnd() * 6.28 });
       for (let f = 0; f < 4; f++) {
         const c = mk(64, 64), g = c.getContext('2d');
         g.fillStyle = cols[k][0]; g.fillRect(0, 0, 64, 64);
-        // 大块的明暗
-        for (let i = 0; i < 9; i++) { const cx = (rnd() * 64) | 0, cy = (rnd() * 64) | 0; g.fillStyle = cols[k][3]; for (let dx = -6; dx <= 6; dx++) for (let dy = -3; dy <= 3; dy++) if (dx * dx / 36 + dy * dy / 9 < 1 && ((dx + dy) & 1)) g.fillRect((cx + dx + 64) % 64, (cy + dy + 64) % 64, 1, 1); }
+        const dot = (x, y, col) => { g.fillStyle = col; g.fillRect(((x % 64) + 64) % 64, ((y % 64) + 64) % 64, 1, 1); };
         for (const w of waves) {
-          const x0 = Math.round(w.x + f * 1.5), y0 = Math.round(w.y + Math.sin(w.ph + f * 1.57) * 0.8);
-          g.fillStyle = cols[k][w.c];
-          for (let i = 0; i < w.len; i++) { const yy = y0 + (i === 0 || i === w.len - 1 ? 1 : 0); g.fillRect((x0 + i) % 64, (yy + 64) % 64, 1, 1); }
+          const x0 = Math.round(w.x + f * 1.5), y0 = Math.round(w.y + Math.sin(w.ph + f * 1.57) * 0.8), n = w.len - (f === 3 ? 1 : 0);
+          for (let i = 0; i < n; i++) { const e = i === 0 || i === n - 1 ? 1 : 0; dot(x0 + i, y0 + e, cols[k][1]); if (w.dk && !e && i > 1 && i < n - 2) dot(x0 + i, y0 + 1, cols[k][2]); }
+          if (w.len > 7) for (let i = 0; i < 3; i++) dot(x0 + n + 2 + i, y0 + 2, cols[k][3]);
         }
         G.water[k].push(c);
       }
@@ -3118,69 +3118,135 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
   const FRUITCOL = { apple: '#e83838', orange: '#f89828', peach: '#f8a0b0', pear: '#c8d848', cherry: '#d02050', coconut: '#7a5030' };
   G.FRUITCOL = FRUITCOL;
   G.trees = {};
-  function canopy(p, cx, cy, s, cols) {
-    p.el(cx, cy, 13 * s, 11 * s, cols[0]).el(cx - 8 * s, cy + 3 * s, 6 * s, 6 * s, cols[0]).el(cx + 8 * s, cy + 3 * s, 6 * s, 6 * s, cols[0]).el(cx, cy - 6 * s, 8 * s, 6 * s, cols[0]);
-    p.el(cx - 1, cy - 2 * s, 11 * s, 8.5 * s, cols[1]).el(cx - 7 * s, cy + 1 * s, 4 * s, 4 * s, cols[1]).el(cx + 6 * s, cy, 5 * s, 4.5 * s, cols[1]);
-    p.el(cx - 4 * s, cy - 6 * s, 4.5 * s, 3 * s, cols[2]).el(cx + 4 * s, cy - 3 * s, 2.5 * s, 1.8 * s, cols[2]).el(cx - 8 * s, cy - 1 * s, 2 * s, 1.5 * s, cols[2]);
+  /* —— v3 画面重做：树 ——
+     树冠是一团团叶球：每个像素找到盖住它的那颗球，按「左上打光」算明暗，再压成 5 级色阶
+     （暗部往蓝紫偏、亮部往暖黄偏），所以轮廓是一朵一朵的，里面一簇一簇分得开。
+     树干和树冠分开描边：树干用深棕，树冠用自己最深那一级再压暗，不再是一圈死黑。 */
+  const hex2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const rgb2hex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mixH = (a, b, k) => { const A = hex2(a), B = hex2(b); return rgb2hex(A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k); };
+  const ramp5 = (base) => [mixH(shade(base, 0.5), '#2a2e6a', 0.3), mixH(shade(base, 0.74), '#2a4a70', 0.16), base, mixH(shade(base, 1.14), '#fff4a8', 0.2), mixH(shade(base, 1.26), '#fffbd0', 0.45)];
+  G.mixH = mixH; G.ramp5 = ramp5;
+  const LOBES = {
+    round: [[0, -8, 7], [-6, -5, 6.5], [6, -5, 6.5], [-9, 1, 5.5], [9, 1, 5.5], [0, -1, 9], [-5, 4, 6], [5, 4, 6], [0, 6, 6]],
+    wide: [[-3, -7, 6], [4, -7, 6], [-9, -2, 6], [9, -2, 6], [0, -2, 8.5], [-10, 3, 4.5], [10, 3, 4.5], [-4, 4, 6], [4, 4, 6], [0, 6, 5.5]],
+    tall: [[0, -11, 5.5], [-4, -7, 6], [4, -7, 6], [-7, -1, 6], [7, -1, 6], [0, -3, 8], [-5, 4, 6], [5, 4, 6], [0, 6, 6]],
+    fluffy: [[0, -9, 6], [-6, -7, 5.5], [6, -7, 5.5], [-10, -1, 5], [10, -1, 5], [-3, -2, 7], [4, -2, 7], [-7, 4, 5.5], [7, 4, 5.5], [0, 5, 6.5], [-11, 4, 3.5], [11, 4, 3.5]],
+  };
+  const SHAPE = { apple: 'round', orange: 'wide', pear: 'tall', peach: 'fluffy', cherry: 'fluffy' };
+  function leafball(p, lobes, R5, seed) {
+    const L0 = -0.5, L1 = -0.72, L2 = 0.48;
+    let x0 = 99, x1 = -99, y0 = 99, y1 = -99;
+    for (const [cx, cy, r] of lobes) { x0 = Math.min(x0, Math.floor(cx - r)); x1 = Math.max(x1, Math.ceil(cx + r)); y0 = Math.min(y0, Math.floor(cy - r)); y1 = Math.max(y1, Math.ceil(cy + r)); }
+    const hgt = Math.max(1, y1 - y0), tone = new Map();
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      let bz = -1, lam = 0;
+      for (let i = 0; i < lobes.length; i++) {
+        const [cx, cy, r] = lobes[i], dx = x + 0.5 - cx, dy = y + 0.5 - cy, d2 = dx * dx + dy * dy; if (d2 > r * r) continue;
+        const z0 = Math.sqrt(r * r - d2), z = z0 + i * 0.5;
+        if (z > bz) { bz = z; lam = (dx * L0 + dy * L1 + z0 * L2) / r; }
+      }
+      if (bz < 0) continue;
+      const v = lam * 0.8 + (0.5 - (y - y0) / hgt) * 0.62;
+      const t = v > 0.72 ? 4 : v > 0.34 ? 3 : v > -0.06 ? 2 : v > -0.4 ? 1 : 0;
+      tone.set(x + ',' + y, t); p.p(x, y, R5[t]);
+    }
+    // 叶子的小笔触：亮处点几片更亮的叶尖，暗处点几片更暗的叶缝
+    const rnd = BI.W.rng(seed);
+    for (let i = 0; i < Math.round(hgt * 1.6); i++) {
+      const x = x0 + Math.floor(rnd() * (x1 - x0)), y = y0 + Math.floor(rnd() * hgt), t = tone.get(x + ',' + y), t2 = tone.get((x + 1) + ',' + y);
+      if (t == null || t2 !== t) continue;
+      if (t >= 2 && t < 4 && rnd() < 0.6) { p.p(x, y, R5[t + 1]); p.p(x + 1, y, R5[t + 1]); }
+      else if (t >= 1 && t <= 2) { p.p(x, y, R5[t - 1]); if (tone.get(x + ',' + (y + 1)) === t) p.p(x + 1, y + 1, R5[t - 1]); }
+    }
   }
-  function drawTree(kind, season, stage, fruit) {
+  const TRK = ['#5e3830', '#8a5638', '#a8704a', '#c48e62'], TRKO = '#3d2530';
+  function trunk(p, cx, top, base, w, roots) {
+    for (let y = top; y <= base; y++) {
+      const fl = roots ? (y >= base ? 2 : y >= base - 1 ? 1 : y >= base - 3 ? 0.5 : 0) : 0, hw = w / 2 + fl, xl = Math.round(cx - hw), xr = Math.round(cx + hw) - 1;
+      for (let x = xl; x <= xr; x++) p.p(x, y, x === xl ? TRK[3] : x >= xr - (w > 3 ? 1 : 0) ? TRK[0] : x === xl + 1 && w > 4 ? TRK[2] : TRK[1]);
+      if (y < top + 3) for (let x = xl; x <= xr; x++) p.p(x, y, x === xl ? TRK[1] : TRK[0]); // 树冠压下来的影子
+    }
+    if (w > 4) { p.p(Math.round(cx), top + 6, TRK[0]); p.p(Math.round(cx) - 1, top + 7, TRK[0]); p.p(Math.round(cx) + 1, base - 4, TRK[2]); }
+  }
+  const pile = (...ps) => { const o = new P(ps[0].w, ps[0].h); for (const q of ps) o.g.drawImage(q.c, 0, 0); return o.c; };
+  function fruitDot(p, x, y, fc) { const fd = mixH(shade(fc, 0.5), '#3a1a3a', 0.3); p.el(x + 0.5, y + 0.5, 2.6, 2.6, fd).el(x + 0.5, y + 0.5, 1.7, 1.7, fc).p(x - 1, y - 1, mixH(fc, '#ffffff', 0.6)).p(x + 1, y + 1, shade(fc, 0.78)); }
+  function drawTree(kind, season, stage, fruit, vr) {
     const p = new P(32, 48);
-    let cols = PAL[season].leaf.slice();
-    if (kind === 'cherry' && season === 0) cols = ['#e888a8', '#f8a8c0', '#ffd0dc'];
-    if (season === 2 && (kind === 'pear' || kind === 'orange')) cols = ['#c89020', '#e8b838', '#f8d868'];
-    if (season === 2 && kind === 'apple') cols = ['#a83a28', '#d05a30', '#e88848'];
-    if (season === 3 && kind !== 'pine' && kind !== 'coconut') cols = ['#8a9aa8', '#c8d4de', '#ffffff'];
+    let leaf = PAL[season].leaf[1];
+    if (kind === 'cherry' && season === 0) leaf = '#f49ab4';
+    if (kind === 'peach' && season === 0) leaf = '#f8b4c4';
+    if (season === 2 && (kind === 'pear' || kind === 'orange')) leaf = '#e8b030';
+    if (season === 2 && kind === 'apple') leaf = '#d8603a';
+    if (season === 3 && kind !== 'pine' && kind !== 'coconut') leaf = '#c4d2e0';
     const tr = ['#7a4e2a', '#96663a', '#5e3a1e'];
     if (stage === -2) { // 长满青苔的老树桩：根须扎在地里，得挖出来
-      p.ln(9, 46, 12, 43, tr[2]).ln(23, 46, 20, 43, tr[2]).ln(16, 46, 16, 44, tr[0]).r(11, 39, 10, 7, tr[0]).r(11, 39, 2, 7, tr[1]).r(19, 40, 2, 6, tr[2]).r(11, 38, 10, 2, '#c8a068').r(13, 38, 6, 1, '#e0c088').r(15, 39, 2, 1, '#a88050')
-        .r(11, 38, 3, 2, '#6aa048').r(18, 41, 3, 2, '#5a9040').p(12, 37, '#84c060').p(20, 40, '#84c060').p(8, 46, tr[2]).p(24, 46, tr[2]);
-      return p.outline().c;
+      p.ln(9, 46, 12, 43, TRK[0]).ln(23, 46, 20, 43, TRK[0]).ln(16, 46, 16, 44, TRK[1]).r(11, 39, 10, 7, TRK[1]).r(11, 39, 2, 7, TRK[3]).r(19, 40, 2, 6, TRK[0]).r(11, 38, 10, 2, '#e0bc8a').r(13, 38, 6, 1, '#f2d8a8').r(15, 39, 2, 1, '#b88e5e')
+        .r(11, 38, 3, 2, '#7cc47a').r(18, 41, 3, 2, '#5ea65e').p(12, 37, '#a8e3a0').p(20, 40, '#a8e3a0').p(8, 46, TRK[0]).p(24, 46, TRK[0]);
+      return p.outline(TRKO).c;
     }
-    if (stage === -1) { // 树桩
-      p.r(12, 41, 8, 5, tr[0]).r(12, 40, 8, 2, '#d8b078').r(14, 41, 4, 1, '#b89058').r(10, 45, 2, 1, tr[0]).r(20, 45, 2, 1, tr[0]);
-      return p.outline().c;
+    if (stage === -1) { // 树桩：能看见年轮
+      p.r(12, 41, 8, 5, TRK[1]).r(12, 41, 1, 5, TRK[3]).r(18, 41, 2, 5, TRK[0]).r(12, 40, 8, 2, '#e0bc8a').r(14, 40, 4, 1, '#f2d8a8').p(15, 41, '#b88e5e').p(16, 41, '#b88e5e').r(10, 45, 2, 1, TRK[1]).r(20, 45, 2, 1, TRK[0]);
+      return p.outline(TRKO).c;
     }
     if (stage === 0) { // 幼芽
-      p.r(15, 42, 2, 4, '#58a848').el(13, 41, 2.5, 1.8, '#68c058').el(19, 40, 2.5, 1.8, '#84d066');
-      return p.outline().c;
+      p.r(15, 42, 2, 4, '#5ea65e').el(13, 41, 2.5, 1.8, '#7cc47a').el(19, 40, 2.5, 1.8, '#a8e3a0').p(12, 40, '#d0f4c0');
+      return p.outline('#2e4a3e').c;
     }
     if (kind === 'coconut') {
-      if (stage < 3) { const h = stage === 1 ? 8 : 16; p.r(15, 46 - h, 3, h, '#a8804a'); for (const a of [-1, 1]) p.el(16 + a * 5, 44 - h, 5, 2.2, '#48a048').el(16 + a * 3, 42 - h, 3.5, 2, '#68c058'); return p.outline().c; }
-      for (let y = 0; y < 26; y++) p.r(15 + Math.round(Math.sin(y / 9) * 2), 45 - y, 3, 1, y % 4 === 0 ? '#8a6234' : '#b08850');
-      const tx = 17, ty = 19;
-      p.el(tx - 8, ty + 2, 7, 3, '#3a8a3a').el(tx + 8, ty + 2, 7, 3, '#3a8a3a').el(tx - 6, ty - 3, 6, 3, '#48a048').el(tx + 6, ty - 3, 6, 3, '#48a048').el(tx, ty - 5, 4, 4, '#68c058');
-      p.el(tx - 11, ty + 5, 3, 2, '#3a8a3a').el(tx + 11, ty + 5, 3, 2, '#3a8a3a');
-      if (fruit) p.el(tx - 2, ty + 3, 2, 2, '#7a5030').el(tx + 2, ty + 4, 2, 2, '#6a4428').p(tx - 3, ty + 2, '#a87848');
-      return p.outline().c;
+      const R5 = ramp5(season === 3 ? '#5a9a78' : '#58b060'), TK = ['#7a5434', '#a87e4c', '#c8a068', '#e0c088'];
+      const sc = stage === 1 ? 0.45 : stage === 2 ? 0.72 : 1, H = Math.round(27 * sc), t = new P(32, 48), c = new P(32, 48);
+      for (let y = 0; y < H; y++) { const x = 15 + Math.round(Math.sin(y / 9) * 2.4 * sc), w = sc < 0.6 ? 2 : y < 3 ? 4 : 3; t.r(x, 45 - y, w, 1, y % 4 === 0 ? TK[0] : TK[1]).p(x, 45 - y, y % 4 === 0 ? TK[1] : TK[3]).p(x + w - 1, 45 - y, TK[0]); }
+      const tx = 16.5 + Math.sin(H / 9) * 2.4 * sc, ty = 46 - H;
+      // 羽状的大叶子：一根弯下去的叶脉，下面挂一排长短不一的小叶；先画后面暗的，再画前面亮的
+      const frond = (ang, len, droop, hi, mid, lo) => {
+        len = Math.max(3, Math.round(len * sc));
+        for (let i = 1; i <= len; i++) {
+          const k = i / len, x = Math.round(tx + Math.cos(ang) * i), y = Math.round(ty + Math.sin(ang) * i * 0.6 + droop * k * k * len * 0.5);
+          const h = Math.max(1, Math.round((3.4 * Math.sin(Math.PI * Math.min(1, k * 1.12)) + 0.7) * (sc < 0.6 ? 0.6 : 1)) - (i % 2));
+          c.p(x, y - 1, hi); for (let j = 0; j < h; j++) c.p(x, y + j, j === h - 1 && h > 1 ? lo : mid);
+        }
+      };
+      frond(Math.PI * 0.94, 12, 1.0, R5[2], R5[1], R5[0]); frond(0.19, 12, 1.0, R5[2], R5[1], R5[0]);
+      frond(Math.PI * 1.2, 12, 0.75, R5[3], R5[2], R5[1]); frond(-0.63, 12, 0.75, R5[3], R5[2], R5[1]);
+      frond(Math.PI * 1.42, 8, 0.5, R5[4], R5[3], R5[2]); frond(-1.32, 8, 0.5, R5[4], R5[3], R5[2]);
+      c.el(tx, ty - 0.5, 2.6 * Math.max(0.6, sc), 2 * Math.max(0.6, sc), R5[3]);
+      if (fruit && stage === 3) { fruitDot(c, Math.round(tx) - 2, Math.round(ty) + 3, '#8a5a34'); fruitDot(c, Math.round(tx) + 2, Math.round(ty) + 4, '#7a4c2c'); }
+      return pile(t.outline(TRKO), c.outline(mixH(R5[0], '#141430', 0.4)));
     }
     if (kind === 'pine') {
-      const pc = season === 3 ? ['#3a6a58', '#4a8068', '#f4f8fc'] : ['#2a6a48', '#3a8858', '#58a870'];
-      const s = stage === 1 ? 0.45 : stage === 2 ? 0.72 : 1, base = 46, th = Math.round(8 * s);
-      p.r(14, base - th, 4, th, tr[0]).r(14, base - th, 1, th, tr[1]);
+      const R5 = ramp5(season === 3 ? '#4a8a70' : '#3f9264');
+      const s = stage === 1 ? 0.45 : stage === 2 ? 0.72 : 1, base = 46, th = Math.round(7 * s);
+      const t = new P(32, 48), c = new P(32, 48);
+      trunk(t, 16, base - th, base, stage === 3 ? 4 : 2, stage === 3);
       const tiers = stage === 1 ? 2 : stage === 2 ? 3 : 4;
       for (let i = 0; i < tiers; i++) {
-        const w = Math.round((14 - i * 2.6) * s), yb = base - th - Math.round(i * 8 * s), hh = Math.round(11 * s);
-        for (let y = 0; y < hh; y++) { const ww = Math.max(1, Math.round((w * (hh - y)) / hh)); p.r(16 - ww, yb - y, ww * 2, 1, y < 2 ? pc[0] : pc[1]); }
-        p.r(16 - Math.round(w * 0.5), yb - Math.round(hh * 0.5), Math.max(1, Math.round(w * 0.5)), 1, pc[2]);
-        if (season === 3) p.r(16 - Math.round(w * 0.6), yb - hh + 2, Math.round(w * 1.2), 1, '#ffffff');
+        const w = (14 - i * 2.9) * s, yb = base - th + 1 - Math.round(i * 8.2 * s), hh = Math.round(12 * s);
+        for (let y = 0; y < hh; y++) {
+          const ww = Math.max(1, Math.round(w * Math.pow((hh - y) / hh, 0.82)));
+          for (let x = -ww; x < ww; x++) {
+            if (y === 0 && ((x + ww) % 3 === 1) && Math.abs(x) < ww - 1) { c.p(16 + x, yb + 1, R5[0]); } // 下沿参差的针叶
+            const k = x / ww, tone = y < 2 ? (k < -0.2 ? 1 : 0) : k < -0.45 ? 3 : k < 0.2 ? 2 : k < 0.62 ? 1 : 0;
+            c.p(16 + x, yb - y, R5[tone]);
+          }
+          if (y > 2 && y % 3 === 0) { c.p(16 - Math.round(ww * 0.55), yb - y, R5[4]); c.p(16 - Math.round(ww * 0.2), yb - y + 1, R5[3]); c.p(16 + Math.round(ww * 0.4), yb - y, R5[0]); }
+        }
+        if (season === 3) for (let x = -Math.round(w * 0.55); x < Math.round(w * 0.3); x++) c.p(16 + x, yb - Math.round(hh * 0.55) - (x % 2 ? 0 : 1), '#ffffff');
       }
-      return p.outline().c;
+      return pile(t.outline(TRKO), c.outline(mixH(R5[0], '#141430', 0.4)));
     }
-    const s = stage === 1 ? 0.42 : stage === 2 ? 0.7 : 1;
-    const th = Math.round(15 * s), tw = stage === 3 ? 6 : stage === 2 ? 4 : 2;
-    p.r(16 - tw / 2, 46 - th, tw, th, tr[0]).r(16 - tw / 2, 46 - th, Math.max(1, tw / 3), th, tr[1]);
-    if (stage === 3) p.r(11, 45, 2, 1, tr[0]).r(19, 45, 2, 1, tr[0]).r(18, 36, 1, 6, tr[2]);
-    canopy(p, 16, 46 - th - Math.round(6 * s), s, cols);
-    if (fruit && stage === 3) {
-      const fc = FRUITCOL[kind];
-      const fd = shade(fc, 0.55);
-      [[8, 20], [16, 24], [22, 17]].forEach(([x, y]) => { p.r(x - 1, y, 5, 3, fd).r(x, y - 1, 3, 5, fd).r(x, y, 3, 3, fc).p(x, y, shade(fc, 1.5)); });
-    }
-    return p.outline().c;
+    const s = (stage === 1 ? 0.42 : stage === 2 ? 0.7 : 1) * (vr === 1 ? 0.92 : 1), R5 = ramp5(leaf), jr = BI.W.rng(vr * 97 + kind.length * 7 + 3), jit = (a) => (vr ? (jr() - 0.5) * a : 0);
+    const t = new P(32, 48), c = new P(32, 48), cy = 46 - Math.round(25 * s);
+    trunk(t, 16, cy + Math.round(2 * s), 46, stage === 3 ? 5 : stage === 2 ? 3 : 2, stage === 3);
+    const lobes = LOBES[SHAPE[kind] || 'round'].map(([x, y, r]) => [16 + (x + jit(2.6)) * s, cy + (y + jit(2.6)) * s, Math.max(1.6, (r + jit(1.2)) * s)]);
+    leafball(c, lobes, R5, kind.length * 13 + stage * 5 + season + vr * 31);
+    if (fruit && stage === 3) { const fc = FRUITCOL[kind]; for (const [x, y] of [[-7, 1], [1, 5], [7, -5], [-1, -9]].slice(0, kind === 'cherry' ? 4 : 3)) fruitDot(c, 16 + x, cy + y, fc); }
+    return pile(t.outline(TRKO), c.outline(mixH(R5[0], '#141430', 0.4)));
   }
-  G.tree = function (kind, season, stage, fruit) {
-    const key = kind + season + stage + (fruit ? 1 : 0);
-    return G.trees[key] || (G.trees[key] = drawTree(kind, season, stage, fruit));
+  G.tree = function (kind, season, stage, fruit, vr) {
+    vr = stage >= 2 && kind !== 'pine' && kind !== 'coconut' ? vr | 0 : 0;
+    const key = kind + season + stage + (fruit ? 1 : 0) + '.' + vr;
+    return G.trees[key] || (G.trees[key] = drawTree(kind, season, stage, fruit, vr));
   };
 
   /* ================= 角色 ================= */
@@ -3366,7 +3432,14 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
   IC.iron = (p) => { IC.stone(p); p.r(5, 8, 2, 2, '#d88848').r(9, 6, 2, 2, '#e8a060').r(10, 10, 2, 1, '#d88848'); };
   IC.gold = (p) => { p.el(8, 9, 6, 4.5, '#f0c030').el(7, 8, 4, 2.5, '#fce878').r(9, 11, 3, 1, '#c89818').p(5, 6, '#ffffff').p(11, 5, '#ffffff'); };
   IC.clay = (p) => { p.el(8, 10, 6, 4, '#c87848').el(7, 9, 4, 2, '#e09868').r(9, 12, 3, 1, '#a85c30'); };
-  IC.weed = (p) => { p.ln(8, 13, 4, 6, '#58a848').ln(8, 13, 8, 4, '#68c058').ln(8, 13, 12, 6, '#48983c').ln(8, 13, 6, 9, '#68c058').ln(8, 13, 10, 9, '#58a848'); };
+  IC.weed = (p) => { // 一丛宽叶野草：五片弯弯的叶子，左亮右暗
+    const D = '#2f7a52', M = '#4aa860', L = '#7ccc74', H = '#b4e89a';
+    p.ln(8, 14, 12, 9, D).ln(12, 9, 13, 6, D).ln(9, 14, 13, 10, D).ln(13, 10, 14, 8, D)
+      .ln(7, 14, 3, 9, M).ln(3, 9, 2, 6, M).ln(6, 14, 2, 10, L).p(2, 9, L).p(1, 7, M)
+      .ln(8, 14, 8, 4, M).ln(7, 13, 7, 5, L).ln(9, 13, 9, 6, D).p(7, 6, H).p(7, 7, H).p(8, 3, L)
+      .ln(7, 14, 5, 11, L).p(4, 10, H).ln(9, 14, 11, 11, M).p(11, 10, L).p(3, 8, H).p(12, 8, M)
+      .r(6, 14, 5, 1, D);
+  };
   IC.mush = (p) => { p.r(7, 9, 3, 5, '#f4ead4').el(8.5, 7, 5, 3.5, '#d84838').p(6, 6, '#ffffff').p(10, 5, '#ffffff').p(11, 8, '#ffffff').r(7, 13, 3, 1, '#d8c8a8'); };
   IC.coinbag = (p) => { p.el(8, 10, 5, 4.5, '#c8a060').r(6, 4, 4, 2, '#c8a060').r(6, 6, 4, 1, '#8a5a28').r(7, 9, 2, 3, '#f0c030').p(6, 10, '#f0c030').p(9, 10, '#f0c030'); };
   // 水果
@@ -3653,9 +3726,9 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
   { const p = new P(5, 5); p.r(1, 0, 3, 5, '#8a8a92').r(0, 1, 5, 3, '#8a8a92').r(1, 1, 2, 2, '#c8c8d0'); G.misc.pebble = p.outline().c; }
   (function () {
     const M = G.misc;
-    let p = new P(16, 16); p.el(8, 11, 6.5, 4.5, '#9aa0a8').el(6.5, 9.5, 4, 2.5, '#b8bcc4').el(11, 12, 2.5, 1.5, '#7a8088').p(5, 9, '#d8dce0').r(9, 6, 3, 3, '#9aa0a8').p(10, 6, '#b8bcc4'); M.rock = p.outline().c;
+    let p = new P(16, 16); p.el(8, 11, 6.5, 4.5, '#a9a6b8').el(9, 7.5, 3.4, 2.6, '#a9a6b8').el(6.5, 9.6, 4.2, 2.6, '#c9c6d6').el(8.6, 6.8, 2.2, 1.4, '#c9c6d6').el(11, 12.6, 3, 1.6, '#7c7892').r(4, 13, 8, 2, '#7c7892').p(5, 9, '#eceaf4').p(6, 8, '#eceaf4').p(8, 6, '#eceaf4').ln(9, 10, 10, 12, '#7c7892').r(3, 11, 3, 2, '#6cb868').p(4, 10, '#9be08a').p(5, 12, '#4f9e5a'); M.rock = p.outline('#3d3350').c;
     p = new P(16, 16); p.ln(8, 8, 3, 3, '#5a4a30').ln(8, 8, 13, 3, '#5a4a30').ln(8, 8, 3, 13, '#5a4a30').ln(8, 8, 13, 13, '#5a4a30').el(8, 8, 2, 2, '#3a2a1a').p(8, 7, '#fff8b0'); M.dig = p.c;
-    p = new P(16, 16); IC.weed(p); M.weed = p.outline().c;
+    p = new P(16, 16); IC.weed(p); M.weed = p.outline('#1f4a40').c;
     p = new P(16, 16); p.el(8, 12, 6.5, 3, '#7a8088').el(5, 10.5, 3, 2.4, '#9aa0a8').el(11, 10, 3.2, 2.6, '#a8aeb6').el(8, 7.6, 2.8, 2.2, '#b8bec6').p(4, 9, '#d8dce0').p(10, 8, '#e0e4e8').p(7, 6, '#e8ecf0').r(2, 13, 3, 1, '#5a6068').r(12, 13, 2, 1, '#5a6068').p(3, 12, '#6a9a44').p(13, 11, '#6a9a44'); M.rub = p.outline().c;
     p = new P(16, 16); IC.mush(p); M.mush = p.outline().c;
     // 公告板
@@ -8616,6 +8689,7 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
   const ih32 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const smo = (f) => f * f * (3 - 2 * f);
   function vnoise(x, y, sc, seed) { const gx = x / sc, gy = y / sc, i = Math.floor(gx), j = Math.floor(gy), fx = smo(gx - i), fy = smo(gy - j); const a = ih32(i, j, seed), b = ih32(i + 1, j, seed), c = ih32(i, j + 1, seed), d = ih32(i + 1, j + 1, seed); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+  const relics = [];
   let texCache = null, shoreL = null, shoreT = null, shoreW = 0, waveC = null, wg = null, waveImg = null, wave32 = null;
   function texData() {
     if (texCache) return texCache;
@@ -8634,7 +8708,7 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
     const cls = (x, y) => CLS(W.gAt(r, Math.max(0, Math.min(MWt - 1, x)), Math.max(0, Math.min(MHt - 1, y))));
     // 水离岸多远（格），用来给深海加深颜色
     const depth = (x, y) => { if (cls(x, y) !== 0) return 0; for (let d = 1; d <= 5; d++) for (let k = -d; k <= d; k++) { if (cls(x + k, y - d) || cls(x + k, y + d) || cls(x - d, y + k) || cls(x + d, y + k)) return d; } return 6; };
-    const tx = texData(), season = R.season, pal = G.PAL[season], rim = hexRGB(G.shade(pal.g[1], 0.78));
+    const tx = texData(), season = R.season, pal = G.PAL[season], rim = hexRGB(G.mixH(G.shade(pal.g[1], 0.74), '#2a4a70', 0.16)), gLt = hexRGB(G.mixH(pal.g[0], pal.g[2], 0.5)), gLt2 = hexRGB(pal.g[2]), gDk = hexRGB(G.mixH(pal.g[0], pal.g[1], 0.55)), gDk2 = hexRGB(pal.g[1]);
     const bx = (x1 - x0) * T, by = (y1 - y0) * T, img = gg.createImageData(bx, by), D = img.data, win = new Uint8Array(bx * by);
     // 每个格子的类别、深度（多取一圈）
     const W2 = x1 - x0 + 2, ctab = new Uint8Array(W2 * (y1 - y0 + 2)), dtab = new Float32Array(W2 * (y1 - y0 + 2));
@@ -8661,17 +8735,18 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
         { const l = 1 - wWater, si = py * shoreW + px; if ((best === 0 || best === 1) && l > 0.03 && l < 0.9) { shoreL[si] = 1 + Math.round(l * 250); shoreT[(py >> 4) * MWt + (px >> 4)] = 1; } else shoreL[si] = 0; }
         if (best === 0) {
           const land = 1 - wWater, dp = dtab[kA] * wA + dtab[kB] * wB + dtab[kC] * wC + dtab[kD] * wD;
-          if (land > 0.02 && margin < 0.05) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 250; D[o + 3] = 205; }
-          else if (land > 0.08) { const a = Math.min(0.55, (land - 0.08) * 1.35); D[o] = 150; D[o + 1] = 232; D[o + 2] = 226; D[o + 3] = a * 255; }
-          else { const a = Math.max(0, Math.min(0.34, (dp - 1.2) * 0.075)); D[o] = 14; D[o + 1] = 44; D[o + 2] = 120; D[o + 3] = a * 255; }
+          if (land > 0.02 && margin < 0.085) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 248; D[o + 3] = 240; } // 贴岸的一圈白沫
+          else if (land > 0.3) { D[o] = 176; D[o + 1] = 240; D[o + 2] = 232; D[o + 3] = 168; } // 浅水：两层平涂的色带
+          else if (land > 0.13) { D[o] = 150; D[o + 1] = 228; D[o + 2] = 232; D[o + 3] = 92; }
+          else { const dn = dp + (vnoise(px, py, 22, 41) - 0.5) * 1.6, a = dn > 4.6 ? 0.3 : dn > 2.9 ? 0.15 : 0; D[o] = 20; D[o + 1] = 50; D[o + 2] = 128; D[o + 3] = a * 255; } // 深水：一圈一圈加深
           continue;
         }
         const tv = (((px >> 4) * 7 + (py >> 4) * 13) % 4), tp = tx[best][tv], ti = ((py & 15) * 16 + (px & 15)) * 4;
         let R0 = tp[ti], G0 = tp[ti + 1], B0 = tp[ti + 2], f = 1;
         if (best === 2) { // 草：大块深浅、边缘描边
-          const n = vnoise(px, py, 56, 5) - 0.5, m = vnoise(px, py, 17, 9) - 0.5;
-          f = 1 + n * 0.2 + m * 0.07;
-          if (n > 0.1) { R0 += (n - 0.1) * 60; G0 += (n - 0.1) * 26; }
+          const n = vnoise(px, py, 46, 5) * 0.66 + vnoise(px, py, 15, 9) * 0.34 + (ih32(px, py, 3) - 0.5) * 0.012;
+          if (n > 0.585) { R0 = gLt[0]; G0 = gLt[1]; B0 = gLt[2]; if (n > 0.69) { R0 = gLt2[0]; G0 = gLt2[1]; B0 = gLt2[2]; } }
+          else if (n < 0.415) { R0 = gDk[0]; G0 = gDk[1]; B0 = gDk[2]; if (n < 0.31) { R0 = gDk2[0]; G0 = gDk2[1]; B0 = gDk2[2]; } }
           if (second !== 2 && margin < 0.07) { R0 = rim[0]; G0 = rim[1]; B0 = rim[2]; f = 1; }
         } else if (best === 1) { // 沙：靠海的地方是湿的；草地下沿投一点影子
           if (wWater > 0.12) { const k = Math.min(1, (wWater - 0.12) / 0.34); f = 1 - 0.2 * k; B0 += 6 * k; }
@@ -8685,14 +8760,17 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
     }
     // 草地上的小草丛和小花（只画在内部，不压边）
     if (season < 3) {
-      const FL = [[255, 255, 240], [255, 226, 90], [246, 150, 186], [170, 196, 255]], dk = hexRGB(G.shade(pal.g[1], 0.7)), lt = hexRGB(pal.g[2]);
+      const FL = [[255, 255, 240], [255, 226, 90], [246, 150, 186], [170, 196, 255]], dk = hexRGB(G.mixH(G.shade(pal.g[1], 0.8), '#2a4a70', 0.12)), lt = hexRGB(G.shade(pal.g[2], 1.05));
       const put = (x, y, c) => { if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== 2) return; const o = (y * bx + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; };
       for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
         if (W.gAt(r, i, j) !== Gd.GRASS) continue;
         const lx = (i - x0) * T, ly = (j - y0) * T, h1 = ih32(i, j, 71), h2 = ih32(i, j, 72);
         const ok = (x, y) => win[(ly + y) * bx + lx + x] === 2 && win[(ly + y) * bx + lx + x + 2] === 2 && win[(ly + y + 2) * bx + lx + x] === 2;
-        if (h1 < 0.42) { const x = 2 + Math.floor(ih32(i, j, 73) * 10), y = 3 + Math.floor(ih32(i, j, 74) * 9); if (ok(x, y)) { put(lx + x, ly + y + 2, dk); put(lx + x + 1, ly + y + 1, dk); put(lx + x + 1, ly + y + 2, dk); put(lx + x + 2, ly + y, dk); put(lx + x + 2, ly + y + 2, dk); put(lx + x + 3, ly + y + 1, lt); } }
-        if (h2 < 0.075) { const x = 3 + Math.floor(ih32(i, j, 75) * 9), y = 3 + Math.floor(ih32(i, j, 76) * 9), c = FL[Math.floor(ih32(i, j, 77) * 4)]; if (ok(x - 1, y - 1)) { put(lx + x, ly + y - 1, c); put(lx + x - 1, ly + y, c); put(lx + x + 1, ly + y, c); put(lx + x, ly + y + 1, c); put(lx + x, ly + y, [250, 200, 60]); } }
+        // 草丛成片长：三根草叶，尖上亮一点
+        if (h1 < (vnoise(i, j, 5, 81) > 0.52 ? 0.38 : 0.07)) { const x = 2 + Math.floor(ih32(i, j, 73) * 9), y = 3 + Math.floor(ih32(i, j, 74) * 9); if (ok(x, y) && ok(x + 2, y)) { for (const [dx, dy] of [[0, 1], [0, 2], [1, 2], [2, 0], [2, 1], [2, 2], [3, 2], [4, 1], [4, 2]]) put(lx + x + dx, ly + y + dy, dk); put(lx + x + 1, ly + y + 1, lt); put(lx + x + 3, ly + y, lt); } }
+        // 小花也成片开：一片花甸里是同一种颜色
+        const mead = vnoise(i, j, 6, 83) > 0.7;
+        if (h2 < (mead ? 0.46 : 0.02)) { const x = 3 + Math.floor(ih32(i, j, 75) * 9), y = 3 + Math.floor(ih32(i, j, 76) * 9), c = FL[mead ? Math.floor(ih32(Math.round(i / 9), Math.round(j / 9), 77) * 4) : Math.floor(ih32(i, j, 77) * 4)]; if (ok(x - 1, y - 1)) { put(lx + x, ly + y - 1, c); put(lx + x - 1, ly + y, c); put(lx + x + 1, ly + y, c); put(lx + x, ly + y + 1, c); put(lx + x, ly + y, [250, 200, 60]); put(lx + x, ly + y + 2, dk); } }
       }
     }
     // 沙滩上的细节：风吹出的沙纹、亮一点的沙粒、偶尔一小片贝壳碎；草地上再加几丛三叶草
@@ -8704,16 +8782,44 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
       for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
         const q = W.gAt(r, i, j), lx = (i - x0) * T, ly = (j - y0) * T, h = ih32(i, j, 91);
         if (q === Gd.SAND) {
-          if (h < 0.4) { // 沙纹：一道浅浅的弧，下沿带一点阴影
+          if (h < 0.26) { // 沙纹：一道浅浅的弧，下沿带一点阴影
             const x = lx + 2 + Math.floor(ih32(i, j, 92) * 7), y = ly + 3 + Math.floor(ih32(i, j, 93) * 10), n = 4 + Math.floor(ih32(i, j, 94) * 4);
             for (let k = 0; k < n; k++) { const yy = y + (k === 0 || k === n - 1 ? 1 : 0); if (dry(x + k, yy)) { putS(x + k, yy, 1.07, 1); putS(x + k, yy + 1, 0.93, 1); } }
           }
-          for (let k = 0; k < 3; k++) { const x = lx + Math.floor(ih32(i, j, 95 + k) * 16), y = ly + Math.floor(ih32(i, j, 99 + k) * 16); if (dry(x, y)) putS(x, y, k ? 0.9 : 1.1, 1); }
+          if (h > 0.55) { const x = lx + Math.floor(ih32(i, j, 95) * 16), y = ly + Math.floor(ih32(i, j, 99) * 16); if (dry(x, y)) putS(x, y, 0.9, 1); }
           if (h > 0.93) { const x = lx + 4 + Math.floor(ih32(i, j, 103) * 8), y = ly + 4 + Math.floor(ih32(i, j, 104) * 8); if (dry(x, y) && dry(x + 1, y + 1)) { const c = ih32(i, j, 105) < 0.5 ? [250, 214, 214] : [255, 246, 232]; putC(x, y, c, 1); putC(x + 1, y, c, 1); putC(x, y + 1, [214, 170, 150], 1); } }
-        } else if (q === Gd.GRASS && season < 3 && h > 0.84) { // 三叶草
+        } else if (q === Gd.GRASS && season < 3 && h > 0.975) { // 三叶草：三片小圆叶
           const x = lx + 3 + Math.floor(ih32(i, j, 106) * 8), y = ly + 3 + Math.floor(ih32(i, j, 107) * 8);
-          for (const [dx, dy] of [[0, 0], [2, 0], [1, -1], [1, 1], [4, 2], [5, 1], [5, 3], [3, 4], [2, 5], [4, 5]]) putC(x + dx, y + dy, dy === 5 || (dx === 5 && dy === 3) ? clovD : clov, 2);
+          for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [3, 1], [4, 1], [3, 2], [4, 2], [1, 3], [2, 3], [1, 4], [2, 4]]) putC(x + dx, y + dy, dy === 4 || (dx >= 3 && dy === 2) || (dx <= 1 && dy === 1) ? clovD : clov, 2);
         }
+      }
+    }
+    // 岸边的白沫：紧贴陆地的那一圈水是实心的白线，再往外一圈半透明（不再是断断续续的虚线）
+    {
+      const land = (x, y) => x >= 0 && y >= 0 && x < bx && y < by && win[y * bx + x] !== 0;
+      for (let y = 0; y < by; y++) for (let x = 0; x < bx; x++) {
+        if (win[y * bx + x] !== 0) continue; const o = (y * bx + x) * 4;
+        if (land(x - 1, y) || land(x + 1, y) || land(x, y - 1) || land(x, y + 1)) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 248; D[o + 3] = 244; }
+        else if (land(x - 2, y) || land(x + 2, y) || land(x, y - 2) || land(x, y + 2) || land(x - 1, y - 1) || land(x + 1, y - 1) || land(x - 1, y + 1) || land(x + 1, y + 1)) { D[o] = 214; D[o + 1] = 246; D[o + 2] = 244; D[o + 3] = 190; }
+      }
+    }
+    // 草地的描边补成连续的：紧挨着沙或水的那一圈草都压深
+    {
+      const edge = (x, y) => { if (x < 0 || y < 0 || x >= bx || y >= by) return false; const q = win[y * bx + x]; return q === 0 || q === 1; };
+      for (let y = 0; y < by; y++) for (let x = 0; x < bx; x++) { if (win[y * bx + x] !== 2 || !(edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1))) continue; const o = (y * bx + x) * 4; D[o] = rim[0]; D[o + 1] = rim[1]; D[o + 2] = rim[2]; }
+    }
+    // 岛上的来历：草里偶尔露出半埋的符文石板（古文明）和一小簇外星水晶（坠落的飞船）
+    {
+      for (let k = relics.length - 1; k >= 0; k--) { const q = relics[k]; if (q[0] >= x0 && q[0] < x1 && q[1] >= y0 && q[1] < y1) relics.splice(k, 1); }
+      const SLAB = ['.ooooo.', 'oLLLLLo', 'oMcMcMo', 'oMMcMMo', 'oDDDDDo', '.ooooo.'], CRY = ['..o...', '.oLo..', '.oLMo.', 'oLMMo.', 'oMMDoo', 'oMDoLo', '.ooMDo', '..ooo.'];
+      const SC = { o: [74, 58, 92], L: [222, 216, 234], M: [182, 174, 204], D: [138, 128, 166], c: [122, 240, 224] }, CC = { o: [86, 50, 120], L: [246, 220, 255], M: [206, 150, 244], D: [150, 96, 204] };
+      for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+        if (W.gAt(r, i, j) !== Gd.GRASS) continue; const h = ih32(i, j, 131); if (h > 0.011) continue;
+        const art = h < 0.006 ? SLAB : CRY, col = art === SLAB ? SC : CC, lx = (i - x0) * T + 4, ly = (j - y0) * T + 5;
+        let fits = true; for (const [dx, dy] of [[0, 0], [7, 0], [0, 8], [7, 8]]) { const x = lx + dx, y = ly + dy; if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== 2) fits = false; }
+        if (!fits) continue;
+        relics.push([i, j, art === SLAB ? 0 : 1]);
+        for (let y = 0; y < art.length; y++) for (let x = 0; x < art[y].length; x++) { const ch = art[y][x]; if (ch === '.') continue; const c = col[ch], o = ((ly + y) * bx + lx + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; }
       }
     }
     gg.clearRect(x0 * T, y0 * T, bx, by); gg.putImageData(img, x0 * T, y0 * T);
@@ -8855,6 +8961,8 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
     if (fl > 0) amb = [amb[0] + (1 - amb[0]) * fl, amb[1] + (1 - amb[1]) * fl, amb[2] + (1 - amb[2]) * fl];
     list.length = 0;
     const lights = [], halos = [], deco = [];
+    // 夜里符文石板和外星水晶自己会发一点光（一明一暗地呼吸）
+    if (!in_ && lightK > 0.25) for (const q of relics) { if (q[0] < x0 - 1 || q[0] > x1 || q[1] < y0 - 1 || q[1] > y1) continue; const pu = 0.6 + 0.4 * Math.sin(clock * 1.6 + q[0] * 1.3 + q[1]); halos.push([q[0] * T + 8, q[1] * T + 9, 8, q[2] ? '214,160,255' : '122,240,224', lightK * 0.75 * pu, 1]); }
     const windAmp = fancy && !in_ ? 0.85 + rainK * 1.1 + cloudK * 0.25 : 0;
     const wind = (x, y) => { const v = Math.sin(clock * 1.7 + x * 0.83 + y * 0.57) * (0.6 + 0.4 * Math.sin(clock * 0.37 + x * 0.13 + y * 0.07)) * windAmp; return v > 0.5 ? (v > 1.5 ? 2 : 1) : v < -0.5 ? (v < -1.5 ? -2 : -1) : 0; };
     const shadowOn = !in_ && fancy && sun.a > 0.01;
@@ -8928,7 +9036,7 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
       let s = null, zz = by;
       switch (o.k) {
         case 'tree': case 'cut': {
-          const st = W.treeStage(o, t.gm); s = G.tree(o.v, R.season, st, W.hasFruit(o, t.gm));
+          const st = W.treeStage(o, t.gm); s = G.tree(o.v, R.season, st, W.hasFruit(o, t.gm), (x * 7 + y * 13) % 3);
           const k = S.shakes.get(i);
           const sw = k ? Math.round(Math.sin(k * 46) * 2.2 * Math.min(1, k * 5)) : st >= 1 ? wind(x, y) : 0;
           cast(bx, by - 1, st === 3 ? 9 : st === 2 ? 6 : st === 1 ? 4 : st === 0 ? 2 : 5, st === 3 ? 34 : st === 2 ? 22 : st === 1 ? 11 : 4);
@@ -9345,13 +9453,13 @@ body.touch #pad{border:2px solid rgba(74,52,72,.35)!important;border-image:none!
       const eve = sstep(16.3, 17.8, h) * (1 - sstep(18.4, 19.4, h)), morn = sstep(5.0, 6.0, h) * (1 - sstep(6.6, 7.8, h)), hz = Math.max(eve, morn) * (0.35 + 0.65 * clear);
       if (hz > 0.01) { hg.fillStyle = eve > morn ? 'rgba(255,128,56,' + (0.09 * hz).toFixed(3) + ')' : 'rgba(255,150,150,' + (0.06 * hz).toFixed(3) + ')'; hg.fillRect(0, 0, vw, vh); }
       // 斜射的光柱
-      const rk = fancy ? Math.max(sstep(15.8, 17.3, h) * (1 - sstep(18.0, 18.9, h)), sstep(5.6, 6.5, h) * (1 - sstep(7.6, 9.2, h))) * clear : 0;
+      const rk = fancy ? Math.max(sstep(15.8, 17.3, h) * (1 - sstep(18.0, 18.9, h)), sstep(5.6, 6.5, h) * (1 - sstep(7.2, 8.4, h))) * clear : 0;
       if (rk > 0.02) {
-        const R_ = vw * 0.62; hg.globalAlpha = 0.55 * rk; hg.drawImage(halo('255,196,120'), (sun.east ? vw : 0) - R_, -R_ * 0.95, R_ * 2, R_ * 2); hg.globalAlpha = 1; // 太阳那一侧的暖光
+        const R_ = vw * 0.62; hg.globalAlpha = 0.26 * rk; hg.drawImage(halo('255,196,120'), (sun.east ? vw : 0) - R_, -R_ * 0.95, R_ * 2, R_ * 2); hg.globalAlpha = 1; // 太阳那一侧的暖光
         const sl = sun.east ? -0.6 : 0.6, span = vw + 0.6 * vh + 80;
         hg.save(); hg.transform(1, 0, sl, 1, 0, 0);
         for (let i = 0; i < 7; i++) {
-          const wd = 16 + (i * 13) % 30, X = (((i * 97 - fx * 0.55 + clock * 2.5 + i * i * 31) % span) + span) % span - 40 - (sl > 0 ? sl * vh : 0), a = rk * (0.055 + 0.045 * Math.sin(clock * 0.5 + i * 2.1));
+          const wd = 16 + (i * 13) % 30, X = (((i * 97 - fx * 0.55 + clock * 2.5 + i * i * 31) % span) + span) % span - 40 - (sl > 0 ? sl * vh : 0), a = rk * (0.04 + 0.03 * Math.sin(clock * 0.5 + i * 2.1));
           const gr = hg.createLinearGradient(X, 0, X + wd, 0); gr.addColorStop(0, 'rgba(255,226,160,0)'); gr.addColorStop(0.5, 'rgba(255,226,160,' + Math.max(0, a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,226,160,0)');
           hg.fillStyle = gr; hg.fillRect(X, 0, wd, vh);
         }

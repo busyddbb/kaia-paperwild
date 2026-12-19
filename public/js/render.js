@@ -78,6 +78,7 @@
   const ih32 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const smo = (f) => f * f * (3 - 2 * f);
   function vnoise(x, y, sc, seed) { const gx = x / sc, gy = y / sc, i = Math.floor(gx), j = Math.floor(gy), fx = smo(gx - i), fy = smo(gy - j); const a = ih32(i, j, seed), b = ih32(i + 1, j, seed), c = ih32(i, j + 1, seed), d = ih32(i + 1, j + 1, seed); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+  const relics = [];
   let texCache = null, shoreL = null, shoreT = null, shoreW = 0, waveC = null, wg = null, waveImg = null, wave32 = null;
   function texData() {
     if (texCache) return texCache;
@@ -96,7 +97,7 @@
     const cls = (x, y) => CLS(W.gAt(r, Math.max(0, Math.min(MWt - 1, x)), Math.max(0, Math.min(MHt - 1, y))));
     // 水离岸多远（格），用来给深海加深颜色
     const depth = (x, y) => { if (cls(x, y) !== 0) return 0; for (let d = 1; d <= 5; d++) for (let k = -d; k <= d; k++) { if (cls(x + k, y - d) || cls(x + k, y + d) || cls(x - d, y + k) || cls(x + d, y + k)) return d; } return 6; };
-    const tx = texData(), season = R.season, pal = G.PAL[season], rim = hexRGB(G.shade(pal.g[1], 0.78));
+    const tx = texData(), season = R.season, pal = G.PAL[season], rim = hexRGB(G.mixH(G.shade(pal.g[1], 0.74), '#2a4a70', 0.16)), gLt = hexRGB(G.mixH(pal.g[0], pal.g[2], 0.5)), gLt2 = hexRGB(pal.g[2]), gDk = hexRGB(G.mixH(pal.g[0], pal.g[1], 0.55)), gDk2 = hexRGB(pal.g[1]);
     const bx = (x1 - x0) * T, by = (y1 - y0) * T, img = gg.createImageData(bx, by), D = img.data, win = new Uint8Array(bx * by);
     // 每个格子的类别、深度（多取一圈）
     const W2 = x1 - x0 + 2, ctab = new Uint8Array(W2 * (y1 - y0 + 2)), dtab = new Float32Array(W2 * (y1 - y0 + 2));
@@ -123,17 +124,18 @@
         { const l = 1 - wWater, si = py * shoreW + px; if ((best === 0 || best === 1) && l > 0.03 && l < 0.9) { shoreL[si] = 1 + Math.round(l * 250); shoreT[(py >> 4) * MWt + (px >> 4)] = 1; } else shoreL[si] = 0; }
         if (best === 0) {
           const land = 1 - wWater, dp = dtab[kA] * wA + dtab[kB] * wB + dtab[kC] * wC + dtab[kD] * wD;
-          if (land > 0.02 && margin < 0.05) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 250; D[o + 3] = 205; }
-          else if (land > 0.08) { const a = Math.min(0.55, (land - 0.08) * 1.35); D[o] = 150; D[o + 1] = 232; D[o + 2] = 226; D[o + 3] = a * 255; }
-          else { const a = Math.max(0, Math.min(0.34, (dp - 1.2) * 0.075)); D[o] = 14; D[o + 1] = 44; D[o + 2] = 120; D[o + 3] = a * 255; }
+          if (land > 0.02 && margin < 0.085) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 248; D[o + 3] = 240; } // 贴岸的一圈白沫
+          else if (land > 0.3) { D[o] = 176; D[o + 1] = 240; D[o + 2] = 232; D[o + 3] = 168; } // 浅水：两层平涂的色带
+          else if (land > 0.13) { D[o] = 150; D[o + 1] = 228; D[o + 2] = 232; D[o + 3] = 92; }
+          else { const dn = dp + (vnoise(px, py, 22, 41) - 0.5) * 1.6, a = dn > 4.6 ? 0.3 : dn > 2.9 ? 0.15 : 0; D[o] = 20; D[o + 1] = 50; D[o + 2] = 128; D[o + 3] = a * 255; } // 深水：一圈一圈加深
           continue;
         }
         const tv = (((px >> 4) * 7 + (py >> 4) * 13) % 4), tp = tx[best][tv], ti = ((py & 15) * 16 + (px & 15)) * 4;
         let R0 = tp[ti], G0 = tp[ti + 1], B0 = tp[ti + 2], f = 1;
         if (best === 2) { // 草：大块深浅、边缘描边
-          const n = vnoise(px, py, 56, 5) - 0.5, m = vnoise(px, py, 17, 9) - 0.5;
-          f = 1 + n * 0.2 + m * 0.07;
-          if (n > 0.1) { R0 += (n - 0.1) * 60; G0 += (n - 0.1) * 26; }
+          const n = vnoise(px, py, 46, 5) * 0.66 + vnoise(px, py, 15, 9) * 0.34 + (ih32(px, py, 3) - 0.5) * 0.012;
+          if (n > 0.585) { R0 = gLt[0]; G0 = gLt[1]; B0 = gLt[2]; if (n > 0.69) { R0 = gLt2[0]; G0 = gLt2[1]; B0 = gLt2[2]; } }
+          else if (n < 0.415) { R0 = gDk[0]; G0 = gDk[1]; B0 = gDk[2]; if (n < 0.31) { R0 = gDk2[0]; G0 = gDk2[1]; B0 = gDk2[2]; } }
           if (second !== 2 && margin < 0.07) { R0 = rim[0]; G0 = rim[1]; B0 = rim[2]; f = 1; }
         } else if (best === 1) { // 沙：靠海的地方是湿的；草地下沿投一点影子
           if (wWater > 0.12) { const k = Math.min(1, (wWater - 0.12) / 0.34); f = 1 - 0.2 * k; B0 += 6 * k; }
@@ -147,14 +149,17 @@
     }
     // 草地上的小草丛和小花（只画在内部，不压边）
     if (season < 3) {
-      const FL = [[255, 255, 240], [255, 226, 90], [246, 150, 186], [170, 196, 255]], dk = hexRGB(G.shade(pal.g[1], 0.7)), lt = hexRGB(pal.g[2]);
+      const FL = [[255, 255, 240], [255, 226, 90], [246, 150, 186], [170, 196, 255]], dk = hexRGB(G.mixH(G.shade(pal.g[1], 0.8), '#2a4a70', 0.12)), lt = hexRGB(G.shade(pal.g[2], 1.05));
       const put = (x, y, c) => { if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== 2) return; const o = (y * bx + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; };
       for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
         if (W.gAt(r, i, j) !== Gd.GRASS) continue;
         const lx = (i - x0) * T, ly = (j - y0) * T, h1 = ih32(i, j, 71), h2 = ih32(i, j, 72);
         const ok = (x, y) => win[(ly + y) * bx + lx + x] === 2 && win[(ly + y) * bx + lx + x + 2] === 2 && win[(ly + y + 2) * bx + lx + x] === 2;
-        if (h1 < 0.42) { const x = 2 + Math.floor(ih32(i, j, 73) * 10), y = 3 + Math.floor(ih32(i, j, 74) * 9); if (ok(x, y)) { put(lx + x, ly + y + 2, dk); put(lx + x + 1, ly + y + 1, dk); put(lx + x + 1, ly + y + 2, dk); put(lx + x + 2, ly + y, dk); put(lx + x + 2, ly + y + 2, dk); put(lx + x + 3, ly + y + 1, lt); } }
-        if (h2 < 0.075) { const x = 3 + Math.floor(ih32(i, j, 75) * 9), y = 3 + Math.floor(ih32(i, j, 76) * 9), c = FL[Math.floor(ih32(i, j, 77) * 4)]; if (ok(x - 1, y - 1)) { put(lx + x, ly + y - 1, c); put(lx + x - 1, ly + y, c); put(lx + x + 1, ly + y, c); put(lx + x, ly + y + 1, c); put(lx + x, ly + y, [250, 200, 60]); } }
+        // 草丛成片长：三根草叶，尖上亮一点
+        if (h1 < (vnoise(i, j, 5, 81) > 0.52 ? 0.38 : 0.07)) { const x = 2 + Math.floor(ih32(i, j, 73) * 9), y = 3 + Math.floor(ih32(i, j, 74) * 9); if (ok(x, y) && ok(x + 2, y)) { for (const [dx, dy] of [[0, 1], [0, 2], [1, 2], [2, 0], [2, 1], [2, 2], [3, 2], [4, 1], [4, 2]]) put(lx + x + dx, ly + y + dy, dk); put(lx + x + 1, ly + y + 1, lt); put(lx + x + 3, ly + y, lt); } }
+        // 小花也成片开：一片花甸里是同一种颜色
+        const mead = vnoise(i, j, 6, 83) > 0.7;
+        if (h2 < (mead ? 0.46 : 0.02)) { const x = 3 + Math.floor(ih32(i, j, 75) * 9), y = 3 + Math.floor(ih32(i, j, 76) * 9), c = FL[mead ? Math.floor(ih32(Math.round(i / 9), Math.round(j / 9), 77) * 4) : Math.floor(ih32(i, j, 77) * 4)]; if (ok(x - 1, y - 1)) { put(lx + x, ly + y - 1, c); put(lx + x - 1, ly + y, c); put(lx + x + 1, ly + y, c); put(lx + x, ly + y + 1, c); put(lx + x, ly + y, [250, 200, 60]); put(lx + x, ly + y + 2, dk); } }
       }
     }
     // 沙滩上的细节：风吹出的沙纹、亮一点的沙粒、偶尔一小片贝壳碎；草地上再加几丛三叶草
@@ -166,16 +171,44 @@
       for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
         const q = W.gAt(r, i, j), lx = (i - x0) * T, ly = (j - y0) * T, h = ih32(i, j, 91);
         if (q === Gd.SAND) {
-          if (h < 0.4) { // 沙纹：一道浅浅的弧，下沿带一点阴影
+          if (h < 0.26) { // 沙纹：一道浅浅的弧，下沿带一点阴影
             const x = lx + 2 + Math.floor(ih32(i, j, 92) * 7), y = ly + 3 + Math.floor(ih32(i, j, 93) * 10), n = 4 + Math.floor(ih32(i, j, 94) * 4);
             for (let k = 0; k < n; k++) { const yy = y + (k === 0 || k === n - 1 ? 1 : 0); if (dry(x + k, yy)) { putS(x + k, yy, 1.07, 1); putS(x + k, yy + 1, 0.93, 1); } }
           }
-          for (let k = 0; k < 3; k++) { const x = lx + Math.floor(ih32(i, j, 95 + k) * 16), y = ly + Math.floor(ih32(i, j, 99 + k) * 16); if (dry(x, y)) putS(x, y, k ? 0.9 : 1.1, 1); }
+          if (h > 0.55) { const x = lx + Math.floor(ih32(i, j, 95) * 16), y = ly + Math.floor(ih32(i, j, 99) * 16); if (dry(x, y)) putS(x, y, 0.9, 1); }
           if (h > 0.93) { const x = lx + 4 + Math.floor(ih32(i, j, 103) * 8), y = ly + 4 + Math.floor(ih32(i, j, 104) * 8); if (dry(x, y) && dry(x + 1, y + 1)) { const c = ih32(i, j, 105) < 0.5 ? [250, 214, 214] : [255, 246, 232]; putC(x, y, c, 1); putC(x + 1, y, c, 1); putC(x, y + 1, [214, 170, 150], 1); } }
-        } else if (q === Gd.GRASS && season < 3 && h > 0.84) { // 三叶草
+        } else if (q === Gd.GRASS && season < 3 && h > 0.975) { // 三叶草：三片小圆叶
           const x = lx + 3 + Math.floor(ih32(i, j, 106) * 8), y = ly + 3 + Math.floor(ih32(i, j, 107) * 8);
-          for (const [dx, dy] of [[0, 0], [2, 0], [1, -1], [1, 1], [4, 2], [5, 1], [5, 3], [3, 4], [2, 5], [4, 5]]) putC(x + dx, y + dy, dy === 5 || (dx === 5 && dy === 3) ? clovD : clov, 2);
+          for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [3, 1], [4, 1], [3, 2], [4, 2], [1, 3], [2, 3], [1, 4], [2, 4]]) putC(x + dx, y + dy, dy === 4 || (dx >= 3 && dy === 2) || (dx <= 1 && dy === 1) ? clovD : clov, 2);
         }
+      }
+    }
+    // 岸边的白沫：紧贴陆地的那一圈水是实心的白线，再往外一圈半透明（不再是断断续续的虚线）
+    {
+      const land = (x, y) => x >= 0 && y >= 0 && x < bx && y < by && win[y * bx + x] !== 0;
+      for (let y = 0; y < by; y++) for (let x = 0; x < bx; x++) {
+        if (win[y * bx + x] !== 0) continue; const o = (y * bx + x) * 4;
+        if (land(x - 1, y) || land(x + 1, y) || land(x, y - 1) || land(x, y + 1)) { D[o] = 255; D[o + 1] = 255; D[o + 2] = 248; D[o + 3] = 244; }
+        else if (land(x - 2, y) || land(x + 2, y) || land(x, y - 2) || land(x, y + 2) || land(x - 1, y - 1) || land(x + 1, y - 1) || land(x - 1, y + 1) || land(x + 1, y + 1)) { D[o] = 214; D[o + 1] = 246; D[o + 2] = 244; D[o + 3] = 190; }
+      }
+    }
+    // 草地的描边补成连续的：紧挨着沙或水的那一圈草都压深
+    {
+      const edge = (x, y) => { if (x < 0 || y < 0 || x >= bx || y >= by) return false; const q = win[y * bx + x]; return q === 0 || q === 1; };
+      for (let y = 0; y < by; y++) for (let x = 0; x < bx; x++) { if (win[y * bx + x] !== 2 || !(edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1))) continue; const o = (y * bx + x) * 4; D[o] = rim[0]; D[o + 1] = rim[1]; D[o + 2] = rim[2]; }
+    }
+    // 岛上的来历：草里偶尔露出半埋的符文石板（古文明）和一小簇外星水晶（坠落的飞船）
+    {
+      for (let k = relics.length - 1; k >= 0; k--) { const q = relics[k]; if (q[0] >= x0 && q[0] < x1 && q[1] >= y0 && q[1] < y1) relics.splice(k, 1); }
+      const SLAB = ['.ooooo.', 'oLLLLLo', 'oMcMcMo', 'oMMcMMo', 'oDDDDDo', '.ooooo.'], CRY = ['..o...', '.oLo..', '.oLMo.', 'oLMMo.', 'oMMDoo', 'oMDoLo', '.ooMDo', '..ooo.'];
+      const SC = { o: [74, 58, 92], L: [222, 216, 234], M: [182, 174, 204], D: [138, 128, 166], c: [122, 240, 224] }, CC = { o: [86, 50, 120], L: [246, 220, 255], M: [206, 150, 244], D: [150, 96, 204] };
+      for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+        if (W.gAt(r, i, j) !== Gd.GRASS) continue; const h = ih32(i, j, 131); if (h > 0.011) continue;
+        const art = h < 0.006 ? SLAB : CRY, col = art === SLAB ? SC : CC, lx = (i - x0) * T + 4, ly = (j - y0) * T + 5;
+        let fits = true; for (const [dx, dy] of [[0, 0], [7, 0], [0, 8], [7, 8]]) { const x = lx + dx, y = ly + dy; if (x < 0 || y < 0 || x >= bx || y >= by || win[y * bx + x] !== 2) fits = false; }
+        if (!fits) continue;
+        relics.push([i, j, art === SLAB ? 0 : 1]);
+        for (let y = 0; y < art.length; y++) for (let x = 0; x < art[y].length; x++) { const ch = art[y][x]; if (ch === '.') continue; const c = col[ch], o = ((ly + y) * bx + lx + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; }
       }
     }
     gg.clearRect(x0 * T, y0 * T, bx, by); gg.putImageData(img, x0 * T, y0 * T);
@@ -317,6 +350,8 @@
     if (fl > 0) amb = [amb[0] + (1 - amb[0]) * fl, amb[1] + (1 - amb[1]) * fl, amb[2] + (1 - amb[2]) * fl];
     list.length = 0;
     const lights = [], halos = [], deco = [];
+    // 夜里符文石板和外星水晶自己会发一点光（一明一暗地呼吸）
+    if (!in_ && lightK > 0.25) for (const q of relics) { if (q[0] < x0 - 1 || q[0] > x1 || q[1] < y0 - 1 || q[1] > y1) continue; const pu = 0.6 + 0.4 * Math.sin(clock * 1.6 + q[0] * 1.3 + q[1]); halos.push([q[0] * T + 8, q[1] * T + 9, 8, q[2] ? '214,160,255' : '122,240,224', lightK * 0.75 * pu, 1]); }
     const windAmp = fancy && !in_ ? 0.85 + rainK * 1.1 + cloudK * 0.25 : 0;
     const wind = (x, y) => { const v = Math.sin(clock * 1.7 + x * 0.83 + y * 0.57) * (0.6 + 0.4 * Math.sin(clock * 0.37 + x * 0.13 + y * 0.07)) * windAmp; return v > 0.5 ? (v > 1.5 ? 2 : 1) : v < -0.5 ? (v < -1.5 ? -2 : -1) : 0; };
     const shadowOn = !in_ && fancy && sun.a > 0.01;
@@ -390,7 +425,7 @@
       let s = null, zz = by;
       switch (o.k) {
         case 'tree': case 'cut': {
-          const st = W.treeStage(o, t.gm); s = G.tree(o.v, R.season, st, W.hasFruit(o, t.gm));
+          const st = W.treeStage(o, t.gm); s = G.tree(o.v, R.season, st, W.hasFruit(o, t.gm), (x * 7 + y * 13) % 3);
           const k = S.shakes.get(i);
           const sw = k ? Math.round(Math.sin(k * 46) * 2.2 * Math.min(1, k * 5)) : st >= 1 ? wind(x, y) : 0;
           cast(bx, by - 1, st === 3 ? 9 : st === 2 ? 6 : st === 1 ? 4 : st === 0 ? 2 : 5, st === 3 ? 34 : st === 2 ? 22 : st === 1 ? 11 : 4);
@@ -807,13 +842,13 @@
       const eve = sstep(16.3, 17.8, h) * (1 - sstep(18.4, 19.4, h)), morn = sstep(5.0, 6.0, h) * (1 - sstep(6.6, 7.8, h)), hz = Math.max(eve, morn) * (0.35 + 0.65 * clear);
       if (hz > 0.01) { hg.fillStyle = eve > morn ? 'rgba(255,128,56,' + (0.09 * hz).toFixed(3) + ')' : 'rgba(255,150,150,' + (0.06 * hz).toFixed(3) + ')'; hg.fillRect(0, 0, vw, vh); }
       // 斜射的光柱
-      const rk = fancy ? Math.max(sstep(15.8, 17.3, h) * (1 - sstep(18.0, 18.9, h)), sstep(5.6, 6.5, h) * (1 - sstep(7.6, 9.2, h))) * clear : 0;
+      const rk = fancy ? Math.max(sstep(15.8, 17.3, h) * (1 - sstep(18.0, 18.9, h)), sstep(5.6, 6.5, h) * (1 - sstep(7.2, 8.4, h))) * clear : 0;
       if (rk > 0.02) {
-        const R_ = vw * 0.62; hg.globalAlpha = 0.55 * rk; hg.drawImage(halo('255,196,120'), (sun.east ? vw : 0) - R_, -R_ * 0.95, R_ * 2, R_ * 2); hg.globalAlpha = 1; // 太阳那一侧的暖光
+        const R_ = vw * 0.62; hg.globalAlpha = 0.26 * rk; hg.drawImage(halo('255,196,120'), (sun.east ? vw : 0) - R_, -R_ * 0.95, R_ * 2, R_ * 2); hg.globalAlpha = 1; // 太阳那一侧的暖光
         const sl = sun.east ? -0.6 : 0.6, span = vw + 0.6 * vh + 80;
         hg.save(); hg.transform(1, 0, sl, 1, 0, 0);
         for (let i = 0; i < 7; i++) {
-          const wd = 16 + (i * 13) % 30, X = (((i * 97 - fx * 0.55 + clock * 2.5 + i * i * 31) % span) + span) % span - 40 - (sl > 0 ? sl * vh : 0), a = rk * (0.055 + 0.045 * Math.sin(clock * 0.5 + i * 2.1));
+          const wd = 16 + (i * 13) % 30, X = (((i * 97 - fx * 0.55 + clock * 2.5 + i * i * 31) % span) + span) % span - 40 - (sl > 0 ? sl * vh : 0), a = rk * (0.04 + 0.03 * Math.sin(clock * 0.5 + i * 2.1));
           const gr = hg.createLinearGradient(X, 0, X + wd, 0); gr.addColorStop(0, 'rgba(255,226,160,0)'); gr.addColorStop(0.5, 'rgba(255,226,160,' + Math.max(0, a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,226,160,0)');
           hg.fillStyle = gr; hg.fillRect(X, 0, wd, vh);
         }
