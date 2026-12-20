@@ -168,9 +168,9 @@
   ITEMS.xcrys = { id: 'xcrys', n: '外星晶体', t: 'mat', p: 60, d: '外星人掉下来的晶体，能做科技塔、升级炮塔。' };
   const TW = { // 科技塔 + 收编炮塔
     f_laser: { n: '激光塔', def: 'laser', p: 600, r: 5, d: '对准 5 格内最近的外星人连续发射激光。' },
-    f_frost: { n: '冰冻塔', def: 'frost', p: 500, r: 3.4, d: '周围 3 格的外星人走得慢一半，每隔一会儿冻一下。' },
+    f_frost: { n: '冰冻塔', def: 'frost', p: 500, r: 3.4, d: '周围 3 格的外星人走得慢一半，每隔一会儿冻一下。站在水里的直接冻住；水面结冰后不导电。' },
     f_well: { n: '引力井', def: 'well', p: 700, r: 4.5, d: '每隔几秒把周围的外星人吸到一起砸一下，配激光塔最好用。' },
-    f_zap: { n: '电网桩', def: 'zap', p: 400, r: 2.4, d: '电击靠近的外星人，电流会跳到旁边的同伙身上。' },
+    f_zap: { n: '电网桩', def: 'zap', p: 400, r: 2.4, d: '电击靠近的外星人，电流会跳到旁边的同伙身上。水会导电：踩在同一片水里的全都被电麻。' },
     f_cgrub: { n: '收编·绿豆炮', def: 'cgrub', p: 300, r: 5, cap: 1, d: '收编来的绿豆仔，连珠炮一样打得很快。' },
     f_cjelly: { n: '收编·果冻炮', def: 'cjelly', p: 450, r: 4.5, cap: 1, d: '收编来的果冻怪，吐出黏糊糊的果冻弹，炸开一片。' },
     f_cmech: { n: '收编·机甲炮', def: 'cmech', p: 800, r: 6.5, cap: 1, d: '收编来的铁皮机甲，重炮打得慢，但一炮能把怪轰飞。' },
@@ -190,9 +190,11 @@
       '激光塔': 'Laser tower', '冰冻塔': 'Frost tower', '引力井': 'Gravity well', '电网桩': 'Shock post',
       '收编·绿豆炮': 'Tamed Grub Gun', '收编·果冻炮': 'Tamed Jelly Gun', '收编·机甲炮': 'Tamed Mech Cannon', '收编·飞眼塔': 'Tamed Eye Tower',
       '对准 5 格内最近的外星人连续发射激光。': 'Fires a rapid laser at the nearest alien within 5 tiles.',
-      '周围 3 格的外星人走得慢一半，每隔一会儿冻一下。': 'Aliens within 3 tiles move at half speed and get frosted now and then.',
+      '周围 3 格的外星人走得慢一半，每隔一会儿冻一下。站在水里的直接冻住；水面结冰后不导电。': 'Aliens within 3 tiles move at half speed and get frosted now and then. Any standing in water freeze solid; frozen water does not carry a shock.',
       '每隔几秒把周围的外星人吸到一起砸一下，配激光塔最好用。': 'Every few seconds, pulls nearby aliens together and slams them. Great next to lasers.',
-      '电击靠近的外星人，电流会跳到旁边的同伙身上。': 'Shocks nearby aliens; the current jumps to their friends.',
+      '电击靠近的外星人，电流会跳到旁边的同伙身上。水会导电：踩在同一片水里的全都被电麻。': 'Shocks nearby aliens; the current jumps to their friends. Water carries the shock: every alien standing in the same water is stunned.',
+      '导电': 'Shock', '水会导电！': 'Water carries the shock!', '把外星人引进水里，电网桩一下全麻住': 'Lure aliens into water and one shock post stuns them all',
+      '泼水': 'Pour water', '在电网桩旁边的空地上泼一滩水：踩进去的外星人会一起被电麻': 'Pour a puddle next to a shock post: aliens that step in it all get stunned together', '泼了一滩水': 'Poured a puddle',
       '收编来的绿豆仔，连珠炮一样打得很快。': 'A tamed grub. Fires very fast.',
       '收编来的果冻怪，吐出黏糊糊的果冻弹，炸开一片。': 'A tamed jelly. Spits sticky blobs that splash.',
       '收编来的铁皮机甲，重炮打得慢，但一炮能把怪轰飞。': 'A tamed mech. Slow, heavy shots that blast aliens back.',
@@ -297,6 +299,99 @@
     if (k < 1 && S.me.moving && (slimeT -= 1 / 60) <= 0) { slimeT = 0.35; game.fx('puff', S.me.x, S.me.y, 1, '#e090f0'); }
     S.spK = (1 + 0.1 * pk('swift')) * k;
   }
+  /* ---------- 元素联动：水会导电，冰冻塔能把水冻住，火把能把积水烤干 ----------
+     「湿」的地方 = 河、池塘、海 + 下雨积的水洼 + 浇水壶泼出来的水。
+     规矩：一次放电只结算一次 —— conduct() 先定下谁被电到（踩着同一片水、不会飞的，每只只算一次），
+     伤害、特效、声音、数字都照这份名单来。冻成冰的水不导电；火把周围留不住积水。 */
+  const pud = new Map(), ice = new Map(), arcs = [], wetC = new Map();
+  let rainW = 0, wetCT = 0;
+  const wkey = (x, y) => y * 1024 + x;
+  const h2 = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  // 下雨时哪里会积水：成片的低洼处（平滑噪声），不是满地随机的点
+  const lowSpot = (x, y) => { const i = Math.floor(x / 2.2), j = Math.floor(y / 2.2), fx = x / 2.2 - i, fy = y / 2.2 - j, a = h2(i, j), b = h2(i + 1, j), c = h2(i, j + 1), d = h2(i + 1, j + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy > 0.7; };
+  const pudOK = (g) => { const Gd = W.G; return g === Gd.GRASS || g === Gd.PATH || g === Gd.SAND || g === Gd.PLAZA || g === Gd.PAVE; };
+  // 这一格现在是什么：0 干的，1 河 / 池塘 / 海，2 水洼，3 冰
+  function wetKind(x, y) {
+    const room = S.island; if (!room || x < 0 || y < 0 || x >= room.W || y >= room.H) return 0;
+    const k = wkey(x, y); let v = wetC.get(k); if (v !== undefined) return v;
+    const g = W.gAt(room, x, y);
+    if (ice.has(k)) v = 3;
+    else if (W.isWater(g)) v = 1;
+    else if (pudOK(g) && (pud.has(k) || (rainW > 0.5 && lowSpot(x, y))) && !torchNear(x + 0.5, y + 0.5)) v = 2;
+    else v = 0;
+    wetC.set(k, v); return v;
+  }
+  const wetAt = (x, y) => { const v = wetKind(x, y); return v === 1 || v === 2; };
+  Z.wetAt = wetAt; Z.wetKind = wetKind; Z.rainWet = () => rainW;
+  Z.pour = (x, y, sec) => { const room = S.island; if (!room || !isle() || !pudOK(W.gAt(room, x, y))) return false; pud.set(wkey(x, y), sec || 45); wetC.delete(wkey(x, y)); return true; };
+  Z.canPour = (x, y) => !!(sg && isle() && S.island && pudOK(W.gAt(S.island, x, y)) && !pud.has(wkey(x, y)) && !W.objAt(S.island, x, y, S.t));
+  function updWet(dt) {
+    rainW = Math.max(0, Math.min(1, rainW + (S.weather === 'rain' ? dt / 10 : -dt / 45)));
+    if ((wetCT -= dt) <= 0) { wetCT = 0.4; wetC.clear(); }
+    for (const [k, t] of pud) { if (t - dt <= 0) { pud.delete(k); wetC.delete(k); } else pud.set(k, t - dt); }
+    for (const [k, t] of ice) { if (t - dt <= 0) { ice.delete(k); wetC.delete(k); } else ice.set(k, t - dt); }
+    for (let i = arcs.length - 1; i >= 0; i--) if ((arcs[i].t += dt) > arcs[i].life) arcs.splice(i, 1);
+  }
+  // 放电顺着水走：direct 是被直接电到的；返回 { tiles: 电流走过的水格, hits: Map(怪 → 从落点到它脚下的路) }
+  function conduct(direct) {
+    const seen = new Map(), q = [], hits = new Map();
+    for (const a of direct) { if (KIND[a.k].fly) continue; const x = Math.floor(a.x), y = Math.floor(a.y), k = wkey(x, y); if (wetAt(x, y) && !seen.has(k)) { seen.set(k, -1); q.push(x, y); } }
+    for (let i = 0; i < q.length && seen.size < 120; i += 2) {
+      const x = q[i], y = q[i + 1], k0 = wkey(x, y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = wkey(nx, ny); if (seen.has(k) || !wetAt(nx, ny)) continue; seen.set(k, k0); q.push(nx, ny); }
+    }
+    if (seen.size) for (const a of foes) {
+      if (a.dead || a.cap || a.rise > 0 || KIND[a.k].fly || direct.includes(a)) continue;
+      let k = wkey(Math.floor(a.x), Math.floor(a.y)); if (!seen.has(k)) continue;
+      const path = [[a.x, a.y]]; for (let n = 0; k !== -1 && n < 200; n++) { path.push([(k % 1024) + 0.5, Math.floor(k / 1024) + 0.5]); k = seen.get(k); }
+      hits.set(a, path.reverse());
+    }
+    return { tiles: [...seen.keys()], hits };
+  }
+  Z.conduct = conduct;
+  // 一次电击的全部后果：直接命中的 + 水里连带的。站在水里的会被电麻（动不了）
+  function shock(direct, dmg, src) {
+    const c = conduct(direct), stunT = 1.5;
+    for (const a of direct.slice()) { const wet = !KIND[a.k].fly && wetAt(Math.floor(a.x), Math.floor(a.y)); hurtFoe(a, dmg, null, 0, src); if (wet && !a.dead && !KIND[a.k].boss) { a.stun = Math.max(a.stun || 0, stunT); a.shk = stunT; a.chg = null; } }
+    let n = 0;
+    for (const [a, path] of c.hits) {
+      n++; arcs.push({ pts: path, t: 0, life: 0.34 });
+      fxs.push({ k: 'bolt', x: a.x, y: a.y, x2: a.x, y2: a.y - KIND[a.k].h / T * 0.7, t: 0, life: 0.2, col: '255,246,170' });
+      hurtFoe(a, dmg, null, 0, src); if (!a.dead && !KIND[a.k].boss) { a.stun = Math.max(a.stun || 0, stunT); a.shk = stunT; a.chg = null; }
+    }
+    if (c.tiles.length) arcs.push({ tiles: c.tiles, t: 0, life: 0.42 });
+    if (n) {
+      const f = direct[0]; S.floats.push({ text: plain('导电') + ' ×' + n, col: '#ffe46a', x: f.x, y: f.y - 1.5, t: 0, big: 1.2, dx: 0 });
+      A.play('zap'); R().shake(1.5 + Math.min(3, n * 0.5));
+      const h = hero(); if (h && !h.wetTip) { h.wetTip = 1; banner('水会导电！', '把外星人引进水里，电网桩一下全麻住', 'won'); }
+    }
+    return { direct: direct.length, conducted: n, tiles: c.tiles.length };
+  }
+  Z.shock = shock;
+  // 冰冻塔的寒气碰到水：站在水里的直接冻住，这片水结一会儿冰（冰面不导电，也不再拖慢脚步）
+  function frostWater(t, rr) {
+    let n = 0;
+    for (const a of foes.slice()) { if (a.dead || a.cap || KIND[a.k].fly || KIND[a.k].boss || Math.hypot(a.x - t.x, a.y - t.y) >= rr) continue; if (wetAt(Math.floor(a.x), Math.floor(a.y))) { Z.freeze(a, 2.4); n++; } }
+    const R0 = Math.ceil(rr), tx = Math.floor(t.x), ty = Math.floor(t.y), list = [];
+    for (let y = ty - R0; y <= ty + R0; y++) for (let x = tx - R0; x <= tx + R0; x++) if (Math.hypot(x + 0.5 - t.x, y + 0.5 - t.y) < rr && wetAt(x, y)) list.push(wkey(x, y));
+    for (const k of list) { ice.set(k, 5); wetC.delete(k); }
+    return n;
+  }
+  const pudSpr = [], iceSpr = [];
+  // 水洼 / 冰面的贴图：m 是四条边里哪几条挨着干地（1 左 2 右 4 上 8 下）；两条干边夹的角切圆，干边描一道深色的湿痕
+  function wetSprites() {
+    if (pudSpr.length) return;
+    const GL = [[[5, 5, 4], [8, 11, 3]], [[3, 8, 3], [9, 4, 4]], [[6, 12, 4], [10, 7, 2]]];
+    for (let v = 0; v < 3; v++) for (let f = 0; f < 2; f++) for (let m = 0; m < 16; m++) for (const ic of [0, 1]) {
+      const L = m & 1, R = m & 2, U = m & 4, D = m & 8, p = new P_(16, 16);
+      const cut = (x, y) => (L && U && x + y < 3) || (R && U && (15 - x) + y < 3) || (L && D && x + (15 - y) < 3) || (R && D && (15 - x) + (15 - y) < 3) || x < 0 || y < 0 || x > 15 || y > 15;
+      const edge = (x, y) => (L && x === 0) || (R && x === 15) || (U && y === 0) || (D && y === 15) || (L && U && x + y === 3) || (R && U && (15 - x) + y === 3) || (L && D && x + (15 - y) === 3) || (R && D && (15 - x) + (15 - y) === 3);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!cut(x, y)) p.p(x, y, ic ? (edge(x, y) ? 'rgba(126,176,226,0.95)' : 'rgba(210,238,255,0.88)') : edge(x, y) ? 'rgba(40,80,128,0.5)' : 'rgba(86,142,208,0.44)');
+      if (ic) { for (const [x, y, n] of [[3 + v, 5, 4], [9 - v, 10, 4], [5, 13, 2]]) for (let i = 0; i < n; i++) if (!cut(x + i, y - i) && !edge(x + i, y - i)) p.p(x + i, y - i, '#ffffff'); }
+      else for (const [x, y, n] of GL[v]) for (let i = 0; i < n; i++) { const X = x + i + f; if (!cut(X, y) && !edge(X, y)) p.p(X, y, 'rgba(206,234,255,0.8)'); }
+      (ic ? iceSpr : pudSpr)[(v * 2 + f) * 16 + m] = p.c;
+    }
+  }
   // 碎块弹跳、地上的痕迹慢慢淡掉
   function updBits(dt) {
     for (let i = chunks.length - 1; i >= 0; i--) {
@@ -385,6 +480,7 @@
     sg.core.max = sg.core.hp = a ? 100 : 50 + 10 * Math.min(10, h.sg);
     A.play('siren'); A.play('portal');
     banner('外星人要登陆了！', a ? '外星人从海滩登陆，守住飞船舱' : '守住飞船舱', 'warn');
+    { const h = hero(); if (h && !h.pourTip && game.hasTool('can') && towers.some((t) => t.v === 'f_zap')) { h.pourTip = 1; setTimeout(() => U.toast('在电网桩旁边的空地上泼一滩水：踩进去的外星人会一起被电麻'), 2600); } }
     hudKey = '';
   }
   Z.start = (now) => { if (!sg && isle()) startSiege(now); return !!sg; }; // 测试用
@@ -496,6 +592,7 @@
   M().update = function (dt) {
     upd0.apply(this, arguments);
     if (!S.started || !S.save || cardOpen) return;
+    if (isle()) updWet(dt); // 积水、结冰不看有没有戴手环：下雨就该有水洼
     tick(dt);
   };
   let fireCd = 0, towerT = 0, towers = [], bigs = new Map();
@@ -554,7 +651,7 @@
       const knock = () => { a.x += a.kx * dt; a.y += a.ky * dt; a.kx *= Math.pow(0.0015, dt); a.ky *= Math.pow(0.0015, dt); a.x = Math.max(1, Math.min(room.W - 1, a.x)); a.y = Math.max(1, Math.min(room.H - 1, a.y)); };
       if (K.boss && bossTick(a, dt, knock)) continue; // 首领出招中：自己控制走位
       if (a.frz > 0) { a.frz -= dt; knock(); if (a.frz <= 0) burst(a, 0, 0, ICE, 5); continue; } // 冻住：只会被打飞
-      if (a.stun > 0) { a.stun -= dt; knock(); continue; } // 撞晕了
+      if (a.stun > 0) { a.stun -= dt; if (a.shk > 0) { a.shk -= dt; if ((a.shkT = (a.shkT || 0) - dt) <= 0) { a.shkT = 0.16; game.fx('spark', a.x + (Math.random() - 0.5) * 0.6, a.y - Math.random() * K.h / T, 1, '#fff4a8'); } } knock(); continue; } // 撞晕了 / 电麻了
       if (a.hst > 0) { a.hst -= dt; knock(); continue; } // 挨打硬直：被打的一瞬间动不了
       // 铁皮机甲：冲撞（先在地上亮一道红线，躲开就撞空）
       if (a.chg) {
@@ -578,7 +675,7 @@
       const d = Math.hypot(tx - a.x, ty - a.y) || 0.01;
       let sp = a.sp * (a.slowT > 0 ? 0.5 : 1) * (a.fear > 0 ? 1.3 : 1) * (a.rage ? 1.35 : 1);
       const gx = Math.floor(a.x), gy = Math.floor(a.y);
-      if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && (o.v === 'f_fence' || o.v === 'f_rootwall')) sp *= o.v === 'f_rootwall' ? 0.12 : 0.25; }
+      if (!K.fly) { if (W.isWater(W.gAt(room, gx, gy)) && !ice.has(wkey(gx, gy))) sp *= 0.38; const o = W.objAt(room, gx, gy, S.t); if (o && o.k === 'f' && (o.v === 'f_fence' || o.v === 'f_rootwall')) sp *= o.v === 'f_rootwall' ? 0.12 : 0.25; }
       if (torchNear(a.x, a.y)) sp *= 0.6;
       let mx = 0, my = 0;
       const keep = a.fear > 0 ? 0 : K.ranged ? 3.4 : K.boss ? 1.6 : 0.5 + K.r;
@@ -806,7 +903,7 @@
       const big = Z.bigAt(t.i), lv = t.lv, kd = big ? 2 : 1, kr = big ? 2 : 0, def = TW[t.v] || { def: 'sling', r: 5.5 };
       const rr = (def.r || 5) + 0.4 * (lv - 1) + kr, top = { x: t.x, y: t.y - 1.1 * (big ? 1.5 : 1) };
       t.cd -= dt * over;
-      if (def.def === 'frost') { for (const a of foes) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) a.slowT = Math.max(a.slowT, 0.3); if (t.cd <= 0) { t.cd = 1.6; let n = 0; for (const a of foes.slice()) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) { hurtFoe(a, 0.6 * lv * kd, null, 0, 'tower'); a.slowT = 1.6; n++; } if (n) { fxs.push({ k: 'ring', x: t.x, y: t.y, r: rr, t: 0, life: 0.45, col: '170,220,255' }); A.play('shock', { em: 'subtle' }); ta(t.i).rk = 1; } } continue; }
+      if (def.def === 'frost') { for (const a of foes) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) a.slowT = Math.max(a.slowT, 0.3); if (t.cd <= 0) { t.cd = 1.6; let n = 0; for (const a of foes.slice()) if (Math.hypot(a.x - t.x, a.y - t.y) < rr) { hurtFoe(a, 0.6 * lv * kd, null, 0, 'tower'); a.slowT = 1.6; n++; } if (n) { frostWater(t, rr); fxs.push({ k: 'ring', x: t.x, y: t.y, r: rr, t: 0, life: 0.45, col: '170,220,255' }); A.play('shock', { em: 'subtle' }); ta(t.i).rk = 1; } } continue; }
       if (t.cd > 0) continue;
       const tg = nearest(t.x, t.y, rr, def.def === 'ceye' || def.def === 'laser' ? undefined : def.def === 'sling' ? false : undefined);
       if (!tg) { t.cd = 0.15; continue; }
@@ -824,7 +921,7 @@
           t.cd = 1.3; const hit = [tg]; let cur = tg;
           for (let k = 0; k < 1 + lv; k++) { let nx = null, nd = 2.2; for (const a of foes) { if (hit.includes(a) || a.rise > 0) continue; const d = Math.hypot(a.x - cur.x, a.y - cur.y); if (d < nd) { nd = d; nx = a; } } if (!nx) break; hit.push(nx); cur = nx; }
           let px = top.x, py = top.y; for (const a of hit) { const ay = a.y - KIND[a.k].h / T / 2; fxs.push({ k: 'bolt', x: px, y: py, x2: a.x, y2: ay, t: 0, life: 0.16, col: '255,240,140' }); px = a.x; py = ay; }
-          for (const a of hit.slice()) hurtFoe(a, 2.5 * lv * kd, null, 0, 'tower'); A.play('shock'); break;
+          shock(hit, 2.5 * lv * kd, 'tower'); A.play('shock'); break;
         }
         case 'sling': t.cd = 1.4; shoot(top, tg, ty, { dmg: 1.5 * kd, col: '#b8b0a0', life: 0.7, sp: 11 }); A.play('twang'); break;
         case 'cgrub': t.cd = 0.42; shoot(top, tg, ty, { dmg: 1 * lv * tame * kd, col: '#9af07a', sp: 13 }); A.play('pew', { em: 'subtle' }); break;
@@ -1034,6 +1131,41 @@
       } });
       halos.push([X0, Y0 - 6, 18 * k + 4, '200,140,255', 0.8, 1]);
       lights.push([X0, Y0 - 8, 60, '200,140,255', 0.8, 0.8, 0]);
+    }
+    // 水洼、冰面（贴地，在所有东西下面）；顺着水跑的电弧（整像素的折线，不用半透明渐隐）
+    if (rainW > 0.5 || pud.size || ice.size) list.push({ z: -1e8 - 2, fn: (g, cx, cy) => {
+      wetSprites();
+      const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T), x1 = Math.ceil((cx + g.canvas.width) / T), y1 = Math.ceil((cy + g.canvas.height) / T), fr = Math.floor(clock * 1.6) & 1, rain = S.weather === 'rain', tk = Math.floor(clock * 5);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const v = wetKind(x, y); if (v < 2) continue;
+        const same = (dx, dy) => { const q = wetKind(x + dx, y + dy); return v === 3 ? q === 3 : q === 2 || q === 1; };
+        const m = (same(-1, 0) ? 0 : 1) | (same(1, 0) ? 0 : 2) | (same(0, -1) ? 0 : 4) | (same(0, 1) ? 0 : 8), vv = Math.floor(h2(x, y) * 3);
+        g.drawImage((v === 3 ? iceSpr : pudSpr)[(vv * 2 + ((fr + x + y) & 1)) * 16 + m], x * T - cx, y * T - cy);
+        if (v === 2 && rain && h2(x * 31 + tk, y * 17 - tk) < 0.12) { const px = x * T - cx + 3 + Math.floor(h2(x + tk, y) * 9), py = y * T - cy + 4 + Math.floor(h2(x, y + tk) * 8); g.fillStyle = '#d8f0ff'; g.fillRect(px, py, 3, 1); g.fillRect(px - 1, py + 1, 1, 1); g.fillRect(px + 3, py + 1, 1, 1); g.fillRect(px, py + 2, 3, 1); }
+      }
+    } });
+    if (arcs.length) {
+      list.push({ z: -1e8 + 2, fn: (g, cx, cy) => {
+        const seg = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
+        for (const e of arcs) {
+          const k = e.t / e.life, sd = Math.floor(e.t * 30);
+          if (e.tiles) { // 电流扫过的整片水：每格闪几个亮点，越到后面越稀
+            g.fillStyle = k < 0.35 ? '#ffffff' : '#fff2a0';
+            for (const q of e.tiles) { const x = q % 1024, y = Math.floor(q / 1024); for (let j = 0; j < 2; j++) { if (h2(x * 13 + sd + j, y * 7 + j) < k) continue; const px = x * T - cx + Math.floor(h2(x + sd, y + j) * 14), py = y * T - cy + Math.floor(h2(x + j, y + sd) * 14); g.fillRect(px, py, 2, 1); g.fillRect(px + 1, py - 1, 1, 3); } }
+          } else { // 从落点到怪脚下的那条路：抖动的折线
+            for (let pass = 0; pass < 2; pass++) {
+              g.fillStyle = pass ? '#ffffff' : '#ffe46a';
+              let px = e.pts[0][0] * T - cx, py = e.pts[0][1] * T - cy;
+              for (let i = 1; i < e.pts.length; i++) {
+                if (h2(i + sd * 3, pass + 5) < k * 0.8) { px = e.pts[i][0] * T - cx; py = e.pts[i][1] * T - cy; continue; } // 后半段一截一截断掉
+                const mx = (px + e.pts[i][0] * T - cx) / 2 + (h2(i * 5 + sd, pass) - 0.5) * 7, my = (py + e.pts[i][1] * T - cy) / 2 + (h2(i * 3, sd + pass) - 0.5) * 7, nx = e.pts[i][0] * T - cx, ny = e.pts[i][1] * T - cy;
+                seg(px + pass, py, mx + pass, my); seg(mx + pass, my, nx + pass, ny); px = nx; py = ny;
+              }
+            }
+          }
+        }
+      } });
+      for (const e of arcs) if (e.pts) { const q = e.pts[e.pts.length - 1]; halos.push([q[0] * T, q[1] * T, 10, '255,240,150', 1 - e.t / e.life, 0]); }
     }
     // 地上的黏液、焦痕；落地的碎块（都在最底下）；飞在空中的碎块（最上面）
     const me = S.me;
@@ -1259,7 +1391,7 @@
   /* ================= 冲分 → 3 分钟外星围城；每日挑战 ================= */
   const sa0 = P().startArcade;
   P().startArcade = function (daily) {
-    foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; pend = 0; downT = 0;
+    foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; pend = 0; downT = 0; pud.clear(); ice.clear(); arcs.length = 0; wetC.clear();
     seed = daily ? (W.time().day * 2654435761) >>> 0 || 7 : 0;
     Z.daily = !!daily;
     sa0.apply(this, arguments);
@@ -1283,5 +1415,5 @@
   const start0 = game.start;
   game.start = function () { foes.length = bolts.length = orbs.length = gems.length = chunks.length = decals.length = 0; sg = null; cd = 100; downT = 0; iT = 0; const r = start0.apply(this, arguments); applyPerks(); hudKey = ''; return r; };
   Z.KIND = KIND; Z.SPR = SPR; Z.eyeSpr = (k, f, lx, ly, st) => eyeSpr(k, f, lx, ly, st); Z.emote = emote; Z.burst = burst; Z.decal = decal; Z.buzz = buzz; Z.coreAt = coreAt; Z.isle = isle; Z.armed = armed; Z.down = () => downT > 0; Z.shot = () => (shotT > 0 && downT <= 0 ? { k: 1 - shotT / 0.22, dir: shotD } : null); Z.hurtT = () => hurtT; Z.fxs = fxs; Z.arc = arc; Z.cardOpen = () => cardOpen;
-  Z.debug = { calm: () => { foes.length = orbs.length = bolts.length = 0; iT = 0; downT = 0; Z.hold = true; }, state: () => ({ iT, downT, cardOpen, pend, blocking: U.blocking(), b0: blk0(), freeze: S.freeze, lock: S.me.lock }), spawn: (k, dx, dy) => spawn(k || 'grub', S.me.x + (dx == null ? 3 : dx), S.me.y + (dy || 0)), clear: () => { foes.length = 0; }, cards: () => { pend++; }, choose, endNow: (won) => sg && endSiege(won), offer };
+  Z.debug = { calm: () => { foes.length = orbs.length = bolts.length = 0; iT = 0; downT = 0; Z.hold = true; }, state: () => ({ iT, downT, cardOpen, pend, blocking: U.blocking(), b0: blk0(), freeze: S.freeze, lock: S.me.lock }), spawn: (k, dx, dy) => spawn(k || 'grub', S.me.x + (dx == null ? 3 : dx), S.me.y + (dy || 0)), clear: () => { foes.length = 0; }, siege: () => startSiege(), frost: (x, y, r) => frostWater({ x, y }, r), rain: (v) => { rainW = v; wetC.clear(); }, cards: () => { pend++; }, choose, endNow: (won) => sg && endSiege(won), offer };
 })();

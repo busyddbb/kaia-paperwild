@@ -592,7 +592,10 @@
       if (W.isWater(g)) return game.hasTool('rod') ? A_('cast', '钓鱼', 'rod', () => castRod(f)) : A_('cast', '钓鱼', 'rod', () => toolMissing('rod'), { dim: 1 });
     } else if (f.px === room.mat.x && f.py === room.mat.y) return A_('exit', '出门', 'ui_door', game.exitHouse);
     // 手上选中的东西能放 / 能种
-    if (it) { const pl = placeInfo(it, f); if (pl) { const pk = !o && pickInfo(null, f); if (pk) pl.pick = pk; return pl; } }
+    // 外星人来袭时：对着空地用浇水壶泼一滩水当陷阱（手上拿的是种子也先泼水；要摆的炮塔、家具照常能摆）
+    const pour = out && !o && game.hasTool('can') && BI.Z && BI.Z.canPour && BI.Z.canPour(f.x, f.y) ? A_('water', '泼水', 'can', () => useCan(f), { repeat: 1 }) : null;
+    if (it) { const pl = placeInfo(it, f); if (pl && !(pour && pl.k === 'plant')) { const pk = !o && pickInfo(null, f); if (pk) pl.pick = pk; return pl; } }
+    if (pour) return pour;
     const pk = !o && pickInfo(null, f);
     if (pk) return A_('none', W.gAt(room, f.x, f.y) === Gd.PAVE ? '铺路砖' : '翻过的土', W.gAt(room, f.x, f.y) === Gd.PAVE ? 'pave' : 'shovel', () => U().toast('长按可以恢复成原来的地面'), { pick: pk, hint: 1 });
     // 脚下贴地的家具（地毯、坐垫、睡袋）：长按收起
@@ -888,7 +891,10 @@
       const o = W.objAt(room, x, y, t);
       if (o && o.k === 'crop' && o.wd !== t.day && W.cropStage(o, t.gm) < 3) { setObj(room, x, y, Object.assign({}, o, { wd: t.day, b: (o.b || 0) + 1 })); n++; }
     }
+    // 泼在空地上就是一滩水：外星人踩进去以后，电网桩能把它们一起电麻
+    let wet = 0; if (BI.Z && BI.Z.pour && !room.interior) for (const [x, y] of tiles) { const o = W.objAt(room, x, y, t); if (!o && BI.Z.pour(x, y)) wet++; }
     if (n) { float(n > 1 ? '浇了 ' + n + ' 棵' : '长得更快了！', '#a8e8ff'); stat('water', n); }
+    else if (wet) float('泼了一滩水', '#a8e8ff');
   }
   function doorAction(b) {
     if (b.type === 'shop') { A.play('door'); return U().open('shop'); }
