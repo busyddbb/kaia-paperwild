@@ -68,6 +68,7 @@
       } else if (k === 5) {
         let q = null, al = 0, pe = 0; const dx = x / T - M.CX, dy = y / T - M.CY; for (const p of M.RAMPS) { const a = dx * p.c + dy * p.s, e = -dx * p.s + dy * p.c; if (a > 2 && Math.abs(e) < 1.5) { q = p; al = a; pe = e; } }
         const f = (al * 2.1) % 1, br = Math.floor(al * 2.1); const cell = (pe + 2) * 1.5 + (br & 1) * 0.5, cf = cell % 1, sh = ih(br, Math.floor(cell), 41); c = f > 0.8 ? STEP[0] : f < 0.16 ? STEP[3] : sh < 0.3 ? STEP[1] : STEP[2]; if (cf < 0.09 && f < 0.8) c = STEP[1];
+        if (Math.abs(q.c) > 0.7) { const ro = Math.floor(y / 6), xx = x + (ro & 1) * 5 + Math.floor(ih(ro, 3, 45) * 3), u = xx % 10, v = y % 6, st = ih(Math.floor(xx / 10), ro, 46); c = u === 0 || v === 0 ? STEP[0] : v === 1 && u > 1 ? STEP[3] : st < 0.3 ? STEP[1] : STEP[2]; if (st > 0.9) c = GR[1]; } /* 东西两侧是缓坡，铺石板路 */
         const er = 1.02 + (ih(br, pe > 0 ? 1 : 2, 44) - 0.5) * 0.34; if (Math.abs(pe) > er) c = Math.abs(pe) > er + 0.09 ? (vn(x, y, 14, 22) > 0.5 ? GR[2] : GR[1]) : STEP[0]; if (ih(x >> 1, y >> 1, 43) < 0.04) c = C('#7bbd68');
       } else if (k === 1) {
         const v = (h - 1.62) / 0.68 + (vn(x, y, 20, 24) - 0.5) * 0.5; c = v > 0.62 ? SA[2] : v > 0.24 ? SA[1] : SA[0];
