@@ -497,6 +497,8 @@ server {
 
 - **退潮去捡，涨潮来守**：水位会真的升降，海底会露出来，低处会被淹。
 - **水路就是敌人的路**：堤坝挡水，水渠引水，电桩让相连的水面一起导电。
+- **六个世界**（`js/worlds.js`、`js/worldart.js`）：每守住一潮就选一个新世界，换一条规则、多一件法宝，最近两个世界合成大招。没有难度选项。
+- **可改装的机器人主角**（`src/robot.js` 模型、`src/bot.js` 动作和渲染，打包成 `js/bot.js`）：改了 `src/` 以后运行 `NODE_PATH=装好的node_modules tide/build-bot.sh`，需要 `three@0.170` 和 `esbuild`。`js/bot.js` 里含 three.js（MIT 许可）。
 - 三潮一局，第三潮有首领，之后可以无尽玩下去。中英双语，手机和电脑都能玩。
 - 改了文字后要重新生成字体子集：`tide/mkfont.sh fusion-pixel.ttf`（Fusion Pixel，OFL 许可，见 `tide/fonts/OFL.txt`）。
 
