@@ -502,6 +502,8 @@ server {
 - **六个世界**（`js/worlds.js`）：每守住一潮就选一个新世界，换一条规则、多一件法宝，最近两个世界合成大招。没有难度选项。
 - **六座遗迹机关**（`js/ruins.js`）：选过的世界，它的遗迹就醒来；涨潮时去砍它的钟，会放出一个覆盖整条水道的大机关。
 - **可改装的机器人主角**（`src/robot.js` 模型，`src/poses.js` 动作）。
+- **怪物自动倒数**：不用按开始，时间到自己来；想快一点可以点"提前开始"。
+- **在线玩**：开了 GitHub Pages 以后，网址是 `https://你的用户名.github.io/仓库名/tide/`。
 - 三潮一局，第三潮有首领，之后可以无尽玩下去。中英双语，手机和电脑都能玩。
 - 改了 `src/` 以后重新打包：先 `npm i three@0.170 esbuild`，再运行 `NODE_PATH=装好的node_modules tide/build.sh`。`js/scene.js` 里含 three.js（MIT 许可）。
 - 改了文字以后重新生成字体子集：`tide/mkfont.sh 字体文件夹`，文件夹里放 `ResourceHanRoundedCN-Medium.ttf` 和 `ResourceHanRoundedCN-Heavy.ttf`（Resource Han Rounded，OFL 许可，见 `tide/fonts/OFL.txt`）。

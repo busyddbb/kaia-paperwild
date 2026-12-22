@@ -24,7 +24,7 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 #tc{position:absolute;left:50%;top:calc(14px + var(--st));transform:translateX(-50%);display:grid;gap:8px;justify-items:center;width:max-content;max-width:calc(100vw - 460px)}
 #tide{display:flex;align-items:center;gap:10px;padding:3px 14px;height:38px;white-space:nowrap}#gauge{width:190px;height:30px;border-radius:8px;background:#eaf3f4}#day{font-size:15px}#when{min-width:92px;font-weight:900;font-size:15px;color:var(--sea)}
 #goal{padding:5px 16px;border-radius:15px;background:rgba(42,33,64,.82);color:#fff;text-align:center;text-wrap:balance}#goal.new{animation:goal .5s}@keyframes goal{0%{transform:translateY(-8px);opacity:0}50%{background:#a05a14}}
-#skip{background:var(--coral);color:#fff;font-weight:900;padding:7px 18px;border-radius:12px;box-shadow:0 3px 0 var(--coral2)}
+#skip{background:rgba(255,250,240,.9);color:var(--ink);font-weight:700;font-size:13px;padding:6px 14px;border-radius:12px}
 #tr{position:absolute;right:calc(14px + var(--sr));top:calc(14px + var(--st));display:flex;gap:10px;align-items:start}#mini{width:168px;height:140px;border-radius:16px;border:4px solid var(--paper);box-shadow:var(--tile);background:#2f9fb8;image-rendering:auto}
 #menu{order:-1;width:42px;height:42px;display:flex;gap:5px;align-items:center;justify-content:center;flex:none}#menu i{width:6px;height:17px;border-radius:3px;background:var(--ink)}
 #bot{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);max-width:calc(100vw - 16px)}
@@ -90,3 +90,7 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 @media(max-height:460px){.box .btns{flex-wrap:nowrap;gap:8px}.box .btns>.big{flex:1.4 1 auto}.box .big{padding:0 18px;font-size:19px}.box .ghost{padding:0 12px;font-size:14px}.box .keys{gap:5px 18px;font-size:14px}:lang(en) .part{grid-template-columns:58px 42px minmax(0,1fr) 42px}:lang(en) .card .ic{height:42px}:lang(en) .card .ic img{width:42px;height:42px}:lang(en) .card em,:lang(en) .card u{font-size:11.5px;line-height:1.25}:lang(en) .card u{padding-top:3px}:lang(en) .card small{font-size:16px}}
 /* 大招名字只是标签，别挡住手指 */
 #ult span{pointer-events:none}
+/* 倒数：最后十秒变红，最后五秒在屏幕上方大字倒数 */
+#tide.soon #when{color:#d8402c;animation:soon 1s infinite}@keyframes soon{50%{opacity:.45}}
+#cnt{position:fixed;left:50%;top:20%;transform:translateX(-50%);display:grid;justify-items:center;pointer-events:none;color:#fff;font-weight:900;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}#cnt b{font-size:104px;line-height:1;color:#ffd84a;animation:cnt .9s ease-out both}#cnt span{font-size:20px;-webkit-text-stroke-width:5px}@keyframes cnt{0%{transform:scale(1.7);opacity:0}22%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.85}}.garage #cnt{display:none}
+@media(max-height:460px){#cnt{top:25%}#cnt b{font-size:68px}#cnt span{font-size:15px}}
