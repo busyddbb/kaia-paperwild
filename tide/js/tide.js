@@ -12,15 +12,16 @@
   Z.TOOLS = [
     { id: 'dyke', n: ['堤坝', 'Dyke'], c: { stone: 1 }, hp: 60, d: ['挡住水和敌人，围起来的地方涨潮也是干的', 'Holds back water and foes. What it encloses stays dry'] },
     { id: 'ditch', n: ['水渠', 'Canal'], c: { stone: 1 }, hp: 1, d: ['涨潮时把水引进来，敌人会顺着水走', 'Leads the tide inland. Foes follow the water'] },
-    { id: 'pylon', n: ['电桩', 'Zap post'], c: { stone: 2, crystal: 3 }, hp: 45, d: ['电到旁边相连的整片水面', 'Shocks all the water connected to it'] },
-    { id: 'statue', n: ['守望石像', 'Sentinel'], c: { stone: 5, crystal: 1 }, hp: 70, d: ['会射箭；放在高台上射得更远', 'Shoots arrows. Reaches further from high ground'] },
+    { id: 'pylon', n: ['电桩', 'Zap post'], s: ['电桩', 'Zapper'], c: { stone: 2, crystal: 3 }, hp: 45, d: ['电到旁边相连的整片水面', 'Shocks all the water connected to it'] },
+    { id: 'statue', n: ['守望石像', 'Sentinel'], s: ['石像', 'Sentry'], c: { stone: 5, crystal: 1 }, hp: 70, d: ['会射箭；放在高台上射得更远', 'Shoots arrows. Reaches further from high ground'] },
     { id: 'plot', n: ['菜地', 'Plot'], c: { fruit: 1 }, hp: 1, d: ['长果子；被潮水淹过的泥长得快一倍', 'Grows fruit. Soil the tide has covered grows twice as fast'] },
   ];
+  Z.RANGE = { statue: 7, hill: 10.5, pylon: 6, reach: 16 }; // 石像、高台上的石像、电桩、手能伸多远
   Z.TOOL = {}; Z.TOOLS.forEach((t) => (Z.TOOL[t.id] = t));
   Z.KIN = {
-    jelly: { n: ['灯灯水母', 'Lampjelly'], hp: 18, w: 2.5, l: 1.15, core: 3, cost: 2, r: 0.4, job: ['跟着你，把水里的敌人一起电', 'Follows you and shocks foes in water'] },
-    crab: { n: ['钳钳蟹', 'Snipcrab'], hp: 30, w: 3, l: 1.75, core: 4, cost: 2, r: 0.45, job: ['退潮时自己去敲石头捡东西', 'Gathers for you at low tide'] },
-    turt: { n: ['石碑龟', 'Runeback'], hp: 75, w: 1.8, l: 0.95, core: 8, cost: 3, r: 0.6, job: ['涨潮时守在路口，替你挡敌人', 'Blocks the path at high tide'] },
+    jelly: { n: ['灯灯水母', 'Lampjelly'], hp: 18, w: 2.5, l: 1.15, core: 3, cost: 2, r: 0.4, job: ['跟着你放电，水里的敌人一起电', 'Follows you and shocks foes in water'] },
+    crab: { n: ['钳钳蟹', 'Snipcrab'], hp: 30, w: 3, l: 1.75, core: 4, cost: 2, r: 0.45, job: ['退潮帮你捡材料，涨潮帮你打', 'Gathers at low tide, fights at high tide'] },
+    turt: { n: ['石碑龟', 'Runeback'], hp: 75, w: 1.8, l: 0.95, core: 8, cost: 3, r: 0.6, job: ['涨潮守在路口，把敌人引过去', 'Guards the path and draws foes at high tide'] },
   };
   Z.RELICS = [
     { id: 'statue', g: 0, n: ['双眼石像', 'Twin gaze'], d: ['守望石像一次射两箭', 'Sentinels fire two arrows'] },
@@ -48,7 +49,7 @@
 
   Z.new = function () {
     M.B.fill(null); M.gen(); scenery();
-    const w0 = Z.first || 'old'; S = Z.S = { world: w0, pow: { [w0]: 1 }, order: [w0], en: 30, ult: null, late: [], pcd: {}, flow: 1, t: 0, n: 1, phase: 'low', pt: -20, L: LOW, core: 100, coreMax: 100, res: { stone: 6, crystal: 3, fruit: 2 }, relics: {}, foes: [], pets: [], nodes: [], drops: [], shots: [], fx: [], tele: [], queue: [], beam: 0, tool: null, tut: 0, clockOn: true, over: null, stat: { ko: 0, kin: 0, combo: 0, shock: 0 }, shake: 0, stop: 0, flash: 0 }; Z.R.reset();
+    const w0 = Z.first || 'old'; S = Z.S = { world: w0, pow: { [w0]: 1 }, order: [w0], en: 30, ult: null, late: [], pcd: {}, flow: 1, t: 0, n: 1, phase: 'low', pt: -20, L: LOW, core: 100, coreMax: 100, res: { stone: 8, crystal: 4, fruit: 2 }, relics: {}, foes: [], pets: [], nodes: [], drops: [], shots: [], fx: [], tele: [], queue: [], beam: 0, tool: null, tut: 0, clockOn: true, over: null, stat: { ko: 0, kin: 0, combo: 0, shock: 0 }, shake: 0, stop: 0, flash: 0 }; Z.R.reset();
     S.hero = { x: M.CX, y: M.CY + 3.6, vx: 0, vy: 0, dir: 0, ang: Math.PI / 2, hp: DF().hearts, max: DF().hearts, inv: 0, atk: 0, combo: 0, comboT: 0, cd: 0, dash: 0, dashCd: 0, down: 0, wt: 0, buf: 0 };
     M.snap(S.L); lowTide(); plan(); strew(); Z.S.title = true; refresh();
     const f = mkFoe('jelly', 0, 0), c = [37.6, 38]; let [x, y] = c; for (let r = 0; r < 80 && (M.k[M.idx(Math.floor(x), Math.floor(y))] !== 0 || M.conn[M.idx(Math.floor(x), Math.floor(y))] || props[M.idx(Math.floor(x), Math.floor(y))]); r++) { x = c[0] + rnd(-2, 2); y = c[1] + rnd(-3, 2); }
@@ -59,11 +60,11 @@
   const pc = new Uint8Array(MW * M.MH), pd = new Float32Array(MW * M.MH);
   function predict() { M.flood(Z.HIGH(S.n), pc); M.route(props, pc, pd); Z.pc = pc; S.paths = (S.sides || []).map((a) => { let [x, y] = edge(a, 0); const out = []; let i = M.idx(Math.floor(x), Math.floor(y)); for (let k = 0; k < 160 && i >= 0; k++) { out.push([(i % MW) + 0.5, ((i / MW) | 0) + 0.5]); if (pd[i] < 3) break; i = M.next(i, props, pd); } return out; }); }
   // 敌人从水道的海口进来；j（−13…13）是左右错开多少
-  const edge = (a, j) => { const l = M.lane(a), [x, y] = l.sea, c = l.c, dx = c[4][0] - c[0][0], dy = c[4][1] - c[0][1], d = Math.hypot(dx, dy), o = j / 13 * 2.8; return [clamp(x - dy / d * o, 1.2, MW - 1.2), clamp(y + dx / d * o, 1.2, M.MH - 1.2)]; };
+  const edge = (a, j) => { const l = M.lane(a), [x, y] = l.sea, c = l.c, dx = c[4][0] - c[0][0], dy = c[4][1] - c[0][1], d = Math.hypot(dx, dy), o = j / 13 * 4.2; return [clamp(x - dy / d * o, 1.2, MW - 1.2), clamp(y + dx / d * o, 1.2, M.MH - 1.2)]; };
   Z.edge = edge;
 
   function plan() { // 退潮一开始就决定好：下一次涨潮从哪边来、来多少
-    const n = S.n, a0 = M.PLACE[S.world].lane, all = [a0, ...[96, -8, 196].filter((a) => a !== a0)]; /* 这一潮的世界管哪条水道，那边就一定有敌人 */ S.sides = n === 1 ? [a0] : n % 3 === 0 ? all : [a0, all[1 + (n >> 1) % 2]]; S.queue = []; const N = Math.round((n === 1 ? 12 : n === 2 ? 28 : n === 3 ? 31 : 24 + n * 6) * DF().c * ease());
+    const n = S.n, a0 = M.PLACE[S.world].lane, all = [a0, ...[96, -8, 196].filter((a) => a !== a0)]; /* 这一潮的世界管哪条水道，那边就一定有敌人 */ S.sides = n === 1 ? [a0] : n % 3 === 0 ? all : [a0, all[1 + (n >> 1) % 2]]; S.queue = []; const N = Math.round((n === 1 ? 14 : n === 2 ? 36 : n === 3 ? 44 : 32 + n * 7) * DF().c * ease());
     for (let i = 0; i < N; i++) { const q = Math.random(), k = n === 1 ? (i === 5 ? 'turt' : i % 3 === 1 ? 'crab' : 'jelly') : q < 0.42 ? 'jelly' : q < 0.8 ? 'crab' : 'turt'; S.queue.push({ k, a: S.sides[i % S.sides.length], t: 1 + (i / N) * (n === 1 ? 26 : 34) + (i % 3) * 0.4 }); }
     if (Z.W.is('old')) S.queue.forEach((q, i) => { const g = (i / 6) | 0; q.t = 1 + g * 6 * (n === 1 ? 26 : 34) / N + (i % 6) * 0.05; q.a = S.sides[g % S.sides.length]; q.row = (i % 6) - 2.5; }); if (Z.W.is('alien')) S.queue.forEach((q, i) => { if (i % 4 === 3) q.air = 1; }); S.boss = null; S.bossDue = n % 3 === 0; if (S.bossDue) S.queue.push({ k: 'boss', a: a0, t: 7 }); S.queue.sort((a, b) => a.t - b.t); S.count = S.queue.length;
   }
@@ -79,25 +80,40 @@
   }
   // 这个世界冲上来的摆设：只是好看，不挡路
   const strew = () => { S.wd = []; for (let g = 0; g < 600 && S.wd.length < 11; g++) { const n = S.wd.length, a = rnd(0, 6.283), r = rnd(9, 20), x = M.CX + Math.cos(a) * r, y = M.CY + 4 + Math.sin(a) * r * 0.9, X = Math.floor(x), Y = Math.floor(y), i = M.inb(X, Y) ? M.idx(X, Y) : -1; if (i < 0 || props[i] || M.B[i] || M.k[i] > 2 || M.onRamp(x, y, 1) || Object.values(M.PLACE).some((q) => Math.hypot(q.bell[0] - x, q.bell[1] - y) < 2) || S.nodes.some((o) => Math.hypot(o.x - x, o.y - y) < 1.4) || S.wd.some((o) => Math.hypot(o.x - x, o.y - y) < 4.2) || Math.hypot(x - 37, y - 38) < 3.4) continue; S.wd.push({ x, y, v: n % 2, b: S.t + n * 0.07 }); } };
-  const snapS = () => { S.snap = JSON.stringify({ n: S.n, res: S.res, relics: S.relics, max: S.hero.max, core: S.core, B: M.B.map((b, i) => (b ? [i, b] : 0)).filter(Boolean), pets: S.pets.map((p) => p.k), tut: S.tut, world: S.world, pow: S.pow, order: S.order, en: S.en, flow: S.flow }); };
-  Z.retry = function () { const q = JSON.parse(S.snap), es = (S.ease || 0) + 1; Z.new(); Object.assign(S, { ease: es, world: q.world, pow: q.pow, order: q.order, en: Math.max(50, q.en), flow: Math.max(0.7, q.flow - 0.12), n: q.n, res: q.res, relics: q.relics, core: Math.max(60, q.core), tut: Math.max(q.tut, 0), title: false }); S.hero.max = S.hero.hp = Math.max(q.max, DF().hearts); q.B.forEach(([i, b]) => { M.B[i] = b; }); q.B.forEach(([i]) => M.paintTile(i % MW, (i / MW) | 0)); S.pets = q.pets.map((k) => mkPet(k, S.hero.x + rnd(-1, 1), S.hero.y + rnd(-1, 1))); if (S.n > 1) { S.foes = []; S.clockOn = true; } lowTide(); plan(); strew(); refresh(); S.snap = JSON.stringify(q); };
+  const snapS = () => { S.snap = JSON.stringify({ n: S.n, res: S.res, relics: S.relics, max: S.hero.max, core: S.core, B: M.B.map((b, i) => (b ? [i, b] : 0)).filter(Boolean), pets: S.pets.map((p) => [p.k, p.lv, p.post]), tut: S.tut, world: S.world, pow: S.pow, order: S.order, en: S.en, flow: S.flow }); };
+  Z.retry = function () { const q = JSON.parse(S.snap), es = (S.ease || 0) + 1; Z.new(); Object.assign(S, { ease: es, world: q.world, pow: q.pow, order: q.order, en: Math.max(50, q.en), flow: Math.max(0.7, q.flow - 0.12), n: q.n, res: q.res, relics: q.relics, core: Math.max(60, q.core), tut: Math.max(q.tut, 0), title: false }); S.hero.max = S.hero.hp = Math.max(q.max, DF().hearts); q.B.forEach(([i, b]) => { M.B[i] = b; }); q.B.forEach(([i]) => M.paintTile(i % MW, (i / MW) | 0)); S.pets = q.pets.map(([k, lv, post]) => mkPet(k, S.hero.x + rnd(-1, 1), S.hero.y + rnd(0.6, 1.4), lv, post)); if (S.n > 1) { S.foes = []; S.clockOn = true; } lowTide(); plan(); strew(); refresh(); S.snap = JSON.stringify(q); };
 
   /* —— 建造 —— */
-  Z.can = function (id, x, y) {
-    if (!M.inb(x, y)) return ''; const i = M.idx(x, y), b = M.B[i], k = M.k[i];
-    if (Math.hypot(x + 0.5 - S.hero.x, y + 0.5 - S.hero.y) > 8.5) return L('太远了，走近一点', 'Too far, walk closer');
+  // 材料够不够；够了返回空
+  Z.lack = (id) => { const c = (Z.TOOL[id] || {}).c || {}; for (const r in c) if (S.res[r] < c[r]) return { stone: L('石料不够', 'Not enough stone'), crystal: L('晶石不够', 'Not enough crystal'), fruit: L('果子不够', 'Not enough fruit') }[r]; return ''; };
+  // 能不能放在这一格：1 = 能；字 = 为什么不能。from：正在挪的那座原来在哪格
+  Z.can = function (id, x, y, from) {
+    if (!M.inb(x, y)) return ''; const i = M.idx(x, y), b = i === from ? null : M.B[i], k = M.k[i];
+    if (Math.hypot(x + 0.5 - S.hero.x, y + 0.5 - S.hero.y) > Z.RANGE.reach) return L('太远了，走近一点', 'Too far, walk closer');
     if (id === 'dig') return b ? 1 : '';
-    if (b || props[i]) return L('这里放不下', 'No room here'); if (k === 4 || k === 5) return L('台阶和崖壁上不能盖', 'Not on stairs or cliffs');
+    if (b) return L('这一格已经有建筑了', 'Something is built here'); if (props[i]) return L('这里被挡住了', 'Blocked here'); if (k === 4 || k === 5) return L('台阶和崖壁上不能盖', 'Not on stairs or cliffs');
     if (Math.hypot(x + 0.5 - M.CX, y + 0.5 - M.CY) < 2.4) return L('离灯塔太近了', 'Too close to the lighthouse'); if (id === 'ditch' && k === 3) return L('高台太高，引不来水', 'The hill is too high for water'); if (id === 'ditch' && M.h[i] < 1.1) return L('这里本来就低', 'Already low here');
-    if (S.nodes.some((n) => Math.floor(n.x) === x && Math.floor(n.y) === y && !n.open)) return L('先把这里的东西敲掉', 'Clear this spot first'); if (id === 'plot' && k === 0) return L('海底种不了，围上堤坝也不行', 'Nothing grows on the seabed');
-    const c = Z.TOOL[id].c; for (const r in c) if (S.res[r] < c[r]) return { stone: L('石料不够', 'Not enough stone'), crystal: L('晶石不够', 'Not enough crystal'), fruit: L('果子不够', 'Not enough fruit') }[r]; return 1;
+    if (S.nodes.some((n) => n.k === 'chest' && !n.open && Math.floor(n.x) === x && Math.floor(n.y) === y)) return L('先把宝箱敲开', 'Open the chest first'); if (id === 'plot' && k === 0) return L('海底种不了，围上堤坝也不行', 'Nothing grows on the seabed');
+    return (from == null && Z.lack(id)) || 1;
   };
-  Z.build = function (x, y, quiet) {
-    const id = S.tool; if (!id) return false; const ok = Z.can(id, x, y); if (ok !== 1) { if (ok && !quiet) { U().toast(ok); snd('err'); } return false; }
+  // 手指点的地方不一定刚好能放：两格半以内找最近的一格吸过去
+  Z.near = function (id, wx, wy, from) {
+    const x = Math.floor(wx), y = Math.floor(wy), ok = Z.can(id, x, y, from); if (ok === 1) return { x, y, ok }; if (id !== 'dig' && from == null && Z.lack(id)) return { x, y, ok: Z.lack(id) };
+    let b = null, bd = id === 'dig' ? 1.5 : 2.6; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(x + i + 0.5 - wx, y + j + 0.5 - wy); if (d < bd && Z.can(id, x + i, y + j, from) === 1) { bd = d; b = { x: x + i, y: y + j, ok: 1, snap: 1 }; } } return b || { x, y, ok };
+  };
+  // 石头、晶石、果丛挡在格子上：直接敲掉，材料照给
+  const sweep = (x, y) => { for (const n of S.nodes) if (!n.open && n.k !== 'chest' && Math.floor(n.x) === x && Math.floor(n.y) === y) { n.hp = 0; hitNode(n); } };
+  Z.build = function (x, y, quiet, tool) {
+    const id = tool || S.tool; if (!id) return false; const ok = Z.can(id, x, y); if (ok !== 1) { if (ok && !quiet) { U().toast(ok); snd('err'); } return false; }
     const i = M.idx(x, y), px = x + 0.5, py = y + 0.5;
     if (id === 'dig') { const b = M.B[i], c = Z.TOOL[b.v].c; for (const r in c) S.res[r] += c[r]; M.B[i] = null; M.paintTile(x, y); puff(px, py, '#d8c8b0', 6); snd('dig'); }
-    else { const c = Z.TOOL[id].c; for (const r in c) S.res[r] -= c[r]; M.B[i] = { v: id, hp: Z.TOOL[id].hp, max: Z.TOOL[id].hp, t: rnd(0, 1), g: 0, born: S.t }; if (id === 'ditch') { M.paintTile(x, y); snd('dig'); } else { M.paintTile(x, y); snd(id === 'plot' ? 'plant' : 'place'); } puff(px, py + 0.3, id === 'pylon' ? '#8ff0e4' : '#e8d8c0', 7); if (S.tut === 2 && (id === 'pylon' || id === 'statue')) S.tut = 3; S.built = (S.built || 0) + 1; }
-    M.flood(S.L); refresh(); U().sync(); return true;
+    else { sweep(x, y); const c = Z.TOOL[id].c; for (const r in c) S.res[r] -= c[r]; M.B[i] = { v: id, hp: Z.TOOL[id].hp, max: Z.TOOL[id].hp, t: rnd(0, 1), g: 0, born: S.t }; M.paintTile(x, y); snd(id === 'ditch' ? 'dig' : id === 'plot' ? 'plant' : 'place'); puff(px, py + 0.3, id === 'pylon' ? '#8ff0e4' : '#e8d8c0', 7); if (S.tut === 2 && (id === 'pylon' || id === 'statue')) S.tut = 3; S.built = (S.built || 0) + 1; }
+    M.flood(S.L); S.rf = 0.16; U().sync(); return true;
+  };
+  // 盖好的也能整座搬走：血量、长到一半的菜都带着
+  Z.moveB = function (from, x, y) {
+    const b = M.B[from]; if (!b || b.v === 'ditch') return false; const i = M.idx(x, y); if (i === from) return false; const ok = Z.can(b.v, x, y, from); if (ok !== 1) { if (ok) { U().toast(ok); snd('err'); } return false; }
+    sweep(x, y); M.B[from] = null; M.B[i] = b; b.born = S.t; b.t = Math.max(b.t, 0.6); M.paintTile(from % MW, (from / MW) | 0); M.paintTile(x, y); puff(from % MW + 0.5, ((from / MW) | 0) + 0.6, '#e8d8c0', 5); puff(x + 0.5, y + 0.8, '#e8d8c0', 7); snd('place'); M.flood(S.L); S.rf = 0.16; U().sync(); return true;
   };
   const breakB = (i) => { const b = M.B[i], x = i % MW, y = (i / MW) | 0; M.B[i] = null; M.paintTile(x, y); puff(x + 0.5, y + 0.5, '#b7a5a6', 12); snd('crunch'); S.shake = Math.max(S.shake, 3); M.flood(S.L); refresh(); if (b.v === 'dyke') U().toast(L('堤坝破了，水要进来了！', 'A dyke broke. Water is coming in!')); };
 
@@ -108,9 +124,10 @@
   const drop = (k, x, y, n) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(1, 2.6); S.drops.push({ k, x, y, z: 0.4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rnd(3, 4.6), t: 0 }); } };
 
   /* —— 敌人 —— */
-  function mkFoe(k, x, y) { const K = Z.KIN[k], m = (1 + (S.n - 1) * 0.3) * DF().hp; return { k, x, y, hp: K.hp * m, max: K.hp * m, r: K.r, vx: 0, vy: 0, kx: 0, ky: 0, st: 'go', t: 0, stun: 0, hit: 0, ph: rnd(0, 6), wind: 0, cd: rnd(0, 0.6), off: rnd(-0.3, 0.3), slow: 0 }; }
-  function mkBoss(x, y) { const m = (1 + (S.n / 3 - 1) * 0.5) * DF().hp * ease(); return { k: 'boss', boss: 1, x, y, hp: 1350 * m, max: 1350 * m, r: 1.9, vx: 0, vy: 0, kx: 0, ky: 0, st: 'go', t: 0, stun: 0, hit: 0, ph: 0, cd: 3, volt: 0, wind: 0, off: 0, slow: 0, act: null }; }
-  function mkPet(k, x, y) { return { k, x, y, vx: 0, vy: 0, ph: rnd(0, 6), t: 0, cd: 1, hp: 90, nap: 0, hit: 0, tg: null }; }
+  function mkFoe(k, x, y) { const K = Z.KIN[k], m = (1 + (S.n - 1) * 0.36) * DF().hp; return { k, x, y, hp: K.hp * m, max: K.hp * m, r: K.r, vx: 0, vy: 0, kx: 0, ky: 0, st: 'go', t: 0, stun: 0, hit: 0, ph: rnd(0, 6), wind: 0, cd: rnd(0, 0.6), off: rnd(-2.1, 2.1), slow: 0 }; }
+  function mkBoss(x, y) { const m = (1 + (S.n / 3 - 1) * 0.5) * DF().hp * ease(); return { k: 'boss', boss: 1, x, y, hp: 1700 * m, max: 1700 * m, r: 1.9, vx: 0, vy: 0, kx: 0, ky: 0, st: 'go', t: 0, stun: 0, hit: 0, ph: 0, cd: 3, volt: 0, wind: 0, off: 0, slow: 0, act: null }; }
+  function mkPet(k, x, y, lv, post) { const p = { k, x, y, vx: 0, vy: 0, ph: rnd(0, 6), t: 0, cd: 1, lv: lv || 1, nap: 0, hit: 0, tg: null, post: post || null }; p.hp = petHp(p); return p; }
+  const petHp = (Z.petHp = (p) => 90 + 45 * ((p.lv || 1) - 1)); Z.PETMAX = 5;
   function ko(f, quiet) { f.st = 'ko'; f.t = 0; f.hp = 0; f.stun = 0; f.act = null; f.wind = 0; if (!quiet) { S.stat.ko++; puff(f.x, f.y, '#c9a8ff', 14, 1.4); ring(f.x, f.y, 1.1, '#e8d8ff'); snd('apop'); } }
   const hurtFoe = (Z.hurt = function (f, d, o) {
     if (f.st === 'ko' || f.st === 'gone') return; o = o || {}; if (f.sh > 0) { if (o.volt) f.sh = 0; else f.sh--; f.hit = 0.1; ring(f.x, f.y - 0.3, 0.9, '#7ae0ff', 0.25); snd(f.sh ? 'thud' : 'freeze', { em: 'subtle' }); if (!o.volt) return; } Z.W.charge(f.boss ? 1.5 : 2.6); if (f.boss) d *= f.st === 'open' ? 2 : 0.4; /* 壳没掀开时很硬 */ if (f.k === 'turt' && o.arrow) d *= 0.5; f.hp -= d; f.hit = 0.12; if (!f.boss && (o.crit || (o.stun || 0) >= 0.3 || f.k === 'jelly')) f.wind = 0; // 小刀打不断螃蟹和石龟的起手
@@ -137,6 +154,9 @@
     const n = Math.ceil(Math.max(Math.abs(vx), Math.abs(vy)) * dt / 0.2) || 1, slip = (j, v) => Math.sign(j) * Math.min(0.1, Math.abs(v) * dt / n); for (let s = 0; s < n; s++) { const nx = e.x + vx * dt / n; if (go(nx, e.y)) e.x = nx; else if (Math.abs(vy) < (isHero ? 0.4 : 1) * Math.abs(vx)) { for (const j of [-0.48, 0.48, -0.8, 0.8]) if (go(nx, e.y + j) && go(e.x, e.y + slip(j, vx))) { e.y += slip(j, vx); break; } } const ny = e.y + vy * dt / n; if (go(e.x, ny)) e.y = ny; else if (Math.abs(vx) < (isHero ? 0.4 : 1) * Math.abs(vy)) { for (const j of [-0.48, 0.48, -0.8, 0.8]) if (go(e.x + j, ny) && go(e.x + slip(j, vy), e.y)) { e.x += slip(j, vy); break; } } }
   }
 
+  // 水道宽了，大家不挤成一条线：每只都偏一点走，偏过去走不通就收回来
+  const lateral = (f, i, j) => { const D = M.dist[i]; if (!(D >= (f.bd == null ? 1e9 : f.bd) - 0.5)) { f.bd = D; f.bt = S.t; } const x = (j % MW) + 0.5, y = ((j / MW) | 0) + 0.5, dx = x - (i % MW) - 0.5, dy = y - ((i / MW) | 0) - 0.5, l = Math.hypot(dx, dy) || 1; if (S.t - f.bt > 2 || D < 9) return [x, y]; /* 两秒没靠近灯塔，或者快到台阶了：老老实实走正中间 */ for (const k of [1, 0.5]) { const o = f.off * k, X = x - dy / l * o, Y = y + dx / l * o, q = tileOf({ x: X, y: Y }); if (q === j || (!props[q] && !M.solid(q) && M.k[q] !== 4 && M.k[q] !== 5 && M.edge(j, q) && M.dist[q] < M.dist[i] + 0.6)) return [X, Y]; } return [x, y]; };
+
   function updFoe(f, dt) {
     Z.W.tickFoe(f, dt); if (f.st === 'ko') f.ice = f.rock = f.up = 0; f.hov = (f.hov || 0) - dt;
     f.t += dt; f.ph += dt * (f.stun > 0 ? 1 : 7); f.hit -= dt; f.sq = (f.sq || 0) - dt; f.cd -= dt; f.kx *= Math.pow(0.002, dt); f.ky *= Math.pow(0.002, dt);
@@ -154,7 +174,7 @@
     // 附近有你或者石碑龟，最多三只会转过来打
     const guard = S.pets.find((p) => p.k === 'turt' && !p.nap && dist(p, f) < 2.6), tg = guard || (h.down <= 0 && dist(h, f) < 2.6 ? h : null);
     if (tg && S.foes.filter((e) => e.aimT === tg && e !== f && live(e)).length < 3) { f.aimT = tg; const d = dist(tg, f); if (d < 0.95) { f.vx *= 0.7; f.vy *= 0.7; if (f.cd <= 0) { f.wind = 0.42; f.aim = 'body'; f.cd = 1.5; } } else walk(f, tg.x, tg.y, sp, dt); }
-    else { f.aimT = null; const j = M.next(i, props); if (j >= 0) { const b = M.solid(j) ? M.B[j] : null, tx = (j % MW) + 0.5 + f.off, ty = ((j / MW) | 0) + 0.5 + f.off; if (b) { f.vx *= 0.7; f.vy *= 0.7; if (f.cd <= 0) { f.cd = 1.2; f.wind = 0.35; f.aim = j; } } else { // 卡在石角上：先收窄身子走正中间，再不行就直接挪到下一格（这一格本来就走得通）
+    else { f.aimT = null; const j = M.next(i, props); if (j >= 0) { const b = M.solid(j) ? M.B[j] : null, [tx, ty] = lateral(f, i, j); if (b) { f.vx *= 0.7; f.vy *= 0.7; if (f.cd <= 0) { f.cd = 1.2; f.wind = 0.35; f.aim = j; } } else { // 卡在石角上：先收窄身子走正中间，再不行就直接挪到下一格（这一格本来就走得通）
         f.pgT = (f.pgT || 0) + dt; if (f.pgT > 0.4) { const mv = Math.hypot(f.x - (f.px || 0), f.y - (f.py || 0)); f.stk = mv < sp * 0.08 ? (f.stk || 0) + f.pgT : 0; f.pgT = 0; f.px = f.x; f.py = f.y; }
         const k = f.stk > 0.5, X = k ? (j % MW) + 0.5 : tx, Y = k ? ((j / MW) | 0) + 0.5 : ty; if (f.stk > 1.4) { const d = Math.hypot(X - f.x, Y - f.y) || 1, q = Math.min(d, sp * dt); f.x += (X - f.x) / d * q; f.y += (Y - f.y) / d * q; f.vx = f.vy = 0; if (d < 0.1) f.stk = 0; return; } walk(f, X, Y, sp, dt); } } else walk(f, M.CX, M.CY, sp, dt); }
     for (const e of S.foes) if (e !== f && live(e)) { const d = dist(e, f), m = (e.r + f.r) * 0.85; if (d < m && d > 0.01) { f.vx += ((f.x - e.x) / d) * 6 * dt * 3; f.vy += ((f.y - e.y) / d) * 6 * dt * 3; } }
@@ -162,7 +182,7 @@
   }
   function strike(f) {
     const K = Z.KIN[f.k]; if (f.aim === 'core') { coreHit(K.core * (S.n === 1 ? 0.5 : S.n === 2 ? 0.8 : 1) * DF().core, f); return; } if (typeof f.aim === 'number') { hitB(f.aim, f.k === 'turt' ? 24 : 13); return; }
-    const tg = f.aimT; if (tg && dist(tg, f) < 1.35) { if (tg === S.hero) hurtHero(1, f); else { tg.hp -= 14; tg.hit = 0.12; snd('thud'); if (tg.hp <= 0) { tg.nap = 1; say(tg.x, tg.y - 1, L('我先歇会儿…', 'Need a nap…'), '#cfe8ff'); } } }
+    const tg = f.aimT; if (tg && dist(tg, f) < 1.35) { if (tg === S.hero) hurtHero(1, f); else { tg.hp -= 14; tg.hit = 0.12; snd('thud'); if (tg.hp <= 0) { tg.nap = 16; say(tg.x, tg.y - 1, L('我先歇会儿…', 'Need a nap…'), '#cfe8ff'); } } }
   }
   const hitB = (i, d) => { const b = M.B[i]; if (!b) return; b.hp -= d; b.hit = 0.12; puff((i % MW) + 0.5, ((i / MW) | 0) + 0.4, '#dccdbf', 3); snd('thud'); if (b.hp <= 0) breakB(i); };
   // 灯塔快灭的时候会爆闪一次（每潮一次）：把身边的敌人震开，给你翻盘的机会
@@ -185,22 +205,31 @@
   const eachB = (fn) => { for (let i = 0; i < M.B.length; i++) if (M.B[i]) fn(i, i % MW, (i / MW) | 0, M.B[i]); }; Z.eachB = eachB;
 
   /* —— 主角 —— */
-  Z.feedable = () => { const h = S.hero; let b = null, bd = 1.7; for (const f of S.foes) if (f.st === 'ko') { const d = dist(f, h) - (f.boss ? 1.4 : 0); if (d < bd) { bd = d; b = f; } } return b; };
+  // 喂食只在旁边没有活着的敌人时才接管大按钮，打架的时候按下去一定是挥刀
+  Z.feedable = () => { const h = S.hero; let b = null, bd = 1.8; for (const f of S.foes) if (f.st === 'ko') { const d = dist(f, h) - (f.boss ? 1.4 : 0); if (d < bd) { bd = d; b = f; } } if (!b || b.boss) return b; if (S.foes.some((e) => live(e) && dist(e, h) < 6)) return null; if (S.res.fruit < Z.cost(b) && (S.phase !== 'low' || S.nodes.some((n) => !n.open && dist(n, h) < 1.8))) return null; return b; };
   Z.cost = (f) => (f.boss ? 0 : S.relics.kin ? 1 : Z.KIN[f.k].cost);
   Z.feed = function (f) { const c = Z.cost(f); if (S.res.fruit < c) { U().toast(L('果子不够，去摇果丛或者种菜地', 'Not enough fruit. Shake a bush or plant a plot')); snd('err'); return; }
     S.res.fruit -= c; f.st = 'gone'; S.stat.kin++; snd('capture'); snd('lvup'); ring(f.x, f.y, f.boss ? 3 : 1.4, '#fff2b0', 0.6); puff(f.x, f.y, '#ff9fb4', 16, 1.3);
     if (f.boss) { S.guard = { x: f.x, y: f.y, ph: 0 }; if (S.gift === f) S.gift = null; S.over = 'win'; S.stop = 0; setTimeout(() => U().end(true), 1700); return; }
-    if (S.pets.length >= 6) { const o = S.pets.findIndex((p) => p.nap); S.pets.splice(o < 0 ? 0 : o, 1); } const p = mkPet(f.k, f.x, f.y); S.pets.push(p); say(f.x, f.y - 1.2, L('加入了！', 'Joined!'), '#ffe27a', 1); U().toast(L(Z.KIN[f.k].n[0] + '：' + Z.KIN[f.k].job[0], Z.KIN[f.k].n[1] + ': ' + Z.KIN[f.k].job[1])); if (S.tut === 1) S.tut = 2; U().sync(); };
-  Z.attack = function (ax, ay) { const h = S.hero; if (S.over || h.down > 0) return; const f = Z.feedable(); if (f && !S.foes.some((e) => live(e) && dist(e, h) < 1.8)) { h.fb = 0.4; return; } /* 记住这一下，动作一空出来就喂 */ h.buf = 0.18; h.ax = ax; h.ay = ay; };
+    // 每种只带一只，再喂同一种就升级：不会越跟越挤，也不会有谁被悄悄换掉
+    const o = S.pets.find((p) => p.k === f.k), N = Z.KIN[f.k];
+    if (!o) { S.pets.push(mkPet(f.k, f.x, f.y)); say(f.x, f.y - 1.2, L('加入了！', 'Joined!'), '#ffe27a', 1); U().toast(L(N.n[0] + '：' + N.job[0] + '。拖它的头像，可以让它守在一个地方', N.n[1] + ': ' + N.job[1] + '. Drag its portrait to station it'), 5); }
+    else if (o.lv < Z.PETMAX) { o.lv++; o.nap = 0; o.hp = petHp(o); o.lvT = 0.8; say(o.x, o.y - 1.2, L('升到 ' + o.lv + ' 级！', 'Level ' + o.lv + '!'), '#ffe27a', 1); ring(o.x, o.y, 1.5, '#ffe27a', 0.6); puff(f.x, f.y, '#ffe27a', 10); U().toast(L(N.n[0] + '升到 ' + o.lv + ' 级，更能打了', N.n[1] + ' reached level ' + o.lv)); }
+    else { S.core = Math.min(S.coreMax, S.core + 8); say(M.CX, M.CY - 2.4, L('灯塔 +8', 'Lighthouse +8'), '#ffe27a', 1); U().toast(L(N.n[0] + '已经满级，它去帮忙修灯塔了（+8）', N.n[1] + ' is maxed out, so this one mended the lighthouse (+8)')); }
+    if (S.tut === 1) S.tut = 2; U().sync(); };
+  // 派去守一个地方；不给地方就是叫回来跟着
+  Z.postAt = (wx, wy) => { let b = null, bd = 2.8; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const x = Math.floor(wx) + i, y = Math.floor(wy) + j; if (!M.inb(x, y)) continue; const q = M.idx(x, y), d = Math.hypot(x + 0.5 - wx, y + 0.5 - wy); if (d < bd && !props[q] && !M.solid(q) && M.k[q] !== 4 && M.dist[q] < 900) { bd = d; b = { x, y, ok: 1 }; } } return b || { x: Math.floor(wx), y: Math.floor(wy), ok: L('它站不到那里', 'It cannot stand there') }; };
+  Z.post = (k, x, y) => { const p = S.pets.find((q) => q.k === k); if (!p) return false; p.post = x == null ? null : { x: x + 0.5, y: y + 0.5 }; p.tg = null; snd(p.post ? 'place' : 'pick'); if (p.post) ring(x + 0.5, y + 0.5, 1.2, '#ffb0c8', 0.5); U().sync(); return true; };
+  Z.attack = function (ax, ay) { const h = S.hero; if (S.over || h.down > 0) return; const f = Z.feedable(); if (f) { h.fb = 0.4; return; } /* 记住这一下，动作一空出来就喂 */ h.buf = 0.18; h.ax = ax; h.ay = ay; };
   function slash() {
-    const h = S.hero; h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0; h.comboT = 0.62; h.atk = 0.24; h.cd = h.combo === 2 ? 0.36 : 0.23; h.buf = 0; let tg = null, bd = 2.5; for (const f of S.foes) if (live(f)) { const d = dist(f, h) - f.r * 0.6; if (d < bd) { bd = d; tg = f; } } if (!tg) { bd = 1.6; for (const n of S.nodes) if (!n.open) { const d = dist(n, h); if (d < bd) { bd = d; tg = n; } } const q = Z.R.bellNear(h, Math.min(bd, 1.9)); if (q) tg = q; }
-    if (tg) h.ang = Math.atan2(tg.y - h.y, tg.x - h.x); else if (h.ax != null) h.ang = Math.atan2(h.ay - h.y, h.ax - h.x); face(h); let pw = h.pow > 0 ? 2 : 1; const big = h.combo === 2 || pw > 1; h.pow = 0; pw *= Z.W.slash(h.combo === 2, bd < 1.75); const R = (big ? 1.75 : 1.45), c = Math.cos(h.ang), s = Math.sin(h.ang); if (bd > 0.8) { h.vx += c * 3.4; h.vy += s * 3.4; } S.fx.push({ k: 's', c: Z.WB[S.order[S.order.length - 1]].c, x: h.x, y: h.y, a: h.ang, R, v: h.combo, t: 0, d: 0.2 }); snd(big ? 'slash' : 'swing', { em: big ? 'strong' : 'normal' }); let n = 0;
-    for (const f of S.foes) if (live(f)) { const d = dist(f, h) - f.r; if (d > R) continue; let da = Math.atan2(f.y - h.y, f.x - h.x) - h.ang; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (da > 1.35 && d > 0.35) continue; const k = big ? 7.5 : 3.6; S.fx.push({ k: 'i', x: f.x - c * f.r * 0.6, y: f.y - s * f.r * 0.6 - 0.35, a: h.ang, big, t: 0, d: big ? 0.2 : 0.13 }); f.sq = 0.16; hurtFoe(f, (big ? 17 : 9) * pw, { kx: c * k, ky: s * k, crit: big, stun: big ? 0.35 : f.k === 'jelly' ? 0.16 : 0 }); puff(f.x - c * 0.3, f.y - s * 0.3 - 0.3, '#fff6d0', big ? 9 : 5, 1.5); n++; }
+    const h = S.hero; h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0; h.comboT = 0.62; h.atk = 0.24; h.cd = h.combo === 2 ? 0.36 : 0.23; h.buf = 0; let tg = null, bd = 3.3; for (const f of S.foes) if (live(f)) { const d = dist(f, h) - f.r * 0.6; if (d < bd) { bd = d; tg = f; } } if (!tg) { bd = 1.6; for (const n of S.nodes) if (!n.open) { const d = dist(n, h); if (d < bd) { bd = d; tg = n; } } const q = Z.R.bellNear(h, Math.min(bd, 1.9)); if (q) tg = q; }
+    if (tg) h.ang = Math.atan2(tg.y - h.y, tg.x - h.x); else if (h.ax != null) h.ang = Math.atan2(h.ay - h.y, h.ax - h.x); face(h); let pw = h.pow > 0 ? 2 : 1; const big = h.combo === 2 || pw > 1; h.pow = 0; pw *= Z.W.slash(h.combo === 2, bd < 2.3); const R = (big ? 2.35 : 1.95), c = Math.cos(h.ang), s = Math.sin(h.ang); if (bd > 0.8) { h.vx += c * 3.4; h.vy += s * 3.4; } S.fx.push({ k: 's', c: Z.WB[S.order[S.order.length - 1]].c, x: h.x, y: h.y, a: h.ang, R, v: h.combo, t: 0, d: 0.2 }); snd(big ? 'slash' : 'swing', { em: big ? 'strong' : 'normal' }); let n = 0;
+    for (const f of S.foes) if (live(f)) { const d = dist(f, h) - f.r; if (d > R) continue; let da = Math.atan2(f.y - h.y, f.x - h.x) - h.ang; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (da > 1.5 && d > 0.45) continue; const k = big ? 7.5 : 3.6; S.fx.push({ k: 'i', x: f.x - c * f.r * 0.6, y: f.y - s * f.r * 0.6 - 0.35, a: h.ang, big, t: 0, d: big ? 0.2 : 0.13 }); f.sq = 0.16; hurtFoe(f, (big ? 17 : 9) * pw, { kx: c * k, ky: s * k, crit: big, stun: big ? 0.35 : f.k === 'jelly' ? 0.16 : 0 }); puff(f.x - c * 0.3, f.y - s * 0.3 - 0.3, '#fff6d0', big ? 9 : 5, 1.5); n++; }
     for (const q of S.nodes) if (!q.open && dist(q, h) < R + 0.35) { let da = Math.atan2(q.y - h.y, q.x - h.x) - h.ang; if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < 1.3) { hitNode(q); n++; } }
     const bl = Z.R.bellNear(h, R + 0.5); if (bl) { let da = Math.atan2(bl.y - h.y, bl.x - h.x) - h.ang; if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < 1.3) { S.fx.push({ k: 'i', x: bl.x, y: bl.y, a: h.ang, big: 1, t: 0, d: 0.2 }); Z.R.ringBell(bl.id); n++; } }
     if (n) { S.stop = big ? 0.085 : 0.04; const q = big ? 5 : 2.4; S.kx = c * q; S.ky = s * q; if (big) S.shake = Math.max(S.shake, 3); snd('ahit'); if (big) { snd('thump'); buzz(12); } } if (big && S.relics.wave) { S.shots.push({ x: h.x, y: h.y, vx: c * 7, vy: s * 7, wave: 1, t: 0, a: h.ang, hit: new Set() }); snd('splash'); }
   }
-  const hitNode = (q) => { q.hit = 0.14; q.hp--; const ex = S.relics.magnet ? 1 : 0; if (q.k === 'bush') { snd('shake'); puff(q.x, q.y - 0.4, '#8fcc74', 8); } else { snd('rock'); puff(q.x, q.y - 0.2, q.k === 'crystal' ? '#8ff0ff' : q.k === 'chest' ? '#ffd76a' : '#d8ccd4', 6); } if (q.hp > 0) return; if (q.k === 'chest') { q.open = 1; drop('stone', q.x, q.y, 3 + ex); drop('crystal', q.x, q.y, 3 + ex); drop('fruit', q.x, q.y, 2); snd('fanfare'); const pool = Z.RELICS.filter((r) => !S.relics[r.id]); if (pool.length) gain(pool[(Math.random() * pool.length) | 0], q); } else { q.open = 1; q.gone = 1; if (q.k === 'stone') { drop('stone', q.x, q.y, 2 + ex); snd('crunch'); } if (q.k === 'crystal') { drop('crystal', q.x, q.y, 2 + ex); snd('freeze'); } if (q.k === 'bush') drop('fruit', q.x, q.y, 2); } if (S.tut === 0 && q.k === 'stone') S.tut = 1; };
+  const hitNode = (q) => { q.hit = 0.14; q.hp--; const ex = S.relics.magnet ? 1 : 0; if (q.k === 'bush') { snd('shake'); puff(q.x, q.y - 0.4, '#8fcc74', 8); } else { snd('rock'); puff(q.x, q.y - 0.2, q.k === 'crystal' ? '#8ff0ff' : q.k === 'chest' ? '#ffd76a' : '#d8ccd4', 6); } if (q.hp > 0) return; if (q.k === 'chest') { q.open = 1; drop('stone', q.x, q.y, 3 + ex); drop('crystal', q.x, q.y, 3 + ex); drop('fruit', q.x, q.y, 2); snd('fanfare'); const pool = Z.RELICS.filter((r) => !S.relics[r.id]); if (pool.length) gain(pool[(Math.random() * pool.length) | 0], q); } else { q.open = 1; q.gone = 1; if (q.k === 'stone') { drop('stone', q.x, q.y, 3 + ex); snd('crunch'); } if (q.k === 'crystal') { drop('crystal', q.x, q.y, 2 + ex); snd('freeze'); } if (q.k === 'bush') drop('fruit', q.x, q.y, 2); } if (S.tut === 0 && q.k === 'stone') S.tut = 1; };
   const face = (h) => { const c = Math.cos(h.ang), s = Math.sin(h.ang); h.dir = Math.abs(c) > Math.abs(s) * 1.05 ? (c < 0 ? 1 : 2) : s < 0 ? 3 : 0; };
   Z.dash = function () { const h = S.hero; if (h.down > 0 || S.over) return; if (h.dashCd > 0) { h.db = 0.2; return; } h.db = 0; h.atk = 0; h.cd = Math.min(h.cd, 0.1); h.dodge = 0.26; const i = Z.inp, m = Math.hypot(i.x, i.y); const a = m > 0.2 ? Math.atan2(i.y, i.x) : h.ang; h.dash = 0.17; h.dashCd = Z.W.is('xian') ? 0.2 : 0.5; Z.W.dash(); h.da = a; h.ang = a; face(h); h.inv = Math.max(h.inv, 0.24); snd('whoosh'); puff(h.x, h.y, M.depthAt(h.x, h.y) > 0.1 ? '#d8f6ff' : '#f0e4cc', 7); if (S.relics.dash && M.wetTile(tileOf(h))) Z.shock(Z.water([tileOf(h)], 3.6, h.x, h.y), 13, 0.7); };
   Z.inp = { x: 0, y: 0 };
@@ -218,12 +247,28 @@
   }
 
   /* —— 伙伴 —— */
+  // 跟着走的踩着你走过的脚印，一只一只排在后面：不挡你，也不会穿墙
+  const TR = 0.35; const trail = () => { const h = S.hero, T = S.trail || (S.trail = []); const a = T[0]; if (!a) { T.push([h.x, h.y]); return; } const d = Math.hypot(a[0] - h.x, a[1] - h.y); if (d > 6) T.length = 0; if (d > TR) { T.unshift([h.x, h.y]); if (T.length > 40) T.pop(); } };
+  const slot = (n) => { const h = S.hero, T = S.trail || [], q = T[Math.round((1.5 + n * 1.05) / TR)]; if (q) return q; const a = h.ang + Math.PI, d = 1.4 + n * 1.0; return [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d]; };
   function updPet(p, dt, k) {
-    p.t += dt; p.ph += dt * 6; p.cd -= dt; p.hit -= dt; p.pet = 1; if (p.nap) { if (S.phase === 'low' && p.t > 1) { p.nap = 0; p.hp = 90; } return; } const h = S.hero, K = Z.KIN[p.k], pw = S.relics.kin ? 1.6 : 1; let tx = h.x + Math.cos(k * 2.4 + 2.2) * 1.3, ty = h.y + Math.sin(k * 2.4 + 2.2) * 1, sp = 5, near = null, nd = 5; for (const f of S.foes) if (live(f)) { const d = dist(f, p); if (d < nd) { nd = d; near = f; } }
-    if (p.k === 'jelly' && near && nd < 4 && p.cd <= 0) { p.cd = 2.6; const i = tileOf(near); if (M.wetTile(i)) Z.shock(Z.water([i], 2.6, near.x, near.y), 9 * pw, 0.5); else { bolt(p, near); hurtFoe(near, 7 * pw, { c: '#8ff6ff', stun: 0.3 }); snd('zap', { em: 'subtle' }); } p.zap = 0.3; }
-    if (p.k === 'crab') { if (near) { tx = near.x; ty = near.y; if (nd < 1) { sp = 0; if (p.cd <= 0) { p.cd = 0.9; hurtFoe(near, 8 * pw, { kx: 0, ky: 0 }); snd('thud'); } } } else if (S.phase === 'low' && !S.title) { let b = null, bd = 16; if (!p.tg || p.tg.open) { for (const n of S.nodes) if (!n.open && !S.pets.some((o) => o !== p && o.tg === n) && !M.conn[tileOf(n)]) { const d = dist(n, p); if (d < bd) { bd = d; b = n; } } p.tg = b; } if (p.tg) { tx = p.tg.x; ty = p.tg.y + 0.3; sp = 3.4; if (dist(p, p.tg) < 0.8) { sp = 0; if (p.cd <= 0) { p.cd = 1.2; const n = S.tut; hitNode(p.tg); S.tut = n; } } } } }
-    if (p.k === 'turt' && (S.phase === 'rise' || S.phase === 'high')) { const q = (S.paths || [])[k % Math.max(1, (S.paths || []).length)]; const spot = q && q[Math.max(0, q.length - 9)]; if (spot) { tx = spot[0]; ty = spot[1]; sp = 2.6; } if (near && nd < 1.3 && p.cd <= 0) { p.cd = 1.3; hurtFoe(near, 11 * pw, { stun: 0.3 }); snd('thud'); } }
-    const d = Math.hypot(tx - p.x, ty - p.y); if (d > 9 && p.k !== 'turt' && !p.tg) { p.x = h.x; p.y = h.y; } if (d > 0.5 && sp) { walk(p, tx, ty, Math.min(sp, d * 3), dt); p.x += p.vx * dt; p.y += p.vy * dt; p.mv = 1; } else { p.vx = p.vy = 0; p.mv = 0; }
+    p.t += dt; p.ph += dt * 6; p.cd -= dt; p.hit -= dt; p.lvT = (p.lvT || 0) - dt; p.pet = 1; p.act = ''; const h = S.hero;
+    if (p.nap > 0) { p.nap -= dt; p.vx = p.vy = 0; p.mv = 0; if (p.nap <= 0 || S.phase === 'low') { p.nap = 0; p.hp = petHp(p); puff(p.x, p.y, '#ffe27a', 6); } return; }
+    const pw = (S.relics.kin ? 1.6 : 1) * (1 + 0.75 * (p.lv - 1)), war = S.phase === 'rise' || S.phase === 'high', home = p.post || h; let sp = 6.4, near = null, nd = 99;
+    // 只管自己那一片：跟着的看你身边，守着的看它脚下
+    const zone = p.post ? 5 : 6; for (const f of S.foes) if (live(f) && Math.hypot(f.x - home.x, f.y - home.y) < zone) { const d = dist(f, p); if (d < nd) { nd = d; near = f; } }
+    let [tx, ty] = p.post ? [p.post.x, p.post.y] : slot(S.pets.filter((q, i) => i < k && !q.post && !q.nap && q.act !== 'work').length);
+    if (p.k === 'jelly' && near && nd < 5 && p.cd <= 0) { p.cd = 2.3; p.act = 'fight'; const i = tileOf(near); if (M.wetTile(i)) Z.shock(Z.water([i], 2.8, near.x, near.y), 9 * pw, 0.5); else { bolt(p, near); hurtFoe(near, 8 * pw, { c: '#8ff6ff', stun: 0.3 }); snd('zap', { em: 'subtle' }); } p.zap = 0.3; }
+    if (p.k === 'crab') { if (near) { p.act = 'fight'; p.tg = null; tx = near.x; ty = near.y; if (nd < near.r + 0.6) { sp = 0; if (p.cd <= 0) { p.cd = 0.8; hurtFoe(near, 9 * pw, { kx: 0, ky: 0 }); snd('thud'); } } }
+      else if (S.phase === 'low' && !S.title && !p.post) { if (!p.tg || p.tg.open || !S.nodes.includes(p.tg)) { let bd = 15; p.tg = null; for (const n of S.nodes) if (!n.open && n.k !== 'bush' && !M.conn[tileOf(n)]) { const d = Math.hypot(n.x - h.x, n.y - h.y); if (d < bd) { bd = d; p.tg = n; } } } if (p.tg) { p.act = 'work'; tx = p.tg.x; ty = p.tg.y + 0.3; sp = 4.4; if (dist(p, p.tg) < 0.9) { sp = 0; if (p.cd <= 0) { p.cd = 1 / (0.8 + 0.2 * p.lv); const n = S.tut, m = S.drops.length; hitNode(p.tg); S.tut = n; for (const d of S.drops.slice(m)) d.mag = 1; /* 它敲出来的直接飞到你手上 */ } } } } else p.tg = null; }
+    if (p.k === 'turt') { if (war && !p.post) { const q = (S.paths || [])[0], s = q && q[Math.max(0, q.length - 9)]; if (s) { tx = s[0]; ty = s[1]; p.act = 'guard'; } } if (near && nd < near.r + 1.1 && p.cd <= 0) { p.cd = 1.2; hurtFoe(near, 12 * pw, { stun: 0.35 }); snd('thud'); } }
+    const d = Math.hypot(tx - p.x, ty - p.y), far = dist(p, h);
+    // 走丢了（被挡住，或者你跑太远）：在目的地重新冒出来
+    p.lost = d > 1.4 && sp && Math.hypot(p.x - (p.lx || 0), p.y - (p.ly || 0)) < 0.6 * dt ? (p.lost || 0) + dt : 0; p.lx = p.x; p.ly = p.y;
+    if (p.lost > 0.9 || (!p.post && !p.act && far > 11)) { puff(p.x, p.y, '#ffd0e0', 5); p.x = tx; p.y = ty; p.vx = p.vy = 0; p.lost = 0; puff(tx, ty, '#ffd0e0', 6); return; }
+    if (d > 0.35 && sp) { walk(p, tx, ty, Math.min(sp, d * 3.2), dt); p.mv = 1; } else { p.vx *= Math.pow(0.0001, dt); p.vy *= Math.pow(0.0001, dt); p.mv = 0; }
+    // 彼此让开，也给你让开
+    for (const o of S.pets) if (o !== p) { const q = dist(p, o); if (q < 0.85 && q > 0.01) { p.vx += (p.x - o.x) / q * 14 * dt; p.vy += (p.y - o.y) / q * 14 * dt; } } if (far < 0.95 && far > 0.01) { p.vx += (p.x - h.x) / far * 26 * dt; p.vy += (p.y - h.y) / far * 26 * dt; }
+    move(p, p.vx, p.vy, dt);
   }
   const bolt = (a, b) => S.fx.push({ k: 'b', x: a.x, y: a.y - 0.8, x2: b.x, y2: b.y - 0.4, t: 0, d: 0.2, sd: Math.random() * 99 });
 
@@ -231,8 +276,8 @@
   function updB(dt) { eachB((i, x, y, b) => { b.hit = (b.hit || 0) - dt; const px = x + 0.5, py = y + 0.5;
     if (b.v === 'plot') { if (M.wetTile(i)) { if (b.g > 0.05) puff(px, py, '#6fae72', 3); b.g = 0; b.silt = 1; } else if (S.clockOn || S.n > 1) b.g = Math.min(1, b.g + dt / (b.silt ? 15 : 30)); return; }
     if (S.phase === 'low') return; b.t -= dt; if (b.t > 0) return;
-    if (b.v === 'pylon') { const seeds = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (M.inb(x + dx, y + dy)) seeds.push(M.idx(x + dx, y + dy)); const R = 5 + (S.relics.arc ? 3 : 0), d = 12 * (S.relics.arc ? 1.5 : 1), set = Z.water(seeds, R, px, py); if (set.size && Z.shock(set, d, 0.7, true)) { b.t = Z.W.is('tech') ? 1.15 : 2.3; b.on = 0.3; return; } const f = S.foes.filter((e) => live(e) && Math.hypot(e.x - px, e.y - py) < 3).sort((p, q) => dist(p, { x: px, y: py }) - dist(q, { x: px, y: py }))[0]; if (f) { bolt({ x: px, y: py - 0.8 }, f); hurtFoe(f, d * 0.6, { c: '#8ff6ff', stun: 0.3 }); snd('zap', { em: 'subtle' }); b.t = 2; b.on = 0.3; } else b.t = 0.25; }
-    if (b.v === 'statue') { const c = S.foes.filter((e) => live(e) && Math.hypot(e.x - px, e.y - py) < (M.k[i] === 3 ? 9 : 6.2)).sort((p, q) => Math.hypot(p.x - M.CX, p.y - M.CY) - Math.hypot(q.x - M.CX, q.y - M.CY)); if (!c.length) { b.t = 0.2; return; } b.t = Z.W.is('old') ? 0.52 : 1.05; b.on = 0.15; for (let k = 0; k < (S.relics.statue ? 2 : 1); k++) { const f = c[k % c.length], a = Math.atan2(f.y - 0.3 - (py - 1.2), f.x - px) + (k ? 0.12 : 0); S.shots.push({ x: px, y: py - 1.2, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, arrow: 1, t: 0, a }); } snd('twang', { em: 'subtle' }); }
+    if (b.v === 'pylon') { const seeds = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (M.inb(x + dx, y + dy)) seeds.push(M.idx(x + dx, y + dy)); const R = Z.RANGE.pylon + (S.relics.arc ? 3 : 0), d = 12 * (S.relics.arc ? 1.5 : 1), set = Z.water(seeds, R, px, py); if (set.size && Z.shock(set, d, 0.7, true)) { b.t = Z.W.is('tech') ? 1.15 : 2.3; b.on = 0.3; return; } const f = S.foes.filter((e) => live(e) && Math.hypot(e.x - px, e.y - py) < 3.6).sort((p, q) => dist(p, { x: px, y: py }) - dist(q, { x: px, y: py }))[0]; if (f) { bolt({ x: px, y: py - 0.8 }, f); hurtFoe(f, d * 0.6, { c: '#8ff6ff', stun: 0.3 }); snd('zap', { em: 'subtle' }); b.t = 2; b.on = 0.3; } else b.t = 0.25; }
+    if (b.v === 'statue') { const c = S.foes.filter((e) => live(e) && Math.hypot(e.x - px, e.y - py) < (M.k[i] === 3 ? Z.RANGE.hill : Z.RANGE.statue)).sort((p, q) => Math.hypot(p.x - M.CX, p.y - M.CY) - Math.hypot(q.x - M.CX, q.y - M.CY)); if (!c.length) { b.t = 0.2; return; } b.t = Z.W.is('old') ? 0.52 : 1.05; b.on = 0.15; for (let k = 0; k < (S.relics.statue ? 2 : 1); k++) { const f = c[k % c.length], a = Math.atan2(f.y - 0.3 - (py - 1.2), f.x - px) + (k ? 0.12 : 0); S.shots.push({ x: px, y: py - 1.2, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, arrow: 1, t: 0, a }); } snd('twang', { em: 'subtle' }); }
   }); eachB((i, x, y, b) => { if (b.on > 0) b.on -= dt; }); }
 
   /* —— 潮汐 —— */
@@ -246,8 +291,8 @@
   function updTide(dt) {
     if (S.tut === 1 && S.pets.length) S.tut = 2; if (S.tut === 2 && M.B.some((b) => b && (b.v === 'pylon' || b.v === 'statue'))) S.tut = 3; if (S.tut < 3 && S.n > 2) S.tut = 3;
     if (S.clockOn && !S.title) S.pt += dt; /* 自动倒数，不用等玩家按 */ { const e = Math.ceil(Z.eta()); if (e !== S.etaN) { S.etaN = e; if (e === 10) snd('attn'); else if (e > 0 && e <= 5) snd('tick'); } } const H = Z.HIGH(S.n), k = clamp(S.pt / DUR[S.phase], 0, 1), e = k * k * (3 - 2 * k); S.L = S.phase === 'low' ? LOW : S.phase === 'rise' ? LOW + (H - LOW) * e : S.phase === 'high' ? H + Math.sin(S.t * 0.7) * 0.015 : LOW + (H - LOW) * (1 - e); S.night = S.phase === 'low' ? clamp(1 - S.pt / 5, 0, 1) * (S.n > 1 ? 0.35 : 0) : S.phase === 'rise' ? e : S.phase === 'high' ? 1 : 1 - e * 0.65;
-    if ((S.fl = (S.fl || 0) - dt) <= 0) { S.fl = 0.25; M.flood(S.L); } if ((S.rt = (S.rt || 0) - dt) <= 0) { S.rt = 0.7; if (S.phase !== 'low') M.route(props); } M.level(S.L, dt);
-    if (S.phase === 'rise' && S.pt > DUR.rise - 6 || S.phase === 'high') { S.waveT = (S.waveT || 0) + dt; while (S.queue.length && S.queue[0].t < S.waveT) { const q = S.queue.shift(); let [x, y] = edge(q.a, q.row != null ? q.row * 2.6 : rnd(-13, 13)); if (q.air) [x, y] = airSpot(); if (q.k === 'boss') { const [bx, by] = edge(q.a, 0); S.boss = mkBoss(bx, by - 1); S.foes.push(S.boss); snd('rage'); S.shake = 10; U().banner(L('飞碟寄居蟹', 'Saucer hermit'), L('电它 5 下，壳会掀开', 'Shock it 5 times to open its shell')); U().sync(); } else { const f = mkFoe(q.k, x, y); if (Z.W.is('tech')) f.sh = 2; if (q.air) { f.up = 0.9; f.upD = 1; f.stun = 0.9; S.fx.push({ k: 'ab', x, y, r: 1.2, small: 1, t: 0, d: 0.95 }); snd('warp', { em: 'subtle' }); } S.foes.push(f); } } if (S.phase === 'high') { const left = S.queue.length || S.foes.some(live); if (!left && (!S.bossDue || (S.boss && S.boss.st === 'gone'))) { if ((S.endT = (S.endT || 0) + dt) > 1.6) { S.endT = 0; setPhase('fall'); } } else if (S.pt > DUR.high && !S.bossDue) setPhase('fall'); return; } }
+    if ((S.fl = (S.fl || 0) - dt) <= 0) { S.fl = 0.25; M.flood(S.L); } if (S.rf > 0 && (S.rf -= dt) <= 0) { S.rf = 0; S.rt = 0.7; refresh(); } /* 连着铺的时候等手停下再算一次路线，不顿 */ if ((S.rt = (S.rt || 0) - dt) <= 0) { S.rt = 0.7; if (S.phase !== 'low') M.route(props); } M.level(S.L, dt);
+    if (S.phase === 'rise' && S.pt > DUR.rise - 6 || S.phase === 'high') { S.waveT = (S.waveT || 0) + dt; while (S.queue.length && S.queue[0].t < S.waveT) { const q = S.queue.shift(); let [x, y] = edge(q.a, q.row != null ? q.row * 2.6 : rnd(-13, 13)); if (q.air) [x, y] = airSpot(); if (q.k === 'boss') { const [bx, by] = edge(q.a, 0); S.boss = mkBoss(bx, by - 1); S.foes.push(S.boss); snd('rage'); S.shake = 10; U().banner(L('飞碟寄居蟹', 'Saucer hermit'), L('电它 5 下，壳会掀开', 'Shock it 5 times to open its shell')); U().sync(); } else { const f = mkFoe(q.k, x, y); if (q.row != null) f.off = q.row * 0.8; if (Z.W.is('tech')) f.sh = 2; if (q.air) { f.up = 0.9; f.upD = 1; f.stun = 0.9; S.fx.push({ k: 'ab', x, y, r: 1.2, small: 1, t: 0, d: 0.95 }); snd('warp', { em: 'subtle' }); } S.foes.push(f); } } if (S.phase === 'high') { const left = S.queue.length || S.foes.some(live); if (!left && (!S.bossDue || (S.boss && S.boss.st === 'gone'))) { if ((S.endT = (S.endT || 0) + dt) > 1.6) { S.endT = 0; setPhase('fall'); } } else if (S.pt > DUR.high && !S.bossDue) setPhase('fall'); return; } }
     if (k >= 1 && S.clockOn) { if (S.phase === 'fall') { if (!S.pick) { S.pick = 1; U().worlds(); } } else setPhase(ORDER[ORDER.indexOf(S.phase) + 1]); }
   }
   const gain = (Z.gain = (q, at) => { S.relics[q.id] = 1; if (q.id === 'shell') { S.hero.max += 2; S.hero.hp = S.hero.max; S.core = Math.min(S.coreMax, S.core + 40); } if (at) say(at.x, at.y - 1.2, L(...q.n), '#ffe27a', 1); U().toast(L('海底遗物「' + q.n[0] + '」：' + q.d[0], q.n[1] + ': ' + q.d[1]), 5); U().sync(); });
@@ -258,7 +303,7 @@
 
   const updMisc = (dt) => {
     const h = S.hero; S.drops = S.drops.filter((d) => { d.t += dt; d.vz -= 14 * dt; d.z += d.vz * dt; if (d.z < 0) { d.z = 0; d.vz *= -0.35; d.vx *= 0.5; d.vy *= 0.5; } const q = dist(d, h), R = S.relics.magnet ? 7 : 2.4; if (d.t > 0.45 && (q < R || d.mag) && h.down <= 0) { const s = 9 + d.t * 4; d.vx = ((h.x - d.x) / q) * s; d.vy = ((h.y - 0.3 - d.y) / q) * s; } d.x += d.vx * dt; d.y += d.vy * dt; if (d.t > 0.45 && q < 0.45) { S.res[d.k]++; snd(d.k === 'fruit' ? 'pick' : 'coin'); U().bump(d.k); return false; } return true; });
-    for (const p of S.pets) if (p.k === 'crab') for (const d of S.drops) if (d.t > 0.6 && dist(d, p) < 1.6 && dist(d, h) > 3) { d.x = h.x; d.y = h.y; }
+    for (const p of S.pets) if (p.k === 'crab') for (const d of S.drops) if (d.t > 0.6 && dist(d, p) < 1.6) d.mag = 1;
     S.shots = S.shots.filter((b) => { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.foe) { if (dist(b, h) < 0.5) { hurtHero(1, b); return false; } return b.t < 2.4; } if (b.wave) { for (const f of S.foes) if (live(f) && !b.hit.has(f) && dist(f, b) < 1.4) { b.hit.add(f); hurtFoe(f, 10, { kx: b.vx, ky: b.vy, stun: 0.5 }); } return b.t < 0.55; } for (const f of S.foes) if (live(f) && Math.hypot(f.x - b.x, f.y - (f.boss ? 1.2 : 0.4) - b.y) < f.r + 0.2) { hurtFoe(f, b.d || 9, { arrow: 1, kx: b.vx * 0.12, ky: b.vy * 0.12 }); snd('ahit'); return false; } return b.t < 0.75; });
     S.fx = S.fx.filter((f) => { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vz -= 9 * dt; f.z = Math.max(0, f.z + f.vz * dt); } return f.t < f.d; }); S.tele = S.tele.filter((t) => (t.t += dt) < t.d); S.nodes = S.nodes.filter((n) => { n.hit -= dt; return !n.gone; }); S.foes = S.foes.filter((f) => f.st !== 'gone');
   };
