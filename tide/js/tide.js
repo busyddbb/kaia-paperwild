@@ -104,11 +104,15 @@
   };
   // 石头、晶石、果丛挡在格子上：直接敲掉，材料照给
   const sweep = (x, y) => { for (const n of S.nodes) if (!n.open && n.k !== 'chest' && Math.floor(n.x) === x && Math.floor(n.y) === y) { n.hp = 0; hitNode(n); } };
+  // 撤销：一划算一步，材料原样退回来
+  const note = (i, b, dig) => { const a = S.und && S.und[S.und.length - 1]; if (a) a.push([i, b, dig]); };
+  Z.mark = () => { S.und = (S.und || []).filter((a) => a.length).slice(-20); S.und.push([]); };
+  Z.undo = () => { let a; while ((a = (S.und || []).pop()) && !a.length); if (!a) return false; for (const [i, b, dig] of a.reverse()) { const c = Z.TOOL[b.v].c; if (!dig) { if (M.B[i] !== b) continue; for (const r in c) S.res[r] += c[r]; M.B[i] = null; } else { if (M.B[i] || Z.lack(b.v)) continue; for (const r in c) S.res[r] -= c[r]; M.B[i] = b; } M.paintTile(i % MW, (i / MW) | 0); puff(i % MW + 0.5, ((i / MW) | 0) + 0.5, '#d8c8b0', 3); } snd('dig'); M.flood(S.L); S.rf = 0.16; U().sync(); return true; };
   Z.build = function (x, y, quiet, tool) {
     const id = tool || S.tool; if (!id) return false; const ok = Z.can(id, x, y); if (ok !== 1) { if (ok && !quiet) { U().toast(ok); snd('err'); } return false; }
     const i = M.idx(x, y), px = x + 0.5, py = y + 0.5;
-    if (id === 'dig') { const b = M.B[i], c = Z.TOOL[b.v].c; for (const r in c) S.res[r] += c[r]; M.B[i] = null; M.paintTile(x, y); puff(px, py, '#d8c8b0', 6); snd('dig'); }
-    else { sweep(x, y); const c = Z.TOOL[id].c; for (const r in c) S.res[r] -= c[r]; M.B[i] = { v: id, hp: Z.TOOL[id].hp, max: Z.TOOL[id].hp, t: rnd(0, 1), g: 0, born: S.t }; M.paintTile(x, y); snd(id === 'ditch' ? 'dig' : id === 'plot' ? 'plant' : 'place'); puff(px, py + 0.3, id === 'pylon' ? '#8ff0e4' : '#e8d8c0', 7); if (S.tut === 2 && (id === 'pylon' || id === 'statue')) S.tut = 3; S.built = (S.built || 0) + 1; }
+    if (id === 'dig') { const b = M.B[i], c = Z.TOOL[b.v].c; for (const r in c) S.res[r] += c[r]; M.B[i] = null; note(i, b, 1); M.paintTile(x, y); puff(px, py, '#d8c8b0', 6); snd('dig'); }
+    else { sweep(x, y); const c = Z.TOOL[id].c; for (const r in c) S.res[r] -= c[r]; M.B[i] = { v: id, hp: Z.TOOL[id].hp, max: Z.TOOL[id].hp, t: rnd(0, 1), g: 0, born: S.t }; note(i, M.B[i]); M.paintTile(x, y); snd(id === 'ditch' ? 'dig' : id === 'plot' ? 'plant' : 'place'); puff(px, py + 0.3, id === 'pylon' ? '#8ff0e4' : '#e8d8c0', 7); if (S.tut === 2 && (id === 'pylon' || id === 'statue')) S.tut = 3; S.built = (S.built || 0) + 1; }
     M.flood(S.L); S.rf = 0.16; U().sync(); return true;
   };
   // 盖好的也能整座搬走：血量、长到一半的菜都带着
