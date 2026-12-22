@@ -53,8 +53,8 @@ export function fx(m, o = {}) {
       .replace('#include <opaque_fragment>', `
       {vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz);vec3 A=diffuseColor.rgb;
       outgoingLight+=A*lamps(vWP,N);
-      float bm=beamAt(vWP)*uNight;outgoingLight+=A*vec3(1.,.86,.55)*bm*(1.15+.8*max(0.,N.y*.4+.3));
-      ${o.rim === 0 ? '' : 'float rm=pow(1.-max(0.,dot(N,normalize(uCam-vWP))),3.);outgoingLight+=A*rm*uRim*mix(vec3(.9,1.,1.1),vec3(.45,.6,1.2),uNight);'}
+      float bm=beamAt(vWP)*uNight;outgoingLight+=A*vec3(1.,.80,.42)*bm*(.42+.3*max(0.,N.y*.4+.3));
+      ${o.rim === 0 ? '' : 'float rm=pow(1.-max(0.,dot(N,normalize(uCam-vWP))),3.);outgoingLight+=A*rm*uRim*mix(vec3(.9,1.,1.1),vec3(.8,.75,1.15),uNight);'}
       #ifdef KIT
       outgoingLight+=vColor.rgb*vM.y*mix(.35,1.35,uNight);
       outgoingLight=mix(outgoingLight,vec3(.045,.03,.10)+vec3(.02,.03,.08)*uNight,vM.x);
@@ -63,10 +63,10 @@ export function fx(m, o = {}) {
       #ifdef IFX
       {float lu=dot(outgoingLight,vec3(.3,.59,.11));float fr=pow(1.-max(0.,dot(N,normalize(uCam-vWP))),2.);
       outgoingLight=mix(outgoingLight,vec3(.34,.78,1.)*(.35+lu*1.5)+vec3(.7,.95,1.)*fr*.8,vFx.y*.82);outgoingLight=mix(outgoingLight,vec3(.62,.57,.55)*(.18+lu*1.35),vFx.z*.92);
-      outgoingLight=mix(outgoingLight,outgoingLight*.7+vec3(1.,.12,.2)*(.55+fr),max(0.,vFx.w));outgoingLight+=vec3(.95,.34,1.)*(fr*.75+lu*.14+.02)*max(0.,-vFx.w);outgoingLight=mix(outgoingLight,outgoingLight*.75+vec3(.72,.64,.66),clamp(vFx.x,0.,1.)*.95);}
+      outgoingLight=mix(outgoingLight,outgoingLight*.7+vec3(1.,.12,.2)*(.55+fr),max(0.,vFx.w));outgoingLight+=vec3(1.,.72,.60)*(fr*.6+lu*.05)*max(0.,-vFx.w);outgoingLight=mix(outgoingLight,outgoingLight*1.55+vec3(.40,.17,.10)*(.45+fr*1.4),clamp(vFx.x,0.,1.)*.95);}
       #endif
       ${o.water === 0 ? '' : `vec4 LQ=lvAt(vWP.xz);float wd=LQ.r-vWP.y;if(vWP.x<0.||vWP.z<0.||vWP.x>uMap.x||vWP.z>uMap.y)wd=uTgt.y*0.+${'lvAt(vec2(1.,1.)).r'}-vWP.y;
-      if(wd>0.){float k=1.-exp(-wd*.62);vec3 cs=vec3(.75,1.,.92)*caus(vWP.xz+wd*.4)*max(0.,N.y)*exp(-wd*.5)*smoothstep(0.,.2,wd);outgoingLight+=A*cs*mix(1.35,.4,uNight);outgoingLight*=mix(vec3(1.),vec3(.45,.86,.9),min(1.,wd*1.1));outgoingLight=mix(outgoingLight,mix(uShal*.5,uDeep,min(1.,wd*.32))*mix(1.,.2,uNight),k);}
+      if(wd>0.){float k=1.-exp(-wd*.62);vec3 cs=vec3(.75,1.,.92)*caus(vWP.xz+wd*.4)*max(0.,N.y)*exp(-wd*.5)*smoothstep(0.,.2,wd);outgoingLight+=A*cs*mix(.80,.20,uNight);outgoingLight*=mix(vec3(1.),vec3(.45,.86,.9),min(1.,wd*1.1));outgoingLight=mix(outgoingLight,mix(uShal*.5,uDeep,min(1.,wd*.32))*mix(1.,.5,uNight),k);}
       else{outgoingLight*=mix(.66,1.,smoothstep(0.,.16,-wd+(1.-smoothstep(-3.,-.5,wd))));}`}
       outgoingLight=fogged(outgoingLight,vWP);}
       #include <opaque_fragment>`).replace('#include <fog_fragment>', '');
@@ -108,7 +108,7 @@ const kitM = (o, p) => { const m = new V.MeshStandardMaterial(Object.assign({ ve
 export const MAT = { kit: kitM({}), occ: kitM({ occ: 1 }), big: kitM({ occ: 2 }), gloss: kitM({}, { roughness: 0.34 }), sway: kitM({ wind: 'aM.z', push: 1 }), inst: kitM({ def: { IFX: 1 } }, { roughness: 0.55 }), glow: null };
 /* —— 实例池：一种模型一次画完，敌人、石头、建筑都走这里 —— */
 export class Pool {
-  constructor(scene, geo, max, mat, o = {}) { this.g = geo.clone ? geo : geo; const f = (this.f = new V.InstancedBufferAttribute(new Float32Array(max * 4), 4)); this.g.setAttribute('aFx', f); const m = (this.m = new V.InstancedMesh(this.g, mat || MAT.inst, max)); m.castShadow = o.cast !== 0; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.n = 0; this.max = max; scene.add(m); }
+  constructor(scene, geo, max, mat, o = {}) { this.g = geo.clone ? geo : geo; const f = (this.f = new V.InstancedBufferAttribute(new Float32Array(max * 4), 4)); this.g.setAttribute('aFx', f); const m = (this.m = new V.InstancedMesh(this.g, mat || MAT.inst, max)); m.castShadow = o.cast !== 0; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.n = 0; this.max = max; scene.add(m); if (o.ink) { const k = (this.k = new V.InstancedMesh(this.g, o.ink, max)); k.instanceMatrix = m.instanceMatrix; k.frustumCulled = false; k.count = 0; scene.add(k); } }
   begin() { this.n = 0; } put(mx, a = 0, b = 0, c = 0, d = 0) { if (this.n >= this.max) return; this.m.setMatrixAt(this.n, mx); this.f.setXYZW(this.n, a, b, c, d); this.n++; }
-  end() { this.m.count = this.n; this.m.visible = this.n > 0; if (this.n) { this.m.instanceMatrix.needsUpdate = true; this.f.needsUpdate = true; } }
+  end() { this.m.count = this.n; this.m.visible = this.n > 0; if (this.k) { this.k.count = this.n; this.k.visible = this.n > 0; } if (this.n) { this.m.instanceMatrix.needsUpdate = true; this.f.needsUpdate = true; } }
 }

@@ -1,3 +1,5 @@
 backup/
 node_modules/
 .DS_Store
+tide/sculpt/out/
+__pycache__/

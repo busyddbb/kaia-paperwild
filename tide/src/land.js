@@ -51,22 +51,22 @@ export function makeWater(scene, lite) {
     vec4 a=texture2D(tN,P*.052+vec2(uT*.011,uT*.007)),b=texture2D(tN,P*.13-vec2(uT*.016,-uT*.012)),c=texture2D(tN,P*.4+vec2(-uT*.03,uT*.024));
     float w=(a.b-.5)*1.1+(b.b-.5)*.8;vec2 e=vec2(.35,0.);float wx=texture2D(tN,(P+e.xy)*.13-vec2(uT*.016,-uT*.012)).b+texture2D(tN,(P+e.xy)*.4+vec2(-uT*.03,uT*.024)).b*.5,wz=texture2D(tN,(P+e.yx)*.13-vec2(uT*.016,-uT*.012)).b+texture2D(tN,(P+e.yx)*.4+vec2(-uT*.03,uT*.024)).b*.5,w0=b.b+c.b*.5;
     vec3 N=normalize(vec3((w0-wx)*1.1,1.,(w0-wz)*1.1)),E=normalize(uCam-vWP);
-    float dk=1.-exp(-d*.85);vec3 co=mix(uShal,uDeep,dk);co=mix(co,co*1.22,smoothstep(.02,.35,w));co*=mix(1.,.32,uNight);
-    float fr=pow(1.-max(0.,dot(N,E)),4.);vec3 sky=mix(uFog*1.05,vec3(.10,.16,.36),uNight);co=mix(co,sky,fr*.75);
+    float dk=1.-exp(-d*.85);vec3 co=mix(uShal,uDeep,dk);co=mix(co,co*1.22,smoothstep(.02,.35,w));co*=mix(1.,.60,uNight);
+    float fr=pow(1.-max(0.,dot(N,E)),4.);vec3 sky=mix(uFog*1.05,vec3(.42,.36,.56),uNight);co=mix(co,sky,fr*.75);
     // 陡岸和石头边：看看周围是不是陆地
     float nr=9.;if(inn){for(int i=0;i<6;i++){float t=float(i)*1.0472+.3;vec2 o=vec2(cos(t),sin(t));nr=min(nr,LQ.r-hAt(P+o*.42));nr=min(nr,LQ.r-hAt(P+o*.2)+.04);}}
     float sh=min(d*1.0,max(0.,nr+.16)*1.1+.02);
-    float n=b.b*.6+c.b*.4;float nk=mix(1.,.55,uNight);float edge=1.-smoothstep(.05*nk,.10*nk,sh+(n-.5)*.18);float bd=sin(sh*17.-uT*1.5+a.b*9.)*.5+.5;float band=smoothstep(.72,.8,bd*(1.-smoothstep(.06,.62,sh))+(n-.5)*.35);float foam=max(edge,band*mix(.8,.5,uNight));
-    float op=smoothstep(.6,.66,a.b*.5+b.b*.5)*smoothstep(.13,.02,c.r)*.0;float cr=smoothstep(.69,.72,b.b+(c.b-.5)*.34)*smoothstep(.62,.7,a.b+.12)*smoothstep(.5,1.4,d)*.26;foam=max(foam,cr*(1.-uNight*.75));
-    vec3 fc=mix(uFoam,vec3(.16,.92,1.08)*(1.0+.4*sin(uT*2.+P.x*.6+P.y*.4)),uNight);
+    float n=b.b*.6+c.b*.4;float nk=mix(1.,.55,uNight);float edge=1.-smoothstep(.05*nk,.10*nk,sh+(n-.5)*.18);float bd=sin(sh*17.-uT*1.5+a.b*9.)*.5+.5;float band=smoothstep(.72,.8,bd*(1.-smoothstep(.06,.62,sh))+(n-.5)*.35);float foam=max(edge,band*mix(.7,.35,uNight));
+    float op=smoothstep(.6,.66,a.b*.5+b.b*.5)*smoothstep(.13,.02,c.r)*.0;float cr=smoothstep(.69,.72,b.b+(c.b-.5)*.34)*smoothstep(.62,.7,a.b+.12)*smoothstep(.5,1.4,d)*.15;foam=max(foam,cr*(1.-uNight*.75));
+    vec3 fc=mix(uFoam,vec3(.62,.86,.98)*(.86+.14*sin(uT*2.+P.x*.6+P.y*.4)),uNight);
     // 太阳 / 月亮在水上的碎光
     vec3 Hv=normalize(E+uSun);float spc=pow(max(0.,dot(normalize(vec3(N.x*1.6,N.y,N.z*1.6)),Hv)),160.);co+=uSunC*spc*mix(2.2,.42,uNight);vec2 gc=fract(P*5.)-.5;float gl=step(.955,hsh(floor(P*5.)))*smoothstep(.75,1.,sin(uT*3.+hsh(floor(P*5.)+3.)*40.))*smoothstep(.45,.6,a.b)*(smoothstep(.05,0.,abs(gc.x))*smoothstep(.3,0.,abs(gc.y))+smoothstep(.05,0.,abs(gc.y))*smoothstep(.3,0.,abs(gc.x)));co+=gl*1.1*mix(vec3(1.),vec3(.5,.9,1.),uNight);
-    float al=mix(.2,.86,1.-exp(-d*1.5));al=max(al,fr*.8);co+=co*lamps(vWP,vec3(0.,1.,0.))*1.6+lamps(vWP,vec3(0.,1.,0.))*.10;
-    float bm=beamAt(vWP)*uNight;co+=vec3(1.,.85,.55)*bm*(.16+.34*smoothstep(.52,.7,b.b));
+    float al=mix(mix(.2,.42,uNight),.88,1.-exp(-d*1.5));al=max(al,fr*.8);co+=co*lamps(vWP,vec3(0.,1.,0.))*1.6+lamps(vWP,vec3(0.,1.,0.))*.10;
+    float bm=beamAt(vWP)*uNight;co+=vec3(1.,.80,.45)*bm*(.05+.22*smoothstep(.54,.7,b.b));
     co=mix(co,fc,foam*mix(.94,.85,uNight));al=max(al,foam*.95);
     // 冰、电
     if(LQ.a>.01){vec4 ic=texture2D(tN,P*.1);float k=smoothstep(.15,.5,LQ.a+(ic.b-.5)*.4);vec3 I=mix(vec3(.62,.86,1.),vec3(.95,1.,1.),smoothstep(.0,.1,ic.r))*mix(vec3(1.),vec3(.34,.5,.72),uNight);I=mix(mix(vec3(1.2),vec3(.7,.95,1.1),uNight),I,smoothstep(.02,.07,ic.r));co=mix(co,I,k*.9);al=max(al,k*.92);}
-    if(LQ.g>.01){vec2 z=P*.34+vec2(floor(uT*14.)*.37,floor(uT*14.)*.21);float l=pow(1.-texture2D(tN,z).r,14.)+pow(1.-texture2D(tN,z*1.9+.3).r,18.)*.7;co+=vec3(.35,1.1,1.5)*(l*1.7+.1)*LQ.g;al=max(al,LQ.g*(l+.15));}
+    if(LQ.g>.01){vec2 z=P*.34+vec2(floor(uT*14.)*.37,floor(uT*14.)*.21);float l=pow(1.-texture2D(tN,z).r,14.)+pow(1.-texture2D(tN,z*1.9+.3).r,18.)*.7;l*=smoothstep(.42,.68,b.b*.6+a.b*.5);co+=vec3(.35,1.05,1.35)*(l*1.15+.05)*LQ.g;al=max(al,LQ.g*(l*.8+.08));}
     if(LQ.b>.01){float q=smoothstep(.45,.55,fract((P.x+P.y)*1.2-uT*.5));co=mix(co,vec3(.35,.7,1.),LQ.b*.35*q);}
     float df=length(P-uTgt.xz);float f=smoothstep(uFogR.x,uFogR.y,df);co=mix(co,uFog,f);al=mix(al,1.,smoothstep(20.,40.,df));gl_FragColor=vec4(co,al);}` });
   delete m.uniforms.NL; const a = new V.Mesh(g, m), b = new V.Mesh(fg, m); a.frustumCulled = b.frustumCulled = false; a.renderOrder = 2; b.renderOrder = 1; scene.add(a, b); return { a, b, m };
@@ -74,8 +74,8 @@ export function makeWater(scene, lite) {
 
 /* —— 草、花、海底的小东西：按 12 格一块分开，看不见的不画 —— */
 const CH = 12; const chunks = (list, mk) => { const o = {}; for (const q of list) { const k = ((q.x / CH) | 0) + '_' + ((q.z / CH) | 0); (o[k] = o[k] || []).push(q); } return Object.values(o).map(mk); };
-const inst = (scene, geo, mat, list, o = {}) => chunks(list, (l) => { const m = new V.InstancedMesh(geo, mat, l.length), X = new V.Matrix4(), q = new V.Quaternion(), e = new V.Euler(), p = new V.Vector3(), s = new V.Vector3(); l.forEach((t, i) => { p.set(t.x, t.y == null ? M.hy(t.x, t.z) : t.y, t.z); q.setFromEuler(e.set(t.rx || 0, t.r || 0, t.rz || 0)); s.set(t.s, t.s * (t.sy || 1), t.s); m.setMatrixAt(i, X.compose(p, q, s)); if (t.c) m.setColorAt(i, col(t.c)); }); m.castShadow = !!o.cast; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 1; scene.add(m); return m; });
-export { inst };
+const inst = (scene, geo, mat, list, o = {}) => chunks(list, (l) => { const m = new V.InstancedMesh(geo, mat, l.length), X = new V.Matrix4(), q = new V.Quaternion(), e = new V.Euler(), p = new V.Vector3(), s = new V.Vector3(); l.forEach((t, i) => { p.set(t.x, t.y == null ? M.hy(t.x, t.z) : t.y, t.z); q.setFromEuler(e.set(t.rx || 0, t.r || 0, t.rz || 0)); s.set(t.s, t.s * (t.sy || 1), t.s); m.setMatrixAt(i, X.compose(p, q, s)); (t.h = t.h || []).push([m, i]); if (t.c) m.setColorAt(i, col(t.c)); }); m.castShadow = !!o.cast; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += o.cast ? 3 : 1; scene.add(m); return m; });
+export { inst }; export const flora = { g: [], f: [] };
 export function makeFlora(scene, blocked, lite) {
   const R = rng(5), free = (x, z) => !blocked(x, z) && !M.FLOOR.some((f) => Math.hypot(f[0] - x, f[1] - z) < f[2]), sp = (x, z, c) => M.SP[(((z * M.T) | 0) * M.PW + ((x * M.T) | 0)) * 4 + c] / 255, kk = (x, z) => M.K[((z * M.T) | 0) * M.PW + ((x * M.T) | 0)];
   // 草：一丛五片叶子
@@ -84,7 +84,7 @@ export function makeFlora(scene, blocked, lite) {
   const gm = fx(new V.MeshLambertMaterial({ side: V.DoubleSide }), { vhead: GRASS + 'attribute float aw;varying vec3 vG;', vert: 'vec2 gp=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);vG=grassC(gp,smoothstep(3.6,4.2,instanceMatrix[3][1]));vG=mix(vG*.8,vG*1.22+vec3(.03,.04,0.),aw);', fhead: 'varying vec3 vG;', frag: 'diffuseColor.rgb=vG;', wind: 'aw*.16', push: 1, rim: 0 });
   const obc = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { obc(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;'); };
   const gl = [], fl = [], N = lite ? 6500 : 13000; for (let g = 0; g < N * 6 && gl.length < N; g++) { const x = 5 + R() * 62, z = 10 + R() * 44, k = kk(x, z); if ((k !== 2 && k !== 3) || sp(x, z, 0) < 0.56 || sp(x, z, 1) > 0.5 || !free(x, z)) continue; const v = M.vn(x, z, 2.4, 40); if (R() > ss(0.3, 0.62, v) * 0.85 + 0.15) continue; gl.push({ x, z, s: 0.75 + v * 0.7 + R() * 0.25, r: R() * 6 }); if (R() < 0.05 && M.vn(x, z, 3, 41) > 0.52) for (let q = 0; q < 3; q++) fl.push({ x: x + R() * 0.7 - 0.35, z: z + R() * 0.7 - 0.35, s: 0.8 + R() * 0.5, r: R() * 6, c: ['#ffffff', '#ffc2d8', '#ffe27a', '#c9c2ff', '#ff9a86'][(M.vn(x, z, 5, 42) * 5) | 0] }); }
-  inst(scene, gg, gm, gl); const F = new Kit(3); F.cyl(0.012, 0.016, 0.26, '#5fae58', 0, 0.13, 0, { n: 5, w: 0.1 }); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; F.sph(0.05, '#ffffff', Math.cos(a) * 0.055, 0.27, Math.sin(a) * 0.055, { s: [1.05, 0.4, 0.7], r: [0, -a, 0.25], n: 6, w: 0.1, ao: 0 }); } F.sph(0.034, '#ffd05a', 0, 0.285, 0, { n: 6, em: 0.2 }); inst(scene, F.geo(), MAT.sway, fl);
+  flora.g = gl; flora.f = fl; inst(scene, gg, gm, gl); const F = new Kit(3); F.cyl(0.012, 0.016, 0.26, '#5fae58', 0, 0.13, 0, { n: 5, w: 0.1 }); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; F.sph(0.05, '#ffffff', Math.cos(a) * 0.055, 0.27, Math.sin(a) * 0.055, { s: [1.05, 0.4, 0.7], r: [0, -a, 0.25], n: 6, w: 0.1, ao: 0 }); } F.sph(0.034, '#ffd05a', 0, 0.285, 0, { n: 6, em: 0.2 }); inst(scene, F.geo(), MAT.sway, fl);
   // 海床：珊瑚、海草、海星、贝壳、鹅卵石
   const bed = (n, f, rule) => { const o = []; for (let g = 0; g < n * 30 && o.length < n; g++) { const x = 3 + R() * 66, z = 12 + R() * 46, k = kk(x, z), h = M.hy(x, z); if (k > 1 || !free(x, z) || !rule(x, z, h, k)) continue; o.push(Object.assign({ x, z, r: R() * 6, s: 0.7 + R() * 0.7 }, f ? f(x, z) : {})); } return o; };
   const lane = (x, z) => M.LANES.some((l) => l.c.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.3)), cq = (x, z) => M.vn(x, z, 4, 44);

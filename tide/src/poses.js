@@ -8,6 +8,12 @@ export const HOLD = {
   hammer: (p, w) => ({ Ax: -6 + (p.Ax || 0) * 0.16, Ae: -96, Az: 30, wr: -116, wz: -62, Bx: (p.Bx || 0) * 0.8 }),
   staff: (p, w) => ({ Ax: -14 + (p.Ax || 0) * 0.2, Ae: -76, Az: 34, wr: -92, wz: -44 }),
   ray: (p, w) => ({ Ax: -22 + (p.Ax || 0) * 0.2, Ae: -56, Az: 10, wr: 0 }),
+  fist: (p) => ({ Ax: -20 + (p.Ax || 0) * 0.5, Ae: -78, Az: 20, Bx: -26 + (p.Bx || 0) * 0.5, Be: -84, Bz: 14 }),
+  xbow: (p) => ({ Ax: -32 + (p.Ax || 0) * 0.14, Ae: -52, Az: 6, Bx: -48 + (p.Bx || 0) * 0.1, Be: -50, Bz: -16, wr: 4 }),
+  fan: (p) => ({ Ax: -28 + (p.Ax || 0) * 0.25, Ae: -92, Az: 26, wr: -34, wz: 12 }),
+  potion: (p) => ({ Ax: -16 + (p.Ax || 0) * 0.25, Ae: -84, Az: 22, wr: 80 }),
+  orb: (p) => ({ Ax: -24 + (p.Ax || 0) * 0.2, Ae: -58, Az: 12, wr: 0 }),
+  guitar: (p) => ({ Ax: -10 + (p.Ax || 0) * 0.16, Ae: -98, Az: 28, wr: -118, wz: -58, Bx: (p.Bx || 0) * 0.8 }),
 };
 export const POSE = {
   idle: (i) => { const a = i / 8 * 2 * PI, b = S(a); return { by: b * 0.018, hup: S(a - 0.6) * 0.014, hz: S(a - 0.4) * 1.6, Az: 13 + b * 3, Bz: 13 + b * 3, Ae: -16, Be: -16, prop: i * 15, face: i === 6 ? 'blink' : 'idle' }; },
@@ -19,6 +25,16 @@ export const POSE = {
   smash: (u, h, v) => { const k = u < h ? u / h : 1, e = k * k, r = u < h ? 0 : (u - h) / (1 - h); if (u < h) return { Ax: -60 - 135 * k, Az: 4, Ae: -30 + 10 * k, Bx: -50 - 135 * k, Bz: 4, Be: -30, cy: v === 1 ? 20 * k : -12 * k, lean: -6 - 14 * k, hx: 8, y: (v === 2 ? 0.75 : 0.16) * S(k * PI * 0.55), Lx: -18 * k, Lk: 30 * k, Mx: 16 * k, Mk: 24 * k, wr: -20 + 40 * e, face: 'focus' }; const q = 1 - r * r; return { Ax: -42 * q - 12, Az: 4, Ae: -4 - 14 * r, Bx: -36 * q - 8, Bz: 6, Be: -12, lean: 30 * q, cy: 6 * q, hx: -18 * q, by: -0.16 * q, Lx: -34 * q, Lk: 30 * q, Mx: 28 * q, Mk: 6, wr: -14 * q, face: 'focus' }; },
   // 开炮：往后一顿
   fire: (u) => { const k = Math.pow(1 - u, 2); return { Ax: -84 - 9 * k, Az: -4, Ae: -4 - 15 * k, Bx: -66 - 8 * k, Bz: -26, Be: -34, lean: -4 - 16 * k, cy: 10 + 8 * k, hx: 4 + 4 * k, Lx: -16, Lk: 10, Mx: 22, by: -0.04 - 0.05 * k, face: 'focus' }; },
+  // 飞拳：扭腰一记直拳，打完人往后仰
+  punch: (u) => lerp([[0, { Ax: 46, Az: 30, Ae: -96, cy: -52, lean: -6, hy: 30, Lx: 18, Mx: -20, Bx: -70, Be: -40, by: -0.06 }], [0.3, { Ax: -98, Az: -10, Ae: 0, cy: 44, lean: 20, hy: -22, Lx: -34, Lk: 18, Mx: 34, Bx: 46, Be: -70, by: -0.12 }], [0.62, { Ax: -92, Az: -6, Ae: -4, cy: 36, lean: 10, hy: -18, Lx: -28, Lk: 14, Mx: 28, Bx: 38, Be: -70, by: -0.08 }], [1, { Ax: -70, Az: 4, Ae: -14, cy: 14, lean: -4, hy: -8, Lx: -14, Mx: 14, Bx: 0, Be: -40 }]], u),
+  // 折扇：横着一扇，第三下原地转一圈
+  fan: (u, v) => { const k = Math.min(1, u * 1.9), e = 1 - Math.pow(1 - k, 3), d = v === 1 ? -1 : 1, z = 1 - Math.max(0, (u - 0.7) / 0.3); return { Ax: -84, Az: d > 0 ? 82 - 128 * e : -46 + 128 * e, Ae: -10 - 16 * (1 - e), cy: d * (-44 + 92 * e) * z, yaw: v === 2 ? 360 * e : 0, lean: 6 + 8 * e, hy: d * (26 - 50 * e) * z, Bx: -20 + 50 * e, Bz: 46, Be: -50, Lx: -26 * e, Lk: 12 * e, Mx: 26 * e, y: v === 2 ? 0.26 * S(k * PI) : 0, wr: 6, wz: 0, face: 'focus' }; },
+  // 药瓶：抡圆了扔出去
+  toss: (u) => lerp([[0, { Ax: -178, Az: 18, Ae: -78, cy: -30, lean: -14, hx: 8, Lx: 14, Mx: -14, Bx: -80, Be: -20, wr: 40 }], [0.4, { Ax: -76, Az: -8, Ae: 0, cy: 30, lean: 22, hx: -10, Lx: -32, Lk: 18, Mx: 32, Bx: 40, Be: -40, by: -0.08 }], [0.7, { Ax: -48, Az: -16, Ae: -4, cy: 32, lean: 16, hx: -8, Lx: -28, Lk: 16, Mx: 28, Bx: 40, Be: -40, by: -0.06 }], [1, { Ax: -20, Az: 10, Ae: -40, Lx: -8, Mx: 8 }]], u),
+  // 电吉他：两只手抡
+  whirl: (u, v) => { const k = Math.min(1, u * 1.8), e = 1 - Math.pow(1 - k, 3), d = v === 1 ? -1 : 1; return { Ax: -86, Az: d > 0 ? 88 - 140 * e : -52 + 140 * e, Ae: -4, Bx: -80, Bz: d > 0 ? -50 + 110 * e : 60 - 110 * e, Be: -14, cy: d * (-56 + 108 * e), lean: 8 + 8 * e, hy: d * (30 - 58 * e), Lx: d * -28 * e, Lk: 14, Mx: d * 28 * e, Mk: 10, by: -0.06 * e, wr: 0, face: 'focus' }; },
+  // 扫弦：往后一仰，跳起来落地
+  strum: (u) => { const j = S(Math.min(1, u / 0.42) * PI), q = Math.max(0, Math.min(1, (u - 0.3) / 0.16)), z = 1 - Math.max(0, (u - 0.75) / 0.25); return { Ax: -34, Az: -26 - 10 * q, Ae: -72 + 40 * q, Bx: -128 + 100 * q, Bz: 26, Be: -46, wr: -20, wz: 84 * z, y: 0.34 * j, by: -0.14 * q * z, lean: (-20 + 8 * q) * z, hx: 14 * z, hz: 10 * q * z, Lx: -30 * z, Lk: 30 * j + 24 * q * z, Mx: 26 * z, Mk: 40 * j, Lz: 10, Mz: 10, face: 'happy' }; },
   aim: (t) => ({ Ax: -86 + S(t * 50) * 1.6, Az: -4, Ae: -3, Bx: -64, Bz: -24, Be: -32, lean: 5, cy: 10, Lx: -14, Lk: 10, Mx: 20, by: -0.04 + S(t * 44) * 0.008, face: 'focus' }),
   // 御剑：剑指一点
   point: (u, v) => { const k = 1 - u, w = S(Math.min(1, u * 2.4) * PI / 2); return { Ax: -96 * w - 12, Az: 30 * k - 6, Ae: -8 - 40 * (1 - w), Bx: -30 - 60 * (v === 1 ? w : 0), Bz: 40, Be: -80, cy: (v === 1 ? -26 : 26) * w, lean: 8 * w, hy: (v === 1 ? 14 : -14) * w, Lx: -14 * w, Mx: 20 * w, y: 0.05 * w, face: 'focus' }; },

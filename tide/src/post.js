@@ -9,8 +9,8 @@ export class Post {
     this.fin = sm(`uniform sampler2D t,b1,b2;uniform float bl,uNight,hurt,flash,cold,asp;uniform vec3 wc;
     vec3 tm(vec3 x){x*=1.02;vec3 a=x*(x*1.9+.12),b=x*(x*1.72+.62)+.10;return clamp(a/b,0.,1.);}
     void main(){vec3 c=texture2D(t,vUv).rgb;c+=(texture2D(b1,vUv).rgb*.55+texture2D(b2,vUv).rgb*.75)*bl;c=tm(c);
-    float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.16);c=mix(c,c*mix(vec3(1.02,.99,.96),vec3(.92,.97,1.10),uNight),.8);c+=mix(vec3(.012,.008,.03),vec3(.006,.008,.03),uNight)*(1.-l);
-    vec2 q=(vUv-.5)*vec2(min(1.25,asp),min(1.25,1./asp));float v=dot(q,q);c*=1.-v*mix(.42,.85,uNight);c=mix(c,vec3(.9,.12,.18),hurt*smoothstep(.1,.5,v)*.7);c=mix(c,vec3(.75,.93,1.),cold*(.12+smoothstep(.08,.45,v)*.6));c+=flash;
+    float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,mix(1.16,1.26,uNight));c=mix(c,c*c*(3.-2.*c),mix(.08,.26,uNight));c=mix(c,c*mix(vec3(1.02,.99,.96),vec3(.99,.98,1.04),uNight),.8);c+=mix(vec3(.012,.008,.03),vec3(.006,.008,.03),uNight)*(1.-l);
+    vec2 q=(vUv-.5)*vec2(min(1.25,asp),min(1.25,1./asp));float v=dot(q,q);c*=1.-v*mix(.42,.55,uNight);c=mix(c,vec3(.9,.12,.18),hurt*smoothstep(.1,.5,v)*.7);c=mix(c,vec3(.75,.93,1.),cold*(.12+smoothstep(.08,.45,v)*.6));c+=flash;
     c=clamp(c,0.,1.);c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`, { t: { value: null }, b1: { value: null }, b2: { value: null }, bl: { value: 1 }, uNight: U.uNight, hurt: { value: 0 }, flash: { value: 0 }, cold: { value: 0 }, asp: { value: 1 }, wc: { value: new V.Color() } }); }
   size(w, h) { this.w = w; this.h = h; this.main.setSize(w, h); const a = Math.max(2, w >> 2), b = Math.max(2, h >> 2); this.a.setSize(a, b); this.b.setSize(a, b); this.c.setSize(a >> 2 || 1, b >> 2 || 1); this.d.setSize(a >> 2 || 1, b >> 2 || 1); this.fin.uniforms.asp.value = w / h; }
   pass(m, to) { quad.material = m; this.r.setRenderTarget(to); this.r.render(qs, qc); }

@@ -41,6 +41,7 @@
   const strike = (u, s) => { // s: 圆 {x,y,r} 或 线 {x,y,a,len,w}
     for (const f of S().foes) { if (!X().live(f)) continue; let hit; if (s.len) { const dx = f.x - s.x, dy = f.y - s.y, c = Math.cos(s.a), q = Math.sin(s.a), al = dx * c + dy * q, ac = Math.abs(-dx * q + dy * c); hit = al > -0.3 && al < s.len && ac < s.w + f.r; } else hit = dist(f, s) < s.r + f.r * 0.6; if (!hit) continue;
       Z.hurt(f, s.d * u.k * (S().hero.pwr || 1), { crit: s.d > 32, soft: s.d < 32, stun: 0.25 }); if (!u.seen.has(f)) { u.seen.add(f); for (const y of u.yi) YI[y](f, u, s); } }
+    const p = s.d > 32 ? 4 : s.d > 13 ? 2 : 1; if (s.len) for (let q = 1; q < s.len; q += 1.6) Z.wild.hit(s.x + Math.cos(s.a) * q, s.y + Math.sin(s.a) * q, 0.8, p, s.a); else Z.wild.hit(s.x, s.y, s.r, p, null); // 大招把周围的东西一起掀翻
   };
   // 形：伤害落在哪里、什么时候落
   const crowd = (h, R) => { let b = null, bn = 0; for (const f of S().foes) if (X().live(f) && dist(f, h) < R) { const n = S().foes.filter((e) => X().live(e) && dist(e, f) < 3).length + (f.boss ? 6 : f.elite ? 2 : 0); if (n > bn) { bn = n; b = f; } } return b; };

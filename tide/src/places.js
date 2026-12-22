@@ -1,5 +1,5 @@
 // 主景：灯塔、六处遗迹、沉船、鲸骨、码头、树。全部是代码搭的原创模型
-import { V, M, U, PI, Kit, MAT, fx, col, cl, lerp, ss, rng } from './core.js';
+import { V, M, BI, U, PI, Kit, MAT, fx, col, cl, lerp, ss, rng } from './core.js';
 import { inst } from './land.js';
 const S = Math.sin, C = Math.cos, hy = (x, z) => M.hy(x, z), ST = ['#d5ccca', '#b7abb5', '#9489a0'], MOSS = '#7fb062', WD = ['#a8764c', '#8a5a3c', '#6c4432'], GOLD = '#f0b54a', INK = '#3a3350';
 const at = (scene, k, x, y, z, mat, ry) => { const m = k.mesh(mat || MAT.occ); m.position.set(x, y, z); if (ry) m.rotation.y = ry; scene.add(m); return m; };
@@ -119,5 +119,5 @@ function falls(scene) {
 }
 export const PK = PL;
 export function makePlaces(scene, lite) {
-  const L = [], out = { L, static: {} }; lighthouse(scene, out); if (M.RAMP.length) stairs(scene, L); for (const id in PL) { const p = M.PLACE[id].c, k = new Kit(id.length * 7 + id.charCodeAt(0)); PL[id](k, L, p); out.static[id] = at(scene, k, p[0], hy(p[0], p[1]) - 0.03, p[1], MAT.occ); } sundry(scene, L); falls(scene); makeTrees(scene, M.TREES, lite); return out;
+  const L = [], out = { L, static: {} }; lighthouse(scene, out); if (M.RAMP.length) stairs(scene, L); for (const id in PL) { const p = M.PLACE[id].c, k = new Kit(id.length * 7 + id.charCodeAt(0)); PL[id](k, L, p); out.static[id] = at(scene, k, p[0], hy(p[0], p[1]) - 0.03, p[1], MAT.occ); } sundry(scene, L); falls(scene); makeTrees(scene, [...M.TREES, ...BI.Z.wild.more], lite); return out;
 }

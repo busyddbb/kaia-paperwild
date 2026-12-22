@@ -17,7 +17,7 @@
   const inLane = (a, pad) => S().foes.filter((f) => { if (!X().live(f)) return false; const q = LP[a].near(f.x, f.y); return q.d < q.w + pad; }), pw = () => 1 + (S().n - 1) * 0.22;
   // 这面海滩上敌人最挤的地方
   const crowd = (a, r) => { const l = inLane(a, 2.2); let b = null, bn = 0; for (const f of l) { const n = l.filter((e) => Math.hypot(e.x - f.x, e.y - f.y) < r).length + (f.boss ? 4 : 0); if (n > bn) { bn = n; b = f; } } const k = M.lane(a).neck; return b ? { x: b.x, y: b.y } : { x: k[0], y: k[1] }; };
-  const area = (x, y, r, d, fn) => { let n = 0; for (const f of S().foes) if (X().live(f) && Math.hypot(f.x - x, f.y - y) < r + f.r * 0.6) { Z.hurt(f, d * pw(), { crit: 1, stun: 0.4 }); if (fn) fn(f); n++; } return n; };
+  const area = (x, y, r, d, fn) => { let n = 0; for (const f of S().foes) if (X().live(f) && Math.hypot(f.x - x, f.y - y) < r + f.r * 0.6) { Z.hurt(f, d * pw(), { crit: 1, stun: 0.4 }); if (fn) fn(f); n++; } Z.wild.hit(x, y, r, 4, null); return n; };
   const fx = (o) => S().fx.push(Object.assign({ t: 0 }, o));
   R.reset = () => { const t = (S().toys = {}); for (const id in R.DEF) t[id] = { cd: 0, run: null, ring: 0 }; };
   R.awake = (id) => !!S().pow[id]; R.ready = (id) => R.awake(id) && S().toys[id].cd <= 0 && !S().toys[id].run;
