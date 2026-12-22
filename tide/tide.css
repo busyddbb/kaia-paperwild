@@ -114,3 +114,4 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 #modal.solid .gar{padding:0}
 
 @media(max-width:1120px){#swp span{display:none}}
+.errl{font:12px/1.4 monospace;opacity:.6;word-break:break-all;margin:0 0 6px}
