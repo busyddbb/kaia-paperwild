@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>潮汐灯塔 Tidelight</title>
-<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器 3D 小游戏的试玩小样。你是一台可以自己改装的灯塔机器人：退潮时去海底捡材料、筑堤挖渠，涨潮时守住灯塔；岛上有六座遗迹，敲响它们的钟，石巨人、剑阵、末班电车、大飞碟会来帮忙。A 3D tide-defence game prototype with a customisable robot hero, real rising water and six ruins you can wake up as weapons. Tower defense, action, base building.">
+<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器 3D 小游戏的试玩小样。六个时代六个角色，各有自己的武器和大招，灯塔机器人还能自己改装；退潮时去海底捡材料、布置海滩，涨潮时守住灯塔；岛上有六座遗迹，敲响它们的钟，石巨人、剑阵、末班电车、大飞碟会来帮忙。A 3D tide-defence game prototype with six heroes from six eras, swappable weapons, real rising water and six ruins you can wake up as weapons. Tower defense, action, base building.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1f5f86">
 <link rel="stylesheet" href="tide.css">
@@ -22,12 +22,12 @@
   <div id="pad"></div>
   <div id="boss" hidden><span id="bossN"></span><div class="trk"><i id="bossF"></i></div><div id="volt"></div></div><div id="tip"></div>
   <div id="bot"><div id="bar"></div></div>
-  <button id="atk" aria-label="attack"></button><button id="dsh" aria-label="dash"></button><button id="ult" aria-label="power"><img id="ultI" alt=""><span id="ultN"></span><kbd>Q</kbd></button>
+  <button id="atk" aria-label="attack"></button><button id="dsh" aria-label="dash"></button><button id="swp" aria-label="swap weapon"><img id="swpA" alt=""><img id="swpB" alt=""><span id="swpN"></span><kbd>R</kbd></button><button id="ult" aria-label="power"><img id="ultI" alt=""><span id="ultN"></span><kbd>Q</kbd></button>
 </div>
 <div id="joy"><i id="nub"></i></div>
 <div id="cnt"></div><div id="str"></div><div id="ban"></div><div id="toast"></div><div id="title"></div><div id="modal"></div>
 <div id="load"><b>潮汐灯塔</b><span>Tidelight</span><i></i></div>
-<script src="js/audio.js"></script><script src="js/map.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/ruins.js"></script><script src="js/scene.js"></script><script src="js/hud.js"></script>
+<script src="js/audio.js"></script><script src="js/map.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/ruins.js"></script><script src="js/gear.js"></script><script src="js/scene.js"></script><script src="js/hud.js"></script>
 <script>(document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('500 16px tidefont', '潮'), document.fonts.load('900 16px tidefont', '潮')]), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {}).then(() => setTimeout(() => BI.TU.boot(), 30));</script>
 </body>
 </html>

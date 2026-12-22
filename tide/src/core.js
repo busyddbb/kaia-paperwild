@@ -49,7 +49,7 @@ export function fx(m, o = {}) {
       ${o.wind ? `{float w=${o.wind};vec2 q=wp.xz;float g=texture2D(tN,q*.018+vec2(uT*.035,uT*.02)).b;float a=sin(uT*2.1+q.x*.7+q.y*.5)*.35+(g-.42)*2.6;wp.xz+=vec2(.85,.4)*a*w;${o.push ? `vec2 hd=wp.xz-uHero.xz;float hl=length(hd);float pu=smoothstep(1.05,.2,hl)*step(abs(wp.y-uHero.y),1.4)*step(.01,w);wp.xz+=hd/(hl+.01)*pu*.55*min(1.,w*3.);wp.y-=pu*w*.9;` : ''}}` : ''}
       vWP=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}\nvarying vec3 vWP;\n#ifdef KIT\nvarying vec3 vM;\n#endif\n#ifdef IFX\nvarying vec4 vFx;\n#endif\n${o.fhead || ''}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\n${o.occ ? `{vec3 cd=normalize(uHero+vec3(0.,.8,0.)-uCam);vec3 hd=vWP-uCam;float al=dot(hd,cd);float hdist=length(uHero-uCam);float ac=length(hd-cd*al);float k=smoothstep(${o.occ === 2 ? '3.4,2.' : '2.3,1.2'},ac)*step(al,hdist-1.1)*uOcc;if(k>0.){vec2 g=mod(floor(gl_FragCoord.xy),4.);float th=fract(dot(g,vec2(.25,.0625*3.))+.06);if(th<k*.8)discard;}}` : ''}\n${o.frag || ''}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${o.occ ? `{vec3 cd=normalize(uHero+vec3(0.,.8,0.)-uCam);vec3 hd=vWP-uCam;float al=dot(hd,cd);float hdist=length(uHero-uCam);float ac=length(hd-cd*al);float k=smoothstep(${o.occ === 2 ? '3.4,2.' : '2.3,1.2'},ac)*step(al,hdist-1.1)*uOcc;if(uOcc>1.5&&al<hdist-1.1)discard;if(k>0.){vec2 g=mod(floor(gl_FragCoord.xy),4.);float th=fract(dot(g,vec2(.25,.0625*3.))+.06);if(th<k*.8)discard;}}` : ''}\n${o.frag || ''}`)
       .replace('#include <opaque_fragment>', `
       {vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz);vec3 A=diffuseColor.rgb;
       outgoingLight+=A*lamps(vWP,N);
@@ -63,7 +63,7 @@ export function fx(m, o = {}) {
       #ifdef IFX
       {float lu=dot(outgoingLight,vec3(.3,.59,.11));float fr=pow(1.-max(0.,dot(N,normalize(uCam-vWP))),2.);
       outgoingLight=mix(outgoingLight,vec3(.34,.78,1.)*(.35+lu*1.5)+vec3(.7,.95,1.)*fr*.8,vFx.y*.82);outgoingLight=mix(outgoingLight,vec3(.62,.57,.55)*(.18+lu*1.35),vFx.z*.92);
-      outgoingLight=mix(outgoingLight,outgoingLight*.7+vec3(1.,.12,.2)*(.55+fr),max(0.,vFx.w));outgoingLight+=vec3(.95,.34,1.)*(fr*.75+lu*.14+.02)*max(0.,-vFx.w);outgoingLight=mix(outgoingLight,vec3(1.12,1.06,1.1),clamp(vFx.x,0.,1.)*.85);}
+      outgoingLight=mix(outgoingLight,outgoingLight*.7+vec3(1.,.12,.2)*(.55+fr),max(0.,vFx.w));outgoingLight+=vec3(.95,.34,1.)*(fr*.75+lu*.14+.02)*max(0.,-vFx.w);outgoingLight=mix(outgoingLight,outgoingLight*.75+vec3(.72,.64,.66),clamp(vFx.x,0.,1.)*.95);}
       #endif
       ${o.water === 0 ? '' : `vec4 LQ=lvAt(vWP.xz);float wd=LQ.r-vWP.y;if(vWP.x<0.||vWP.z<0.||vWP.x>uMap.x||vWP.z>uMap.y)wd=uTgt.y*0.+${'lvAt(vec2(1.,1.)).r'}-vWP.y;
       if(wd>0.){float k=1.-exp(-wd*.62);vec3 cs=vec3(.75,1.,.92)*caus(vWP.xz+wd*.4)*max(0.,N.y)*exp(-wd*.5)*smoothstep(0.,.2,wd);outgoingLight+=A*cs*mix(1.35,.4,uNight);outgoingLight*=mix(vec3(1.),vec3(.45,.86,.9),min(1.,wd*1.1));outgoingLight=mix(outgoingLight,mix(uShal*.5,uDeep,min(1.,wd*.32))*mix(1.,.2,uNight),k);}

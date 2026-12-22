@@ -1,6 +1,7 @@
 /* 潮汐灯塔 — 地形、水位、水往哪流
    整张地图是一张「高度图」，海平面 S.L 升降时海岸线自己跟着走。
-   地图是手工布局的：灯塔在中间的高岗上，三条水道从海里通进来，每条都有一个窄口、一处制高点、两处遗迹。
+   地图是手工布局的：灯塔坐在中间的缓坡草丘上，四周是一整片开阔的海滩，没有墙也没有沟；六座遗迹退到外圈。
+   敌人从南、东、西三面铺开过来，路口要靠自己用堤坝围出来。
    水要从海里连过来才会淹：堤坝围住的地方是干的，挖出来的水渠会把水引进来。 */
 (function () {
   const BI = window.BI || (window.BI = {}), T = 8, MW = 72, MH = 60, PW = MW * T, PH = MH * T, n = MW * MH;
@@ -12,39 +13,39 @@
 
   const curve = (p, k) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; o.push(b.map((_, q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } o.push(p[p.length - 1].slice()); return o; };
   /* —— 布局：全部坐标都写在这里，玩法和画面共用 —— */
-  // 三条水道：从海里到灯塔脚下。第三个数是半宽：外海是大战场，中间收一点当窄口，但最窄处也有六格多，打得开、放得下
+  // 三面海滩：从海里到灯塔脚下。第三个数是半宽，只给遗迹机关和路线用，地上没有任何边界
   M.LANES = [
-    { id: 'S', a: 96, n: ['南水道', 'South channel'], p: [[33, 60, 4.9], [31.8, 54, 4.7], [34, 48.5, 4.3], [35.6, 42, 3.3], [37.2, 37.6, 3.1], [36.2, 34, 3.1]], neck: [35.6, 42], sea: [33, 57.5] },
-    { id: 'E', a: -8, n: ['东水道', 'East channel'], p: [[72, 34, 4.9], [64, 33.4, 4.7], [57.5, 30.6, 4.1], [51.4, 29.9, 3.2], [46.6, 27.6, 3], [43.8, 26, 2.9]], neck: [51.4, 29.9], sea: [69.5, 34] },
-    { id: 'W', a: 196, n: ['西水道', 'West channel'], p: [[0, 30, 4.9], [8, 31.4, 4.7], [14.6, 29, 4.1], [20.8, 29.1, 3.2], [25.4, 27.4, 3], [28.2, 26, 2.9]], neck: [20.8, 29.1], sea: [2.5, 30.4] },
+    { id: 'S', a: 96, n: ['南滩', 'South shore'], p: [[36, 60, 9], [36, 53, 8.5], [36, 46, 7.5], [36, 40, 6], [36, 35.5, 5], [36, 32, 4]], neck: [36, 43], sea: [36, 57.5] },
+    { id: 'E', a: -8, n: ['东滩', 'East shore'], p: [[72, 31.5, 9], [64, 31, 8.5], [56, 30, 7.5], [49.5, 28.5, 6], [45, 27.4, 5], [41, 26.6, 4]], neck: [51, 29], sea: [69.5, 31.5] },
+    { id: 'W', a: 196, n: ['西滩', 'West shore'], p: [[0, 31.5, 9], [8, 31, 8.5], [16, 30, 7.5], [22.5, 28.5, 6], [27, 27.4, 5], [31, 26.6, 4]], neck: [21, 29], sea: [2.5, 31.5] },
   ];
   M.lane = (a) => M.LANES.find((l) => l.a === a) || M.LANES[0];
   // 六处遗迹：岛心、机关的位置、管哪条水道、通回主岛的石堤
   M.PLACE = {
-    old: { c: [25.6, 47.4], r: 4.7, bell: [29.6, 45], lane: 96, way: [[29.5, 44], [30.2, 41], [31, 38]] },
-    city: { c: [45, 47.6], r: 4.9, bell: [40.6, 45.4], lane: 96, way: [[42, 44], [42, 41], [41.6, 38]] },
-    xian: { c: [58.6, 39], r: 4.6, bell: [55.8, 35.8], lane: -8, way: [[55, 36], [51.6, 34.6], [47.6, 32.6]] },
-    tech: { c: [56, 18.4], r: 5, bell: [53.6, 22.6], lane: -8, way: [[52, 20.4], [48.6, 21.4], [45.6, 22]] },
-    alien: { c: [15, 17.4], r: 5, bell: [17.8, 21.6], lane: 196, way: [[19.6, 20], [23, 21], [26.4, 22]] },
-    magic: { c: [12.6, 40.4], r: 4.7, bell: [14.8, 36.8], lane: 196, way: [[16.6, 37.6], [20.4, 35.8], [24.6, 33.2]] },
+    old: { c: [20.5, 46.4], r: 4.7, bell: [24.5, 44], lane: 96, way: [[24.5, 43.4], [28, 39.6], [31.4, 35.6]] },
+    city: { c: [51, 46.4], r: 4.9, bell: [46.6, 44.2], lane: 96, way: [[46.8, 43.4], [43.8, 39.6], [40.4, 35.6]] },
+    xian: { c: [62, 42], r: 4.6, bell: [59.2, 38.8], lane: -8, way: [[59, 38], [53, 33.6], [46.6, 29.8]] },
+    tech: { c: [57.6, 16.4], r: 5, bell: [55.2, 20.6], lane: -8, way: [[54.8, 21.2], [50.4, 23], [46, 24.6]] },
+    alien: { c: [14, 16.2], r: 5, bell: [16.8, 20.4], lane: 196, way: [[17.4, 21], [21.6, 23], [26, 24.6]] },
+    magic: { c: [10.2, 41.6], r: 4.7, bell: [12.4, 38], lane: 196, way: [[13, 37.4], [19, 33.6], [25.4, 29.8]] },
   };
-  // 高台：灯塔岗 + 窄口旁边的瞭望台。石像放在高台上射得更远
-  M.HILL = [{ c: [36, 26], r: 5.7, h: 4.5 }, { c: [31.2, 39.6], r: 1.75, h: 3.9 }, { c: [51.6, 24.9], r: 1.75, h: 3.9 }, { c: [20.4, 34], r: 1.75, h: 3.9 }];
-  // 台阶：起点（高处）→ 终点（低处）、半宽
-  M.RAMP = [{ a: [36, 30.2], b: [36, 33.4], w: 2.4, s: 1 }, { a: [40.4, 26], b: [43.4, 26], w: 2.2, s: 1 }, { a: [31.6, 26], b: [28.6, 26], w: 2.2, s: 1 }, { a: [31.6, 38.6], b: [32.4, 36.2], w: 0.95 }, { a: [50.6, 24.6], b: [48.2, 24], w: 0.95 }, { a: [21.4, 33.4], b: [23.6, 32.2], w: 0.95 }];
-  // 窄口两边的礁石，走不过去；矮一点、靠边一点，不挡镜头也不挤路
-  M.CRAG = [[31.3, 43.3, 0.8, 3.9], [40.3, 42.7, 0.9, 4.2], [47.4, 34.8, 0.7, 3.6], [19.2, 24.4, 0.9, 4], [64, 25, 2, 6.4], [66.5, 47, 1.7, 5], [5.5, 47.5, 1.9, 5.8], [6, 23.6, 1.4, 4.6], [52, 54.5, 1.6, 4.6], [18.4, 55.4, 1.7, 5]];
-  M.SPOT = { wreck: [40.6, 54.4], bones: [6.6, 36.2], garden: [30.4, 18.6], fall: [41.6, 17.4], pier: [27.4, 36.2] };
+  // 草丘：灯塔坐在第一座上，另外四座散在海滩上。都是缓坡，随便走上去；石像放在草丘上射得更远
+  M.HILL = [{ c: [36, 26], r: 5.4 }, { c: [25, 36.4], r: 1.9, h: 3.15 }, { c: [47, 36.4], r: 1.9, h: 3.15 }, { c: [52.6, 24.4], r: 1.8, h: 3.1 }, { c: [19.4, 24.4], r: 1.8, h: 3.1 }];
+  // 从灯塔门口铺出去的三条石板路：起点、终点
+  M.PATHS = [[[36, 29], [36, 36.6]], [[39.4, 26.6], [46.4, 28]], [[32.6, 26.6], [25.6, 28]]]; M.RAMP = [];
+  // 海里的礁石柱，全在地图最外圈，只当远景
+  M.CRAG = [[67.6, 21, 1.7, 6.2], [68, 49.6, 1.7, 5], [4.4, 50.4, 1.8, 5.6], [4.2, 22, 1.4, 4.8], [60.4, 55.4, 1.5, 4.6], [11.6, 55.6, 1.6, 5]];
+  M.SPOT = { wreck: [46.6, 55], bones: [17.6, 36.6], garden: [30.4, 18.6], fall: [41.6, 17.4], pier: [27.4, 36.2] };
   // 走不过去的主景（相对遗迹中心的格子：x, y, 宽, 高）
   const BLK = { old: [[-1, -4, 4, 3], [-4, -3, 1, 1], [-2, -3, 1, 1], [-4, 0, 1, 1], [2, 1, 1, 1]], city: [[-3, -2, 7, 2], [-4, -4, 3, 2]], xian: [[-1, -1, 3, 2], [-4, -3, 1, 1], [-2, -4, 1, 1]], tech: [[-1, -3, 4, 4], [-4, 1, 3, 1], [1, 1, 2, 1]], alien: [[-2, -2, 4, 3], [-4, -3, 1, 2]], magic: [] };
-  M.BLOCKS = [[35, 25, 3, 2], [32, 22, 3, 2], [29, 18, 4, 3], [41, 18, 2, 1], [39, 52, 3, 5]]; for (const id in BLK) for (const [x, y, w, h] of BLK[id]) M.BLOCKS.push([Math.floor(M.PLACE[id].c[0]) + x, Math.floor(M.PLACE[id].c[1]) + y, w, h]);
+  M.BLOCKS = [[35, 25, 3, 2], [32, 22, 3, 2], [29, 18, 4, 3], [41, 18, 2, 1], [45, 53, 3, 5]]; for (const id in BLK) for (const [x, y, w, h] of BLK[id]) M.BLOCKS.push([Math.floor(M.PLACE[id].c[0]) + x, Math.floor(M.PLACE[id].c[1]) + y, w, h]);
   // 铺了地板、不长草的地方：x, y, 半径
-  M.FLOOR = [[25.6, 47.8, 2.3], [45.2, 47, 2.7], [42.8, 47, 1.7], [47.6, 47, 1.6], [58.8, 39.2, 1.3], [56, 18.6, 2.7], [53.6, 18.6, 1.9], [58.6, 18.6, 1.9], [15, 17.4, 3.1], [12.6, 40.4, 2.8], [33.2, 23, 1.7], [36, 26, 2], [30.4, 19.6, 2.3], [41.6, 18.7, 1.7]];
-  // 电车轨道：从车站出发，扎进南水道
-  M.TRACK = curve([[50.6, 49.4], [47, 50], [42.6, 50.2], [38, 50.4], [33, 50.6], [28.4, 51.6], [24.6, 52.6]], 6);
+  M.FLOOR = [[36, 26, 2], [33.2, 23, 1.7], [30.4, 19.6, 2.3], [41.6, 18.7, 1.7]]; for (const [id, x, y, q] of [['old', 0, 0.4, 2.3], ['city', 0.2, -0.6, 2.7], ['city', -2.2, -0.6, 1.7], ['city', 2.6, -0.6, 1.6], ['xian', 0.2, 0.2, 1.3], ['tech', 0, 0.2, 2.7], ['tech', -2.4, 0.2, 1.9], ['tech', 2.6, 0.2, 1.9], ['alien', 0, 0, 3.1], ['magic', 0, 0, 2.8]]) M.FLOOR.push([M.PLACE[id].c[0] + x, M.PLACE[id].c[1] + y, q]);
+  // 电车轨道：从车站出发，横穿整片南滩
+  M.TRACK = curve([[56.6, 48.2], [53, 48.8], [48.6, 48.8], [43.4, 47], [38, 45.4], [32.6, 45.6], [28.4, 48.4], [26.6, 53.6]], 6);
   M.idx = (x, y) => y * MW + x; M.inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
 
-  // K：0 海床 1 沙滩 2 低地 3 高台 4 走不过去 5 台阶
+  // K：0 海滩（涨潮淹没） 1 坡脚的沙 2 草地 3 草丘顶 4 走不过去
   const H = (M.H = new Int16Array(PW * PH)), K = (M.K = new Uint8Array(PW * PH));
   // 画面用的混合图：R 草 / 沙的分界  G 石板路  B 阴影  A 肥沃程度
   M.SP = new Uint8Array(PW * PH * 4); M.ver = 0; M.dirtyTiles = [];
@@ -57,34 +58,30 @@
 
   let base = null; M.gen = function () {
     if (base) { H.set(base.h); K.set(base.k); M.ver++; M.dirtyTiles = ['all']; tiles(); return; }
-    // 到水道和石堤的距离先按半格算好，再插值，手机上也能一下算完
-    const GW = MW * 2 + 2, GH = MH * 2 + 2, FL = new Float32Array(GW * GH), FW = new Float32Array(GW * GH);
-    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i / 2, y = j / 2; let e = 9; for (const l of M.LANES) for (let u = 0; u < l.c.length - 1; u++) { const [d, t] = seg(x, y, l.c[u], l.c[u + 1]), v = d - l.c[u][2] - (l.c[u + 1][2] - l.c[u][2]) * t; if (v < e) e = v; } FL[j * GW + i] = e; let w = 9; for (const q of WAYS) for (let u = 0; u < q.length - 1; u++) { const d = seg(x, y, q[u], q[u + 1])[0]; if (d < w) w = d; } FW[j * GW + i] = w; }
+    // 到石板路的距离先按半格算好，再插值，手机上也能一下算完
+    const GW = MW * 2 + 2, GH = MH * 2 + 2, FW = new Float32Array(GW * GH), PA = [...WAYS, ...M.PATHS];
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i / 2, y = j / 2; let w = 9; for (const q of PA) for (let u = 0; u < q.length - 1; u++) { const d = seg(x, y, q[u], q[u + 1])[0]; if (d < w) w = d; } FW[j * GW + i] = w; }
     const bl = (F, x, y) => { const X = x * 2, Y = y * 2, i = X | 0, j = Y | 0, u = X - i, v = Y - j, q = j * GW + i; return (F[q] * (1 - u) + F[q + 1] * u) * (1 - v) + (F[q + GW] * (1 - u) + F[q + GW + 1] * u) * v; };
+    // 从灯塔往外的剖面：草丘 → 草坡 → 金色沙滩 → 湿沙 → 海
+    const PR = [[0, 3.5], [2.8, 3.46], [5.4, 3.1], [9, 2.46], [11.4, 1.98], [18, 1.56], [27, 1.02], [33, -1.6]], prof = (r) => { for (let i = 0; i < PR.length - 1; i++) if (r < PR[i + 1][0]) return lerp(PR[i][1], PR[i + 1][1], (r - PR[i][0]) / (PR[i + 1][0] - PR[i][0])); return -1.6; };
     for (let j = 0; j < PH; j++) for (let i = 0; i < PW; i++) {
       const x = (i + 0.5) / T, y = (j + 0.5) / T, q = j * PW + i, n1 = vn(x, y, 6, 1) - 0.5, n2 = vn(x, y, 2.3, 2) - 0.5, n3 = vn(x, y, 0.7, 3) - 0.5;
-      let r = Math.hypot((x - 36) * 0.86, (y - 26.6) * 1.05) + n1 * 3.6 + n2 * 1.1 + n3 * 0.25, h, k;
-      // 遗迹小岛和石堤：并进主岛的轮廓
+      // 北边是牧场，草地一直连到山脚；东、南、西三面是敞开的海滩
+      const r = Math.hypot((x - 36) * 0.86, (y - 26.2) * (y < 26.2 ? 0.6 : 1)) + (n1 * 2.6 + n2 * 0.8) * ss(4, 9, Math.hypot(x - 36, y - 26)), wd = bl(FW, x, y); let h = prof(r) + (n1 * 0.16 + n2 * 0.07) * ss(11, 15, r), k = r < 5.4 ? 3 : r < 9.4 ? 2 : r < 11.6 ? 1 : 0, gk = 0;
+      // 遗迹小岛：坡很缓，从沙滩上直接走上去
       let isl = 9; for (const id in M.PLACE) { const p = M.PLACE[id], d = Math.hypot(x - p.c[0], (y - p.c[1]) * 1.12) - p.r; if (d < isl) isl = d; } isl += n1 * 1.6 + n2 * 0.9;
-      const wd = bl(FW, x, y);
-      if (r < 13.6) { h = lerp(2.78, 2.42, (r - 6) / 7.6); k = 2; } else if (r < 16) { h = lerp(2.4, 1.62, (r - 13.6) / 2.4); k = 1; } else if (r < 24.5) { h = lerp(1.58, 0.98, (r - 16) / 8.5) + n1 * 0.16; k = 0; } else { h = lerp(1, -1.6, (r - 24.5) / 6) + n1 * 0.2; k = 0; }
-      if (isl < 3.4) { const hi = isl < 0 ? 2.98 : isl < 1.5 ? lerp(2.96, 1.7, isl / 1.5) : lerp(1.7, 1, (isl - 1.5) / 1.9); if (hi > h) { h = hi; k = isl < 0 ? 2 : isl < 1.3 ? 1 : 0; } }
-      if (wd < 1.9) { const hw = lerp(2.86, 1.5, (wd - 0.75) / 1.1); if (hw > h) { h = hw; k = wd < 1.05 ? (k === 0 ? 1 : k) : k; } }
-      // 水道
-      const e = bl(FL, x, y) + n2 * 0.5, grassCut = e; if (e < 1.05) { const bed = 1.14 + n2 * 0.1, hh = lerp(bed, Math.max(h, bed), ss(-0.15, 1.05, e)); if (hh < h) { h = hh; if (e < 0.55) k = 0; else if (e < 0.95 && k === 2) k = 1; } }
-      // 高台：边缘是陡崖
-      let edge = 0; for (const o of M.HILL) { const d = Math.hypot(x - o.c[0], (y - o.c[1]) * 1.06) + (o.r > 3 ? n1 * 1.1 + n2 * 0.7 : n2 * 0.35) - o.r; if (d < 0.55) { const t = ss(0.5, 0, d); if (o.h > h) { h = lerp(h, o.h + n1 * 0.12, t); if (d < 0.25) k = 3; else if (k !== 3) k = 4; } if (d < 0) edge = Math.max(edge, 1 - Math.min(1, -d / 0.6)); } }
+      if (isl < 3.6) { const hi = isl < 0 ? 2.86 : lerp(2.86, 1.2, ss(-0.4, 3.6, isl)); if (hi > h) { h = hi; k = isl < 0 ? 2 : isl < 1.2 ? 1 : 0; } }
+      // 散在海滩上的草丘
+      for (const o of M.HILL) if (o.h) { const d = Math.hypot(x - o.c[0], (y - o.c[1]) * 1.06) + n1 * 0.9 + n2 * 0.5; if (d < o.r + 2.4) { const t = ss(o.r + 2.3, o.r * 0.35, d), top = lerp(h, o.h, t); if (top > h) h = top; if (d < o.r) k = 3; else if (d < o.r + 0.9 && k < 2) k = 2; gk = Math.max(gk, cl(0.5 + (o.r + 0.7 - d) * 0.6, 0, 1)); } }
       // 北边的大山
       { const w1 = vn(x, y, 9, 11) - 0.5, w2 = vn(x, y, 3.4, 12) - 0.5, m = Math.hypot((x - 36) / 17.5, (y - 6.4) / 10.4) + n1 * 0.2 + n2 * 0.09 + Math.max(0, 0.8 - Math.abs(y - 6) * 0.1) * w1 * 0.55, gx = Math.abs(x - 41.6); if (m < 1) { const st = Math.max(0, (1 - m) * 14.5 + w2 * 2.2 * ss(0, 0.15, 1 - m)), sz = 2.3, lay = Math.floor(st / sz) * sz + ss(0.05, 0.42, (st / sz) % 1) * sz, top = 3.2 + lerp(lay, st, 0.22) + n2 * 0.5 - (gx < 1.5 ? (1 - gx / 1.5) * 0.9 : 0); if (top > h) { h = Math.min(15, top); k = 4; } } }
       for (const c of M.CRAG) { const d = Math.hypot(x - c[0], y - c[1]) + n2 * 0.9 + n3 * 0.3; if (d < c[2] + 0.5) { const t = ss(c[2] + 0.4, c[2] * 0.35, d), top = lerp(h, c[3] - vn(x, y, 0.9, 7) * 1.1, t); if (top > h + 0.25) { h = top; k = 4; } } }
-      // 台阶最后算，压在所有东西上面
-      for (const o of M.RAMP) { const [d, t] = seg(x, y, o.a, o.b); if (d < o.w) { const lo = o.h1 || 2.66, hi = o.s ? 4.5 : 3.9; h = lerp(hi, lo, smo(t) * 0.35 + t * 0.65); k = 5; } else if (d < o.w + 0.3 && k === 4) k = 4; }
       if (i < 3 || j < 3 || i >= PW - 3 || j >= PH - 3) k = 4;
       H[q] = Math.round(h * 1000); K[q] = k;
-      const g = cl(0.5 + (13.2 - r) * 0.16, 0, 1), gi = cl(0.5 - (isl + 0.35) * 0.28, 0, 1), gr = Math.min(Math.max(g, gi), cl(0.5 + (grassCut - 1.0) * 0.3, 0, 1));
-      let pv = Math.max(0, 1 - wd / 1.5); for (const o of M.RAMP) { const [d, t] = seg(x, y, o.a, o.b); if (o.s) pv = Math.max(pv, 1 - d / 2.1); }
+      const gr = Math.max(cl(0.5 + (9.5 - r) * 0.22, 0, 1), cl(0.5 - (isl + 0.1) * 0.3, 0, 1), gk);
+      let pv = Math.max(0, 1 - wd / 1.45);
       { const d = Math.abs(Math.hypot(x - 36, (y - 26) * 1.0) - 2.7); pv = Math.max(pv, 1 - d / 1.1); }
-      M.SP[q * 4] = (k === 3 || h > 3.2 ? 1 : gr) * 255; M.SP[q * 4 + 1] = cl(pv, 0, 1) * 255; M.SP[q * 4 + 3] = vn(x, y, 5, 9) * 255;
+      M.SP[q * 4] = (k === 3 || (k === 4 && h > 3.2) ? 1 : gr) * 255; M.SP[q * 4 + 1] = cl(pv, 0, 1) * 255; M.SP[q * 4 + 3] = vn(x, y, 5, 9) * 255;
     }
     // 环境遮蔽：比周围低的地方暗一点，崖脚和水渠边最明显
     const B1 = new Float32Array(PW * PH), B2 = new Float32Array(PW * PH), blur = (rad) => { for (let j = 0; j < PH; j++) { let s = 0, c = 0; for (let i = -rad; i < PW; i++) { if (i + rad < PW) { s += H[j * PW + i + rad]; c++; } if (i - rad - 1 >= 0) { s -= H[j * PW + i - rad - 1]; c--; } if (i >= 0) B1[j * PW + i] = s / c; } } for (let i = 0; i < PW; i++) { let s = 0, c = 0; for (let j = -rad; j < PH; j++) { if (j + rad < PH) { s += B1[(j + rad) * PW + i]; c++; } if (j - rad - 1 >= 0) { s -= B1[(j - rad - 1) * PW + i]; c--; } if (j >= 0) B2[j * PW + i] = s / c; } } };
@@ -98,7 +95,7 @@
       if (k === 4 && y < 17 && Math.abs(M.hy(X + 0.5, Y) - M.hy(X - 0.5, Y)) + Math.abs(M.hy(X, Y + 0.5) - M.hy(X, Y - 0.5)) < 0.75 && M.hy(X, Y) > 3.4 && M.hy(X, Y) < 12 && Math.abs(X - 41.6) > 1.6) { if (q < 0.5 && !near(X, Y, 1.1)) o.push({ k: q < 0.38 ? 'pine' : 'oak', x: X, z: Y, s, r }); continue; }
       if (pv > 0.3 || M.onRamp(X, Y, 1.1) || M.HILL.slice(1).some((h) => Math.hypot(h.c[0] - X, h.c[1] - Y) < 2.4) || Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - X, p.bell[1] - Y) < 1.8)) continue; const isl = Object.keys(M.PLACE).find((p) => Math.hypot(M.PLACE[p].c[0] - X, M.PLACE[p].c[1] - Y) < M.PLACE[p].r + 0.6);
       if (k === 2 && isl) { const c = M.PLACE[isl].c; if (Math.hypot(c[0] - X, c[1] - Y) > 3.5 && q < 0.3 && isl !== 'tech' && isl !== 'alien' && !near(X, Y, 1.5)) o.push({ k: { old: 'oak', city: 'pink', xian: 'pine', magic: 'pink' }[isl], x: X, z: Y, s, r, b: 1 }); continue; }
-      if (k === 2 && M.SP[sp] > 140 && q < (v > 0.58 ? 0.2 : 0.02) && !near(X, Y, 2.7)) o.push({ k: v > 0.72 ? 'pine' : ih(x, y, 86) < 0.16 ? 'pink' : 'oak', x: X, z: Y, s, r, b: 1 }); else if (k === 1 && M.h[i] > 1.9 && q < 0.06 && !near(X, Y, 3)) o.push({ k: 'palm', x: X, z: Y, s: s * 1.05, r, b: 1 }); else if ((k === 2 || k === 3) && q > 0.955 && !near(X, Y, 1) && Math.hypot(X - 36, Y - 26) > 3.4) o.push({ k: 'bush', x: X, z: Y, s, r }); }
+      if (k === 2 && M.SP[sp] > 140 && q < (v > 0.58 ? 0.2 : 0.02) && !near(X, Y, 2.7)) o.push({ k: v > 0.72 ? 'pine' : ih(x, y, 86) < 0.16 ? 'pink' : 'oak', x: X, z: Y, s, r, b: 1 }); else if (k === 1 && M.h[i] > 1.9 && q < 0.035 && !near(X, Y, 4)) o.push({ k: 'palm', x: X, z: Y, s: s * 1.05, r, b: 1 }); else if ((k === 2 || k === 3) && q > 0.955 && !near(X, Y, 1) && Math.hypot(X - 36, Y - 26) > 3.4) o.push({ k: 'bush', x: X, z: Y, s, r }); }
     return (M.TREES = o);
   };
   const tiles = () => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const c = (y * T + T / 2) * PW + x * T + T / 2; M.h[M.idx(x, y)] = H[c] / 1000; M.k[M.idx(x, y)] = K[c]; } };
@@ -138,7 +135,7 @@
   /* —— 敌人怎么走：水里快、岸上慢，所以它们顺着水道来 —— */
   const heap = []; const push = (d, i) => { heap.push([d, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[k][0]) break; [heap[c], heap[k]] = [heap[k], heap[c]]; k = c; } } return r; };
-  M.edge = (i, j) => { const a = M.k[i], b = M.k[j]; if (a === 4 || b === 4) return false; return !((a === 3 && b < 3) || (b === 3 && a < 3)); };
+  M.edge = (i, j) => M.k[i] !== 4 && M.k[j] !== 4;
   M.route = function (props, wet, out) { // wet：预告用，按「涨潮以后」哪里有水来算
     const D = out || M.dist; D.fill(1e9); heap.length = 0; const s = M.idx(Math.floor(M.CX), Math.floor(M.CY)); D[s] = 0; push(0, s);
     while (heap.length) { const [d, i] = pop(); if (d > D[i] + 1e-3) continue; const x = i % MW, y = (i / MW) | 0;
