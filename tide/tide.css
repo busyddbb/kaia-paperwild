@@ -115,3 +115,5 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 
 @media(max-width:1120px){#swp span{display:none}}
 .errl{font:12px/1.4 monospace;opacity:.6;word-break:break-all;margin:0 0 6px}
+/* 竖屏：首领血条在上面的时候，横幅和提示往下让 */
+@media(max-width:640px){.bs #ban{top:calc(226px + var(--st))}.bs #toast{top:calc(226px + var(--st))}.bs #ban.on~#toast{top:calc(292px + var(--st))}}
