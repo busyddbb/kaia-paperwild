@@ -1,9 +1,9 @@
-BerryPixel 是 Fusion Pixel（TakWolf，2022-04-05 版）按游戏用字裁剪后的版本。
-按 SIL OFL 1.1 第 3 条，改动过的版本不使用保留字体名「Fusion Pixel」，故改名 BerryPixel。
-原项目：https://github.com/TakWolf/fusion-pixel-font
+TideRounded（tide-500 / tide-900）是「资源圆体 Resource Han Rounded CN」v0.990 按游戏用字裁剪后的版本。
+按 SIL OFL 1.1 第 3 条，改动过的版本不使用保留字体名，故改名 TideRounded。
+原项目：https://github.com/CyanoHao/Resource-Han-Rounded
 
-Copyright (c) 2022, TakWolf (https://takwolf.com),
-with Reserved Font Name 'Fusion Pixel'.
+Copyright (c) 2018-2019 Cyano Hao.
+Portions Copyright (c) 2014, 2015, 2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

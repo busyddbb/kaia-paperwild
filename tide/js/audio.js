@@ -1,11 +1,12 @@
-/* 莓果岛 — 声音：全部用 WebAudio 合成
+/* 潮汐灯塔 — 声音：全部用 WebAudio 合成
    音效按“材质”分家，听到材质就知道是哪一类事：
    木头/按键 = 输入（点按、选择、开关）  空气 = 移动（开窗、关窗、翻页、数字滚动）
    木琴 = 结果（成功、提醒、失败）        玻璃 = 出现（来人、提示）
    每次播放都带一点点音高和力度的变化，连续重复会变轻，同一个音 40ms 内不叠；
    方向（前/后、开/关）让同一个音升或降；强调分 subtle / normal / strong 三档。 */
 (function () {
-  const BI = window.BI;
+  const BI = (window.BI = window.BI || {});
+  const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 0x9e3779b9, 668265263) ^ Math.imul((c | 0) + 77, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const A = (BI.A = { sfxVol: 0.6, musVol: 0.35, ctx: null });
   let ctx, master, wet, musGain, noiseBuf, timer = null, step = 0, nextT = 0;
   A.init = function () {
@@ -116,6 +117,8 @@
     bark: (t, v, o) => { tone(330 * o.p, t, 0.07, 'square', v * 0.15, null, 190); noise(t, 0.07, v * 0.2, 900, 1); tone(360 * o.p, t + 0.13, 0.08, 'square', v * 0.15, null, 200); noise(t + 0.13, 0.07, v * 0.2, 900, 1); },
     yelp: (t, v, o) => { tone(900 * o.p, t, 0.09, 'triangle', v * 0.22, null, 1500); tone(1400 * o.p, t + 0.09, 0.16, 'triangle', v * 0.2, null, 600); },
     howl: (t, v) => { send(tone(280, t, 0.5, 'sine', v * 0.2, null, 520, 0.08), 0.6); send(tone(520, t + 0.5, 1.1, 'sine', v * 0.22, null, 470, 0.05), 0.6); tone(470, t + 1.6, 0.7, 'sine', v * 0.16, null, 300); tone(284, t + 0.02, 0.5, 'triangle', v * 0.06, null, 526); },
+    bell: (t, v) => { for (const [f, d, g] of [[523, 1.6, 0.26], [1046, 1.1, 0.16], [1568, 0.7, 0.1], [2614, 0.35, 0.06]]) send(tone(f, t, d, 'sine', v * g, null, f * 0.996), 0.6); noise(t, 0.04, v * 0.4, 3000, 1.4); },
+    horn: (t, v) => { for (const k of [0, 0.22]) { tone(415, t + k, 0.17, 'sawtooth', v * 0.07, null, 412); tone(523, t + k, 0.17, 'sawtooth', v * 0.07, null, 520); } },
     gong: (t, v) => { send(tone(196, t, 1.4, 'sine', v * 0.35, null, 190), 0.6); tone(293, t, 1.0, 'triangle', v * 0.18, null, 288); tone(588, t, 0.5, 'sine', v * 0.1); noise(t, 0.08, v * 0.5, 1500, 1); },
     caw: (t, v, o) => { tone(520 * o.p, t, 0.14, 'sawtooth', v * 0.1, null, 380); tone(500 * o.p, t + 0.2, 0.16, 'sawtooth', v * 0.1, null, 340); },
     oink: (t, v, o) => { tone(170 * o.p, t, 0.12, 'sawtooth', v * 0.16, null, 120); tone(150 * o.p, t + 0.14, 0.16, 'sawtooth', v * 0.14, null, 95); },
@@ -177,14 +180,13 @@
     const spb = A.night ? 0.42 : A.fast ? 0.21 : 0.3; // A.fast：冲分模式，节奏快一些
     if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
     while (nextT < ctx.currentTime + 0.3) {
-      const bar = Math.floor(step / 8) % 8, ch = CH[bar % 4], s = step % 8, W = BI.W;
-      const h = W.hash(Math.floor(step / 8), s, Math.floor(step / 256));
-      if (BI.S && BI.S.started && BI.S.weather === 'rain' && A.sfxVol > 0) noise(nextT, spb * 1.6, A.sfxVol * (BI.S.room && BI.S.room.interior ? 0.022 : 0.05), 5200, 0.25); // 雨声
-      if (s === 0) tone(N(ch[0] - 24), nextT, spb * 6, 'triangle', 0.22, musGain);
+      const bar = Math.floor(step / 8) % 8, ch = CH[bar % 4], s = step % 8;
+      const h = hash(Math.floor(step / 8), s, Math.floor(step / 256));
+if (s === 0) tone(N(ch[0] - 24), nextT, spb * 6, 'triangle', 0.22, musGain);
       if (s === 4) tone(N(ch[2] - 24), nextT, spb * 3, 'triangle', 0.14, musGain);
       if (s % 2 === 0) tone(N(ch[(s / 2) % 4] - (A.night ? 12 : 0)), nextT, spb * 1.8, 'sine', 0.1, musGain);
       if (h < (A.night ? 0.3 : 0.55) && bar % 8 !== 7) {
-        const n = PENTA[Math.floor(W.hash(step, 3, bar) * PENTA.length)] + 12;
+        const n = PENTA[Math.floor(hash(step, 3, bar) * PENTA.length)] + 12;
         tone(N(n), nextT, spb * (h < 0.15 ? 3 : 1.4), A.night ? 'sine' : 'triangle', 0.13, musGain);
       }
       nextT += spb; step++;

@@ -497,9 +497,14 @@ server {
 
 - **退潮去捡，涨潮来守**：水位会真的升降，海底会露出来，低处会被淹。
 - **水路就是敌人的路**：堤坝挡水，水渠引水，电桩让相连的水面一起导电。
-- **六个世界**（`js/worlds.js`、`js/worldart.js`）：每守住一潮就选一个新世界，换一条规则、多一件法宝，最近两个世界合成大招。没有难度选项。
-- **可改装的机器人主角**（`src/robot.js` 模型、`src/bot.js` 动作和渲染，打包成 `js/bot.js`）：改了 `src/` 以后运行 `NODE_PATH=装好的node_modules tide/build-bot.sh`，需要 `three@0.170` 和 `esbuild`。`js/bot.js` 里含 three.js（MIT 许可）。
+- **实时 3D 画面**（`src/`，打包成 `js/scene.js`）：地形、水面、光影、角色都在玩家自己的浏览器里现场渲染，需要 WebGL2。手机自动用轻量画质，也可以在网址后面加 `?lite`。
+- **手工设计的地图**（`js/map.js`）：南、东、西三条水道，各有窄口和高台，六座遗迹分在水道两边。
+- **六个世界**（`js/worlds.js`）：每守住一潮就选一个新世界，换一条规则、多一件法宝，最近两个世界合成大招。没有难度选项。
+- **六座遗迹机关**（`js/ruins.js`）：选过的世界，它的遗迹就醒来；涨潮时去砍它的钟，会放出一个覆盖整条水道的大机关。
+- **可改装的机器人主角**（`src/robot.js` 模型，`src/poses.js` 动作）。
 - 三潮一局，第三潮有首领，之后可以无尽玩下去。中英双语，手机和电脑都能玩。
-- 改了文字后要重新生成字体子集：`tide/mkfont.sh fusion-pixel.ttf`（Fusion Pixel，OFL 许可，见 `tide/fonts/OFL.txt`）。
+- 改了 `src/` 以后重新打包：先 `npm i three@0.170 esbuild`，再运行 `NODE_PATH=装好的node_modules tide/build.sh`。`js/scene.js` 里含 three.js（MIT 许可）。
+- 改了文字以后重新生成字体子集：`tide/mkfont.sh 字体文件夹`，文件夹里放 `ResourceHanRoundedCN-Medium.ttf` 和 `ResourceHanRoundedCN-Heavy.ttf`（Resource Han Rounded，OFL 许可，见 `tide/fonts/OFL.txt`）。
+- 部署：把 `tide/` 整个文件夹放到任何静态服务器上就行，`src/`、`build.sh`、`mkfont.sh` 可以不传。
 
 设计说明见 `设计方案.md` 的 v5 一节。

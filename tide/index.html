@@ -3,17 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>潮汐灯塔 Tidelight</title>
-<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器小游戏的试玩小样。你是一台可以自己改装的灯塔机器人：退潮时去海底捡材料、筑堤挖渠，涨潮时守住灯塔；每一潮海都通向一个新世界（古代、仙侠、现代魔法、外星人、科技、现代），带来新规则、新法宝和组合出来的大招。A tide-defence game prototype with a customisable robot hero and six worlds whose powers combine. Tower defense, action, base building.">
+<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器 3D 小游戏的试玩小样。你是一台可以自己改装的灯塔机器人：退潮时去海底捡材料、筑堤挖渠，涨潮时守住灯塔；岛上有六座遗迹，敲响它们的钟，石巨人、剑阵、末班电车、大飞碟会来帮忙。A 3D tide-defence game prototype with a customisable robot hero, real rising water and six ruins you can wake up as weapons. Tower defense, action, base building.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#2a559c">
+<meta name="theme-color" content="#1f5f86">
 <link rel="stylesheet" href="tide.css">
 </head>
 <body>
-<canvas id="cv"></canvas>
+<canvas id="cv"></canvas><canvas id="ov"></canvas>
 <div id="hud">
-  <div id="tl"><div id="core"><img id="coreI" alt=""><div class="trk"><i id="coreF"></i></div><b id="coreN"></b></div><div id="hp"></div><div id="orb"></div><div id="res"><span id="r_stone"></span><span id="r_crystal"></span><span id="r_fruit"></span></div><div id="rel"></div></div>
-  <div id="tc"><div id="tide"><span id="day"></span><canvas id="gauge" width="120" height="26"></canvas><span id="when"></span></div><div id="goal"></div><button id="skip" hidden></button></div>
-  <button id="menu" aria-label="menu"><i></i><i></i></button>
+  <div id="tl">
+    <div id="core"><img id="coreI" alt=""><div class="trk"><i id="coreF"></i></div><b id="coreN"></b></div>
+    <div id="hp"></div>
+    <div id="res"><span id="r_stone"></span><span id="r_crystal"></span><span id="r_fruit"></span></div>
+    <div id="orb"></div><div id="rel"></div>
+  </div>
+  <div id="tc"><div id="tide"><b id="day"></b><canvas id="gauge"></canvas><span id="when"></span></div><div id="goal"></div><button id="skip" hidden></button></div>
+  <div id="tr"><canvas id="mini"></canvas><button id="menu" aria-label="menu"><i></i><i></i></button></div>
   <div id="pad"></div>
   <div id="boss" hidden><span id="bossN"></span><div class="trk"><i id="bossF"></i></div><div id="volt"></div></div><div id="tip"></div>
   <div id="bot"><div id="bar"></div></div>
@@ -21,8 +26,8 @@
 </div>
 <div id="joy"><i id="nub"></i></div>
 <div id="str"></div><div id="ban"></div><div id="toast"></div><div id="title"></div><div id="modal"></div>
-<script src="js/data.js"></script><script src="js/world.js"></script><script src="js/gfx.js"></script><script src="js/rig.js"></script><script src="js/audio.js"></script>
-<script src="js/map.js"></script><script src="js/art.js"></script><script src="js/worldart.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/bot.js"></script><script src="js/view.js"></script><script src="js/hud.js"></script>
-<script>(document.fonts && document.fonts.load ? Promise.race([document.fonts.load('12px berrytide', '潮'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {}).then(() => BI.TU.boot());</script>
+<div id="load"><b>潮汐灯塔</b><span>Tidelight</span><i></i></div>
+<script src="js/audio.js"></script><script src="js/map.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/ruins.js"></script><script src="js/scene.js"></script><script src="js/hud.js"></script>
+<script>(document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('500 16px tidefont', '潮'), document.fonts.load('900 16px tidefont', '潮')]), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {}).then(() => setTimeout(() => BI.TU.boot(), 30));</script>
 </body>
 </html>
