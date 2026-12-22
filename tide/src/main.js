@@ -1,5 +1,5 @@
 /* 潮汐灯塔 — 3D 画面（three.js，MIT 许可）。js/scene.js 是打包结果，改这里以后跑 ./build.sh */
-import { V, M, BI, U, LV, upL, PI, cl, lerp, ss, col } from './core.js';
+import { V, M, BI, U, LV, upL, PI, cl, lerp, ss, col, LITE, PLAIN } from './core.js';
 import { Stage } from './stage.js'; import { makeLand, makeWater, makeFlora } from './land.js'; import { makePlaces } from './places.js';
 import { Actors, Hero, POSE, HOLD, FLAIR, geoOf, PROP, CHARM, BUILD, mat } from './actors.js'; import { Fx, SH } from './fx.js'; import * as B from './robot.js'; import { icons } from './icons.js'; import { Wild } from './wild.js'; import { hasFig } from './fig.js';
 const R = (BI.TV = { cursor: null, dirty: true }), S = Math.sin, C = Math.cos;
@@ -8,13 +8,17 @@ const LENS = { old: '#ffb04a', xian: '#5ff0d0', magic: '#c88aff', alien: '#9aff6
 const SEA = { old: ['#0f5a86', '#3fc4b8'], xian: ['#0e6a78', '#5ad8b8'], magic: ['#33348e', '#7a86e8'], alien: ['#16605a', '#6ad88a'], tech: ['#0c4c96', '#3ab8f0'], city: ['#4a3a90', '#d88ac8'] };
 const BOT = (BI.BOT = { PAL: B.PAL, TOP: B.TOP, EYE: B.EYE, BACK: B.BACK, look: { pal: 0, top: 0, eye: 0, back: 0 }, set(l) { Object.assign(BOT.look, l); if (hero) hero.build(BOT.look); }, world() {}, who(id) { BOT.want = id; if (!hasFig(id)) { if (BI.fig) BI.fig(id).then(() => BOT.want === id && hasFig(id) && BOT.who(id)); return; } if (hero && hero.who !== id) { hero.build(BOT.look, id); hero.y = null; } } });
 let st, land, water, places, act, fxs, wild, hero, ov, g, LW = 0, LH = 0, dpr = 1, camP = null, sea = null, shal = null, cold = 0, zm = 1, orbit = 0, ft = [], qT = 0, foc = 0, fx0 = 0, fz0 = 0; let crowdZ = 0, ultD = 0; const HS = 0.78, VIEW = [0.8, 1, 1.24]; R.view = 1;
-R.lite = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory || 8) < 4 || /[?&]lite/.test(location.search);
+R.lite = LITE;
 R.icons = () => (BI.TA = icons(R.boot()));
 // 先把渲染器建起来：图标也用它来画
 R.boot = () => st || (st = new Stage(document.getElementById('cv'), { lite: R.lite }));
 R.init = function () {
-  R.boot(); land = makeLand(st.s); water = makeWater(st.s, R.lite); const bk = (x, z) => M.BLOCKS.some(([a, b, w, h]) => x > a - 0.3 && x < a + w + 0.3 && z > b - 0.3 && z < b + h + 0.3) || Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - x, p.bell[1] - z) < 0.9); makeFlora(st.s, bk, R.lite); places = makePlaces(st.s, R.lite); act = new Actors(st.s, R.lite); wild = new Wild(st.s); R.wild = wild; fxs = new Fx(st.s); hero = new Hero(st.s, BOT.look, BI.Z.S.hero.who); R.hero = hero; R.st = st; R.act = act; R.fxs = fxs; ov = document.getElementById('ov'); g = ov.getContext('2d'); R.size(); addEventListener('resize', R.size); U.uOcc.value = 1; sea = col(SEA.old[0]); shal = col(SEA.old[1]);
+  R.boot(); land = makeLand(st.s); water = makeWater(st.s, R.lite); const bk = (x, z) => M.BLOCKS.some(([a, b, w, h]) => x > a - 0.3 && x < a + w + 0.3 && z > b - 0.3 && z < b + h + 0.3) || Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - x, p.bell[1] - z) < 0.9); makeFlora(st.s, bk, R.lite); places = makePlaces(st.s, R.lite); act = new Actors(st.s, R.lite); wild = new Wild(st.s); R.wild = wild; fxs = new Fx(st.s); hero = new Hero(st.s, BOT.look, BI.Z.S.hero.who); R.hero = hero; R.st = st; R.act = act; R.fxs = fxs; ov = document.getElementById('ov'); g = ov.getContext('2d'); R.size(); addEventListener('resize', R.size); U.uOcc.value = 1;
+  OC = []; st.s.updateMatrixWorld(true); st.s.traverse((o) => { const p = o.isMesh && PLAIN.get(o.material); if (!p) return; let b = o.isInstancedMesh ? o.boundingSphere : (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)); b = b.clone().applyMatrix4(o.matrixWorld); OC.push([o, o.material, p, b]); });
+  sea = col(SEA.old[0]);  shal = col(SEA.old[1]);
 };
+// 开局先把所有材质都画一遍（藏在加载画面后面），打起来第一次出现的特效就不会顿一下
+R.warm = () => { const sv = [], sm = st.r.shadowMap; try { st.s.traverse((o) => { sv.push([o, o.visible, o.frustumCulled, o.count]); o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh && !o.count) o.count = 1; }); st.post.size(48, 48); for (const k of [1, 2]) { for (const q of OC) q[0].material = q[k]; sm.needsUpdate = true; st.render(); } } catch (e) { if (window.console) console.error(e); } for (const [o, v, f, n] of sv) { o.visible = v; o.frustumCulled = f; if (o.isInstancedMesh) o.count = n; } st.resize(); R.warmed = st.r.info.programs.length; };
 R.recover = () => { try { ov.width = ov.width; st.r.setRenderTarget(null); } catch (e) {} };
 R.size = () => { st.resize(); dpr = Math.min(2, devicePixelRatio || 1); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); };
 R.baseY = (i) => act.baseY(i); R.toWorld = (x, y) => st.pick(x, y); R.toScreen = (x, y, z) => { const p = st.proj(x, z == null ? act.walkY(x, y) : z, y); return { x: p[0], y: p[1] }; };
@@ -44,10 +48,19 @@ R.draw = function (dt) {
   if (gar || St.title) U.uFogR.value.set(26, 110);
   // 灯：离镜头最近的十盏
   { const L = places.L, c = st.tgt, ls = R._ls || (R._ls = L.map((l) => ({ l, d: 0 }))); for (const q of ls) q.d = Math.hypot(q.l[0] - c.x, q.l[2] - c.z); ls.sort((a, b) => a.d - b.d); const n = U.NL, xt = []; if (St.fx.some((f) => f.k === 'lz' || f.k === 'fist' || f.k === 'mc' && f.r > 2)) xt.push([h.x, hero.y + 2.5, h.y, 7, BI.Z.WB[St.world].c, 1.6]); if (!St.title) xt.push([h.x, hero.y + 1.6, h.y + 0.4, 3.6, '#ffe0b0', 0.42 * night]); for (let i = 0; i < n; i++) { const l = i < xt.length ? xt[i] : ls[i - xt.length] && ls[i - xt.length].l; if (!l) { U.uPL.value[i].set(0, -99, 0, 1); continue; } U.uPL.value[i].set(l[0], l[1], l[2], l[3]); const q = i < xt.length ? l[5] : l[5] * (0.12 + 1.5 * night); const cc = col(l[4]); U.uPC.value[i].set(cc.r * q, cc.g * q, cc.b * q); } }
-  act.sync(St, dt, t); wild.sync(St, dt, t, act); fxs.sync(St, dt, t, act, st.tgt); const f = st.post.fin.uniforms; f.hurt.value = Math.max(0, St.hurtFx || 0) * 2; f.flash.value = St.flash * 0.9; cold += ((St.coldFx || 0) - cold) * Math.min(1, dt * 6); f.cold.value = cold * 0.55; st.render(); over(St, h, t, night, dt); tune(dt);
+  occl(gar || St.title, h); act.sync(St, dt, t); wild.sync(St, dt, t, act); fxs.sync(St, dt, t, act, st.tgt); const f = st.post.fin.uniforms; f.hurt.value = Math.max(0, St.hurtFx || 0) * 2; f.flash.value = St.flash * 0.9; cold += ((St.coldFx || 0) - cold) * Math.min(1, dt * 6); f.cold.value = cold * 0.55; st.render(); over(St, h, t, night, dt); tune(dt);
 };
+// 挡在镜头和主角之间的才用会变透明的材质
+let OC = []; const oa = new V.Vector3(), ob = new V.Vector3(), oq = new V.Vector3();
+function occl(all, h) { oa.copy(st.cam.position); ob.set(h.x, hero.y + 0.8, h.y).sub(oa); const l2 = ob.lengthSq(); for (const [o, a, p, b] of OC) { let near = all; if (!near) { oq.copy(b.center).sub(oa); const k = cl(oq.dot(ob) / l2, 0, 1); oq.addScaledVector(ob, -k); near = oq.length() < b.radius + 3.5; } const m = near ? a : p; if (o.material !== m) o.material = m; } }
 // 掉帧就悄悄降一点分辨率，稳住再说
-function tune(dt) { if (R.fixq || document.hidden) return; ft.push(dt); if (ft.length < 50) return; const a = ft.slice().sort((x, y) => x - y)[25]; ft = []; if (qT-- > 0) return; if (a > 0.0225 && st.q > 0.5) { st.q = Math.max(0.5, st.q - 0.14); if (st.q < 0.75 && R.lite) st.post.bloom = st.q > 0.55 ? 1 : 0; st.resize(); qT = 1; } else if (a < 0.0125 && st.q < 0.95 && (R.up = (R.up || 0) + 1) < 4) { st.q = Math.min(1, st.q + 0.1); st.resize(); qT = 4; } }
+// 流畅就往清楚里调，掉帧就往回退；锁 30 帧的手机（省电模式）降了也没用，就不降
+const Q1 = LITE ? 1.45 : 1; let base = 0, dn = 0, lock = 0, good = 0; R.fps = 0;
+function tune(dt) {
+  if (document.hidden) return; ft.push(dt); if (ft.length < 50) return; const a = ft.slice().sort((x, y) => x - y)[25]; ft = []; R.fps = 1 / a; if (R.fixq) return; if (qT-- > 0) return; const q0 = st.q, set = (q, w) => { st.q = q; if (LITE) st.post.bloom = q > 0.6 ? 1 : 0; st.resize(); qT = w; };
+  if (a > (q0 > 1.01 ? 0.0195 : 0.0225)) { good = 0; if (q0 > 1.01) { lock = 1; set(Math.max(1, q0 - 0.23), 1); return; } if (dn >= 2 && a > base * 0.88) { if (!R.capd) { R.capd = 1; set(0.86, 9); } return; } if (!dn) base = a; if (q0 > 0.5) { dn++; set(Math.max(0.5, q0 - 0.14), 1); } }
+  else if (a < 0.0178) { if (q0 < 1 && !R.capd) { if (++good > 3 && (R.up = (R.up || 0) + 1) < 4) { good = 0; dn = 0; set(Math.min(1, q0 + 0.14), 3); } } else if (!lock && q0 < Q1 - 0.01 && (devicePixelRatio || 1) > 1.6 * q0 + 0.1 && ++good > 1) { good = 0; set(Math.min(Q1, q0 + 0.225), 2); } } else good = 0;
+}
 /* —— 字和血条：画在最上面一层，永远清楚 —— */
 function over(St, h, t, night, dt) {
   const W = innerWidth, H = innerHeight; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (St.title || R.garage) return; const pj = (x, y, z) => st.proj(x, z, y), F = (n) => `900 ${n}px tidefont,"PingFang SC","Microsoft YaHei",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; const text = (s, x, y, c, sz, al) => { g.globalAlpha = al; g.font = F(sz); g.lineWidth = Math.max(3.5, sz / 4.2); g.strokeStyle = 'rgba(32,22,58,.92)'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); g.globalAlpha = 1; };

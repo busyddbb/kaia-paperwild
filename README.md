@@ -497,7 +497,7 @@ server {
 
 - **退潮去捡，涨潮来守**：水位会真的升降，海底会露出来，低处会被淹。
 - **水路就是敌人的路**：堤坝挡水，水渠引水，电桩让相连的水面一起导电。
-- **实时 3D 画面**（`src/`，打包成 `js/scene.js`）：地形、水面、光影、角色都在玩家自己的浏览器里现场渲染，需要 WebGL2。手机自动用轻量画质，也可以在网址后面加 `?lite`。
+- **实时 3D 画面**（`src/`，打包成 `js/scene.js`）：地形、水面、光影、角色都在玩家自己的浏览器里现场渲染，需要 WebGL2。手机自动用轻量画质，清晰度跟着流畅度自动升降；网址后面加 `?lite` 强制轻量，加 `?hq` 强制完整画质。暂停页里能看到当前帧数。
 - **一整片开阔海湾**（`js/map.js`）：灯塔在中间，四周是沙滩、草丘和六座遗迹，活动范围里九成以上的地方都能走，没有悬崖和楼梯挡路。
 - **六个角色**（`js/fig/` 模型，`js/gear.js` 数值）：六个时代各一个，武器、特长、大招、出场动作都不同。没解锁的可以先试玩一局。
 - **十二把专属武器**：每个角色两把自己的，谁也不共用。点一下（电脑按 R）就换，换完第一下特别重。
@@ -509,12 +509,14 @@ server {
 - **六个世界**（`js/worlds.js`）：每守住一潮就选一个新世界，换一条规则、多一件法宝，最近两个世界合成大招。没有难度选项。
 - **六座遗迹机关**（`js/ruins.js`）：选过的世界，它的遗迹就醒来；涨潮时去砍它的钟，会放出一个覆盖整条水道的大机关。
 - **可改装的机器人**阿灯（`src/poses.js` 动作）。
+- **断了能接着玩**：从第二潮起，每次退潮自动存在玩家自己的浏览器里，标题页会出现「接着第 N 潮」。
 - **怪物自动倒数**：不用按开始，时间到自己来；想快一点可以点"提前开始"。
 - **在线玩**：开了 GitHub Pages 以后，网址是 `https://你的用户名.github.io/仓库名/tide/`。
 - 三潮一局，第三潮有首领，之后可以无尽玩下去。中英双语，手机和电脑都能玩。
 - 改了 `src/` 以后重新打包：先 `npm i three@0.170 esbuild`，再运行 `NODE_PATH=装好的node_modules tide/build.sh`。`js/scene.js` 里含 three.js（MIT 许可）。
 - 改了角色、武器、怪物的造型：需要 Python 的 `bpy`、`numpy`、`scipy`、`scikit-image`，在 `tide/sculpt/` 里运行 `python wick.py`（六个角色同理）、`python arms.py`、`python foes.py jelly|crab|turt|boss` 再 `python foes.py join`。
+- 改了图标、武器或角色造型以后，运行 `node tide/bake.js`（需要 Playwright）重新拍 `tide/img/` 里的图标和头像。
 - 改了文字以后重新生成字体子集：`tide/mkfont.sh 字体文件夹`，文件夹里放 `ResourceHanRoundedCN-Medium.ttf` 和 `ResourceHanRoundedCN-Heavy.ttf`（Resource Han Rounded，OFL 许可，见 `tide/fonts/OFL.txt`）。
-- 部署：把 `tide/` 整个文件夹放到任何静态服务器上就行，`src/`、`sculpt/`、`build.sh`、`mkfont.sh` 可以不传。
+- 部署：把 `tide/` 整个文件夹放到任何静态服务器上就行，`src/`、`sculpt/`、`build.sh`、`bake.js`、`mkfont.sh` 可以不传。
 
 设计说明见 `设计方案.md` 的 v5 一节。

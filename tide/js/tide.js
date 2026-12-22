@@ -81,8 +81,8 @@
   }
   // 这个世界冲上来的摆设：只是好看，不挡路
   const strew = () => { S.wd = []; for (let g = 0; g < 600 && S.wd.length < 11; g++) { const n = S.wd.length, a = rnd(0, 6.283), r = rnd(9, 20), x = M.CX + Math.cos(a) * r, y = M.CY + 4 + Math.sin(a) * r * 0.9, X = Math.floor(x), Y = Math.floor(y), i = M.inb(X, Y) ? M.idx(X, Y) : -1; if (i < 0 || props[i] || M.B[i] || M.k[i] > 2 || M.onRamp(x, y, 1) || Object.values(M.PLACE).some((q) => Math.hypot(q.bell[0] - x, q.bell[1] - y) < 2) || S.nodes.some((o) => Math.hypot(o.x - x, o.y - y) < 1.4) || S.wd.some((o) => Math.hypot(o.x - x, o.y - y) < 4.2) || Math.hypot(x - 37, y - 38) < 3.4) continue; S.wd.push({ x, y, v: n % 2, b: S.t + n * 0.07 }); } };
-  const snapS = () => { S.snap = JSON.stringify({ n: S.n, res: S.res, relics: S.relics, up: S.hero.max - S.hero.base, core: S.core, B: M.B.map((b, i) => (b ? [i, b] : 0)).filter(Boolean), pets: S.pets.map((p) => [p.k, p.lv, p.post]), egg: S.egg && S.egg.k, tut: S.tut, world: S.world, pow: S.pow, order: S.order, en: S.en, flow: S.flow }); };
-  Z.retry = function () { const q = JSON.parse(S.snap), es = (S.ease || 0) + 1; Z.new(); Object.assign(S, { ease: es, world: q.world, pow: q.pow, order: q.order, en: Math.max(50, q.en), flow: Math.max(0.7, q.flow - 0.12), n: q.n, res: q.res, relics: q.relics, core: Math.max(60, q.core), tut: Math.max(q.tut, 0), title: false }); S.hero.max = S.hero.hp = S.hero.base + (q.up || 0); q.B.forEach(([i, b]) => { M.B[i] = b; }); q.B.forEach(([i]) => M.paintTile(i % MW, (i / MW) | 0)); S.pets = q.pets.map(([k, lv, post]) => mkPet(k, S.hero.x + rnd(-1, 1), S.hero.y + rnd(0.6, 1.4), lv, post)); S.foes = []; S.clockOn = true; if (q.egg) S.egg = { k: q.egg, x: NEST[0], y: NEST[1], st: 'nest', t: 0 }; lowTide(); plan(); strew(); refresh(); S.snap = JSON.stringify(q); };
+  const snapS = () => { S.snap = JSON.stringify({ n: S.n, res: S.res, relics: S.relics, up: S.hero.max - S.hero.base, core: S.core, B: M.B.map((b, i) => (b ? [i, b] : 0)).filter(Boolean), pets: S.pets.map((p) => [p.k, p.lv, p.post]), egg: S.egg && S.egg.k, tut: S.tut, world: S.world, pow: S.pow, order: S.order, en: S.en, flow: S.flow }); if (!S.title && Z.G) Z.G.run.put(S.n, S.hero.who, S.snap); };
+  Z.retry = function (same) { const q = JSON.parse(S.snap), es = same ? 0 : (S.ease || 0) + 1; Z.new(); Object.assign(S, { ease: es, world: q.world, pow: q.pow, order: q.order, en: same ? q.en : Math.max(50, q.en), flow: same ? q.flow : Math.max(0.7, q.flow - 0.12), n: q.n, res: q.res, relics: q.relics, core: same ? q.core : Math.max(60, q.core), tut: Math.max(q.tut, 0), title: false }); S.hero.max = S.hero.hp = S.hero.base + (q.up || 0); q.B.forEach(([i, b]) => { M.B[i] = b; }); q.B.forEach(([i]) => M.paintTile(i % MW, (i / MW) | 0)); S.pets = q.pets.map(([k, lv, post]) => mkPet(k, S.hero.x + rnd(-1, 1), S.hero.y + rnd(0.6, 1.4), lv, post)); S.foes = []; S.clockOn = true; if (q.egg) S.egg = { k: q.egg, x: NEST[0], y: NEST[1], st: 'nest', t: 0 }; lowTide(); plan(); strew(); refresh(); S.snap = JSON.stringify(q); };
 
   /* —— 建造 —— */
   // 材料够不够；够了返回空
@@ -221,7 +221,7 @@
 
   /* —— 主角 —— */
   // 首领倒下：它的灯亮了，这一局就赢了
-  const bossDown = (f) => { f.st = 'gone'; snd('capture'); snd('lvup'); ring(f.x, f.y, 3, '#fff2b0', 0.6); puff(f.x, f.y, '#ff9fb4', 30, 1.6); S.guard = { x: f.x, y: f.y, ph: 0 }; S.over = 'win'; Z.G.gain(60); S.stop = 0; setTimeout(() => U().end(true), 1700); };
+  const bossDown = (f) => { f.st = 'gone'; snd('capture'); snd('lvup'); ring(f.x, f.y, 3, '#fff2b0', 0.6); puff(f.x, f.y, '#ff9fb4', 30, 1.6); S.guard = { x: f.x, y: f.y, ph: 0 }; S.over = 'win'; Z.G.run.del(); Z.G.gain(60); S.stop = 0; setTimeout(() => U().end(true), 1700); };
 
   /* —— 蛋和窝：伙伴是打赢头目挣来的 —— */
   // 掉在地上 → 碰一下就飞回灯塔旁边的窝 → 退潮时孵出来

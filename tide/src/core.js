@@ -5,6 +5,10 @@ export const V = THREE, BI = (window.BI = window.BI || {}), M = BI.TM, PI = Math
 export const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 export const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const col = (c) => new V.Color(c);
+// 手机画质：材质轻一档、灯少几盏、阴影取样少一些
+export const LITE = !/[?&]hq/.test(location.search) && (matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory || 8) < 4 || /[?&]lite/.test(location.search));
+if (LITE) V.ShaderChunk.shadowmap_pars_fragment = V.ShaderChunk.shadowmap_pars_fragment.replace(/shadow = \(\s*texture2DCompare\( shadowMap, uv, shadowCoord\.z \)[\s\S]*?\* \( 1\.0 \/ 9\.0 \);/, 'shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( dx, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, dy ), shadowCoord.z ), texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z ), f.x ), f.y );');
+export const Matte = LITE ? V.MeshLambertMaterial : V.MeshStandardMaterial;
 
 /* —— 细节贴图：R 石块边缘距离  G 石块编号  B 柔和噪声  A 细颗粒；四方连续 —— */
 function detail() {
@@ -19,7 +23,7 @@ for (const t of [tH, tL, tS]) { t.magFilter = t.minFilter = V.LinearFilter; t.wr
 export const upH = () => { for (let i = 0; i < hm.length; i++) hm[i] = HF(M.H[i] / 1000); tH.needsUpdate = true; }; export const upS = () => { tS.needsUpdate = true; };
 // 每格一个像素：R 水面高度  G 电光  B 会被淹的预告  A 冰
 export const LV = lv; export const upL = () => { for (let i = 0; i < lv.length; i++) lvh[i] = HF(lv[i]); tL.needsUpdate = true; };
-const NL = 10; export const U = {
+const NL = LITE ? 4 : 10; export const U = {
   uT: { value: 0 }, uNight: { value: 0 }, uBeam: { value: 0 }, uBeamW: { value: 0.16 }, uSun: { value: new V.Vector3(-0.5, 0.75, 0.42).normalize() }, uSunC: { value: col('#fff0d2') }, uHero: { value: new V.Vector3(36, 3, 30) }, uCam: { value: new V.Vector3() }, uTgt: { value: new V.Vector3() },
   tH: { value: tH }, tL: { value: tL }, tS: { value: tS }, tN: { value: detail() }, uMap: { value: new V.Vector2(M.MW, M.MH) }, uFog: { value: col('#a9d8e8') }, uFogR: { value: new V.Vector2(34, 74) }, uDeep: { value: col('#0f5c92') }, uShal: { value: col('#3fc8c4') }, uFoam: { value: col('#ffffff') }, uRim: { value: 0.35 },
   uPL: { value: Array.from({ length: NL }, () => new V.Vector4(0, -99, 0, 1)) }, uPC: { value: Array.from({ length: NL }, () => new V.Vector3()) }, uOcc: { value: 0 }, uCold: { value: 0 }, uWorld: { value: col('#e0a050') },
@@ -31,7 +35,7 @@ vec4 lvAt(vec2 p){return texture2D(tL,p/uMap);}
 float caus(vec2 p){float a=texture2D(tN,p*.09+vec2(uT*.012,uT*.009)).r,b=texture2D(tN,p*.075-vec2(uT*.010,-uT*.013)+.37).r;return pow(1.-min(a,b),7.);}
 // 灯塔的光：两道对着转的光束，夜里照到哪亮到哪
 float beamAt(vec3 p){vec2 d=p.xz-vec2(36.,26.);float r=length(d),a=atan(d.y,d.x)-uBeam;a=abs(mod(a+1.5707963,3.14159265)-1.5707963);return smoothstep(uBeamW,uBeamW*.35,a)*smoothstep(1.6,4.,r)*(1.-smoothstep(13.,26.,r));}
-vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);for(int i=0;i<${NL};i++){vec3 d=uPL[i].xyz-p;float q=dot(d,d),r=uPL[i].w;float a=max(0.,1.-q/(r*r));c+=uPC[i]*a*a*(.45+.55*max(0.,dot(n,d*inversesqrt(q+.001))));}return c;}
+vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);${LITE ? 'if(uNight<.02)return c;' : ''}for(int i=0;i<${NL};i++){vec3 d=uPL[i].xyz-p;float q=dot(d,d),r=uPL[i].w;float a=max(0.,1.-q/(r*r));c+=uPC[i]*a*a*(.45+.55*max(0.,dot(n,d*inversesqrt(q+.001))));}return c;}
 vec3 fogged(vec3 c,vec3 p){float d=length(p.xz-uTgt.xz);float f=smoothstep(uFogR.x,uFogR.y,d);return mix(c,uFog,f);}
 `;
 /* 材质补丁。o.wind 随风摆  o.occ 挡住主角时变透明  o.water=0 不受水影响 */
@@ -86,7 +90,7 @@ export class Kit {
     g = g.clone(); if (g.index && o.flat) { g = g.toNonIndexed(); } if (o.j) { const p = g.attributes.position, sd = this.R() * 99; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), d = p.getZ(i), h = (k) => { const q = Math.sin(a * 12.99 + b * 78.2 + d * 37.7 + k + sd) * 43758.5; return q - Math.floor(q) - 0.5; }; p.setXYZ(i, a + h(1) * o.j, b + h(2) * o.j, d + h(3) * o.j); } } if (o.flat || o.j) g.computeVertexNormals();
     const p = g.attributes.position, n = p.count, C = new Float32Array(n * 3), A = new Float32Array(n * 3), a = col(c), b = o.c2 ? col(o.c2) : a, t = 1 + (this.R() - 0.5) * (o.tone == null ? 0.1 : o.tone); g.computeBoundingBox(); const y0 = g.boundingBox.min.y, yh = g.boundingBox.max.y - y0 || 1;
     for (let i = 0; i < n; i++) { const u = (p.getY(i) - y0) / yh, k = t * (o.ao === 0 ? 1 : 0.84 + 0.16 * u); C[i * 3] = lerp(a.r, b.r, u) * k; C[i * 3 + 1] = lerp(a.g, b.g, u) * k; C[i * 3 + 2] = lerp(a.b, b.b, u) * k; A[i * 3 + 1] = o.em || 0; A[i * 3 + 2] = o.w ? o.w * u : 0; }
-    g.setAttribute('color', new V.BufferAttribute(C, 3)); g.setAttribute('aM', new V.BufferAttribute(A, 3)); for (const k in g.attributes) if (!['position', 'normal', 'color', 'aM'].includes(k)) g.deleteAttribute(k); if (g.index) g = g.toNonIndexed();
+    g.setAttribute('color', new V.BufferAttribute(C, 3)); g.setAttribute('aM', new V.BufferAttribute(A, 3)); for (const k in g.attributes) if (!['position', 'normal', 'color', 'aM'].includes(k)) g.deleteAttribute(k); if (!g.index) { const I = new (p.count > 65535 ? Uint32Array : Uint16Array)(p.count); for (let i = 0; i < I.length; i++) I[i] = i; g.setIndex(new V.BufferAttribute(I, 1)); }
     const s = o.s || 1, m = new V.Matrix4().compose(new V.Vector3(x, y, z), QQ.setFromEuler(E.set(...(o.r || [0, 0, 0]))), Array.isArray(s) ? new V.Vector3(...s) : new V.Vector3(s, s, s)); g.applyMatrix4(m).applyMatrix4(this.m); g.userData.ink = o.ink; g.userData.flat = o.flat || o.j; this.l.push(g); return this;
   }
   box(w, h, d, c, x, y, z, o = {}) { const b = o.b == null ? Math.min(w, h, d) * 0.16 : o.b; return this.add(b ? chamfer(w, h, d, b) : new V.BoxGeometry(w, h, d), c, x, y, z, o); }
@@ -100,12 +104,14 @@ export class Kit {
   // 石头：多面体随机削几刀，棱角分明
   rock(r, c, x, y, z, o = {}) { const g = new V.IcosahedronGeometry(1, o.d || 2), p = g.attributes.position, cut = []; for (let i = 0; i < (o.cuts || 9); i++) { const v = new V.Vector3(this.R() - 0.5, (this.R() - 0.35) * 0.9, this.R() - 0.5).normalize(); cut.push([v, 0.62 + this.R() * 0.3]); } const q = new V.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); for (const [n, d] of cut) { const e = q.dot(n) - d; if (e > 0) q.addScaledVector(n, -e); } p.setXYZ(i, q.x, q.y, q.z); } g.computeVertexNormals(); const s = o.s || [1, 0.8, 1]; return this.add(g, c, x, y, z, Object.assign({ tone: 0.16 }, o, { s: s.map((k) => k * r), r: o.r || [0, this.R() * 6, 0] })); }
   geo(ink) { // ink>0：整体描边，用翻面的外壳
-    const L = this.l.map((g) => g); if (ink) for (const g of this.l) { const w = g.userData.ink == null ? ink : g.userData.ink; if (!w) continue; const h = g.clone(), p = h.attributes.position, N = h.attributes.normal, a = h.attributes.aM, key = {}, kk = (i) => Math.round(p.getX(i) * 200) + ',' + Math.round(p.getY(i) * 200) + ',' + Math.round(p.getZ(i) * 200); for (let i = 0; i < p.count; i++) { const k = kk(i), q = key[k] || (key[k] = [0, 0, 0]); q[0] += N.getX(i); q[1] += N.getY(i); q[2] += N.getZ(i); } const ks = []; for (let i = 0; i < p.count; i++) ks.push(key[kk(i)]); for (let i = 0; i < p.count; i++) { const q = ks[i], l = Math.hypot(...q) || 1; p.setXYZ(i, p.getX(i) + q[0] / l * w, p.getY(i) + q[1] / l * w, p.getZ(i) + q[2] / l * w); a.setXYZ(i, 1, 0, a.getZ(i)); } for (const n in h.attributes) { const t = h.attributes[n]; for (let i = 0; i < t.count; i += 3) for (let c = 0; c < t.itemSize; c++) { const u = i * t.itemSize + c + t.itemSize, v = u + t.itemSize, s = t.array[u]; t.array[u] = t.array[v]; t.array[v] = s; } } L.push(h); }
+    const L = this.l.map((g) => g); if (ink) for (const g of this.l) { const w = g.userData.ink == null ? ink : g.userData.ink; if (!w) continue; const h = g.clone(), p = h.attributes.position, N = h.attributes.normal, a = h.attributes.aM, key = {}, kk = (i) => Math.round(p.getX(i) * 200) + ',' + Math.round(p.getY(i) * 200) + ',' + Math.round(p.getZ(i) * 200); for (let i = 0; i < p.count; i++) { const k = kk(i), q = key[k] || (key[k] = [0, 0, 0]); q[0] += N.getX(i); q[1] += N.getY(i); q[2] += N.getZ(i); } const ks = []; for (let i = 0; i < p.count; i++) ks.push(key[kk(i)]); for (let i = 0; i < p.count; i++) { const q = ks[i], l = Math.hypot(...q) || 1; p.setXYZ(i, p.getX(i) + q[0] / l * w, p.getY(i) + q[1] / l * w, p.getZ(i) + q[2] / l * w); a.setXYZ(i, 1, 0, a.getZ(i)); } { const t = h.index.array; for (let i = 0; i < t.length; i += 3) { const s = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = s; } } L.push(h); }
     const g = mergeGeometries(L, false); g.computeBoundingSphere(); return g; }
   mesh(mat, ink) { const m = new V.Mesh(this.geo(ink), mat); m.castShadow = m.receiveShadow = true; return m; }
 }
-const kitM = (o, p) => { const m = new V.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.78, metalness: 0 }, p)); m.defines = Object.assign(m.defines || {}, { KIT: 1 }, o.def); return fx(m, o); };
+const kitM = (o, p) => { const m = LITE && !(p && p.roughness < 0.5) ? new V.MeshLambertMaterial({ vertexColors: true }) : new V.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.78, metalness: 0 }, p)); m.defines = Object.assign(m.defines || {}, { KIT: 1 }, o.def); return fx(m, o); };
 export const MAT = { kit: kitM({}), occ: kitM({ occ: 1 }), big: kitM({ occ: 2 }), gloss: kitM({}, { roughness: 0.34 }), sway: kitM({ wind: 'aM.z', push: 1 }), inst: kitM({ def: { IFX: 1 } }, { roughness: 0.55 }), glow: null };
+// 会变透明的材质很费，只给挡在镜头和主角中间的那几件用，其余换成普通的
+export const PLAIN = new Map([[MAT.occ, MAT.kit], [MAT.big, MAT.kit]]);
 /* —— 实例池：一种模型一次画完，敌人、石头、建筑都走这里 —— */
 export class Pool {
   constructor(scene, geo, max, mat, o = {}) { this.g = geo.clone ? geo : geo; const f = (this.f = new V.InstancedBufferAttribute(new Float32Array(max * 4), 4)); this.g.setAttribute('aFx', f); const m = (this.m = new V.InstancedMesh(this.g, mat || MAT.inst, max)); m.castShadow = o.cast !== 0; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.n = 0; this.max = max; scene.add(m); if (o.ink) { const k = (this.k = new V.InstancedMesh(this.g, o.ink, max)); k.instanceMatrix = m.instanceMatrix; k.frustumCulled = false; k.count = 0; scene.add(k); } }

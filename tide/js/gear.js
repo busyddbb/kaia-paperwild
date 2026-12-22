@@ -35,6 +35,8 @@
   const KEY = 'tide.save', fresh = () => ({ v: 1, star: 0, who: 'wick', own: { wick: 1, tonk: 1 }, sub: {}, tried: {}, runs: 0, best: 0 });
   const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, put = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
   G.load = () => { const d = fresh(); try { const q = JSON.parse(get() || 'null'); if (q && q.v === 1) { d.star = cl(Math.floor(+q.star || 0), 0, 1e6); for (const c of CAST) { const lv = Math.floor(+(q.own || {})[c.id] || 0); if (lv > 0) d.own[c.id] = cl(lv, 1, G.MAX); if (q.tried && q.tried[c.id]) d.tried[c.id] = 1; } if (by[q.who] && d.own[q.who]) d.who = q.who; d.runs = Math.max(0, Math.floor(+q.runs || 0)); d.best = Math.max(0, Math.floor(+q.best || 0)); } } catch (e) {} return (G.sv = d); };
+  // 打到一半的这一局：每次退潮存一次，页面断了也能接着玩
+  G.run = { get() { try { const q = JSON.parse(localStorage.getItem('tide.run') || 'null'), s = q && q.v === 1 && Date.now() - q.at < 6048e5 && JSON.parse(q.s); return s && s.n >= 2 && by[q.who] ? { who: q.who, n: s.n, s: q.s } : null; } catch (e) { return null; } }, put(n, who, s) { try { if (n >= 2) localStorage.setItem('tide.run', JSON.stringify({ v: 1, who, at: Date.now(), s })); } catch (e) {} }, del() { try { localStorage.removeItem('tide.run'); } catch (e) {} } };
   G.save = () => put(JSON.stringify(G.sv)); G.load();
   G.lv = (id) => G.sv.own[id] || 0; G.hearts = (id) => { const lv = Math.max(1, G.lv(id)); return by[id].hp + (lv >= 3 ? 1 : 0) + (lv >= 7 ? 1 : 0); };
   // 每一级给什么
