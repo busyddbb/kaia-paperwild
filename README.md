@@ -517,8 +517,8 @@ server {
 - **水路就是敌人的路**：堤坝挡水，水渠引水，电桩让相连的水面一起导电。
 - **实时 3D 画面**（`src/`，打包成 `js/scene.js`）：地形、水面、光影、角色都在玩家自己的浏览器里现场渲染，需要 WebGL2。手机自动用轻量画质，清晰度跟着流畅度自动升降；网址后面加 `?lite` 强制轻量，加 `?hq` 强制完整画质。暂停页里能看到当前帧数。
 - **一整片开阔海湾**（`js/map.js`）：掉下来的月亮在中间，四周是沙滩、草丘和六座遗迹，活动范围里九成以上的地方都能走，没有悬崖和楼梯挡路。
-- **四个角色**（`js/fig/` 模型，`js/gear.js` 数值）：守月机器人阿灯、粉长猫、Niko、Kaia，武器、特长、大招、出场动作都不同，四个一开始就能选。
-- **八把专属武器**：每个角色两把自己的，谁也不共用。点一下（电脑按 R）就换，换完第一下特别重。
+- **七个角色**（`js/fig/` 模型，`js/gear.js`、`js/heroes.js` 数值）：守月机器人阿灯、粉长猫、Niko、Kaia 一开始就能选；青岚、凌、夜阑达到条件才加入（一共守住 8 潮 / 用塔打退 200 只 / 把月亮送回天上一次），没解锁前可以先试玩一局。
+- **十四把专属武器**：每个角色两把自己的，谁也不共用。点一下（电脑按 R）就换，换完第一下特别重。
 - **周围都能打坏**（`js/wild.js`）：树会朝你砍的方向倒下砸到怪，火药桶会炸，箱子罐子会碎、会掉材料，草会被割平；下一次退潮长回来。
 - **养成**：守住一潮就有星砂，用来升级角色，存在玩家自己的浏览器里。
 - **守月亮**（`js/keep.js`、`src/moon.js`）：血量就是月相，表情跟着变；挨打掉下的碎片能捡，走近用晶石补圆。塔能升到三级、能修，坏之前会冒烟闪红；打怪升级时三选一。
@@ -527,7 +527,8 @@ server {
 - **划一下就走路，点开工具才连着铺**：铺的时候有「完成」和「撤销」，放着不动会自动收工。
 - **伙伴从蛋里来**：开局没有伙伴。每一潮有一只头目，打赢它掉一颗蛋，退潮时孵出来；同种再孵就升级。头像拖到地图上，就守在那里。
 - **视野可调**：暂停菜单里选近、标准、远，电脑上用滚轮。
-- **六个世界**（`js/worlds.js`）：每守住一潮就选一个新世界，换一条规则、多一件法宝，最近两个世界合成大招。没有难度选项。
+- **六个世界，选一个就裂变一次**（`js/worlds.js`、`src/rift.js`）：每守住一潮就选一个新世界，一圈光从月亮扫出去，草地、海水、树、天空和地上的摆设当场换样；换一条规则、多一件法宝。没有难度选项。
+- **塔跟着世界变身**（`js/towers.js`、`src/towers.js`）：六个世界各有两座塔，外形和本事都不同，盖好的塔不用重盖，等级也留着。
 - **六座遗迹机关**（`js/ruins.js`）：选过的世界，它的遗迹就醒来；涨潮时去砍它的钟，会放出一个覆盖整条水道的大机关。
 - **可改装的机器人**阿灯（`src/poses.js` 动作）。
 - **断了能接着玩**：从第二潮起，每次退潮自动存在玩家自己的浏览器里，标题页会出现「接着第 N 潮」。
@@ -535,7 +536,7 @@ server {
 - **在线玩**：开了 GitHub Pages 以后，网址是 `https://你的用户名.github.io/仓库名/tide/`。
 - 三潮一局，第三潮有首领，之后可以无尽玩下去。中英双语，手机和电脑都能玩。
 - 改了 `src/` 以后重新打包：先 `npm i three@0.170 esbuild`，再运行 `NODE_PATH=装好的node_modules tide/build.sh`。`js/scene.js` 里含 three.js（MIT 许可）。
-- 改了角色、武器、怪物的造型：需要 Python 的 `bpy`、`numpy`、`scipy`、`scikit-image`，在 `tide/sculpt/` 里运行 `python wick.py`、`python arms.py`、`python foes.py jelly|crab|turt|boss` 再 `python foes.py join`。 粉长猫、Niko、Kaia 是另外用 Blender 做的带贴图模型，直接放在 `js/fig/` 里。
+- 改了角色、武器、怪物的造型：需要 Python 的 `bpy`、`numpy`、`scipy`、`scikit-image`，在 `tide/sculpt/` 里运行 `python wick.py`、`python arms.py`、`python foes.py jelly|crab|turt|boss` 再 `python foes.py join`。 粉长猫、Niko、Kaia、青岚、凌、夜阑是另外用 Blender 做的带贴图模型，直接放在 `js/fig/` 里。
 - 改了图标、武器或角色造型以后，运行 `node tide/bake.js`（需要 Playwright）重新拍 `tide/img/` 里的图标和头像。
 - 改了文字以后重新生成字体子集：`tide/mkfont.sh 字体文件夹`，文件夹里放 `ResourceHanRoundedCN-Medium.ttf` 和 `ResourceHanRoundedCN-Heavy.ttf`（Resource Han Rounded，OFL 许可，见 `tide/fonts/OFL.txt`）。
 - 部署：把 `tide/` 整个文件夹放到任何静态服务器上就行（`LICENSE.txt` 和 `THIRD_PARTY.txt` 要一起放），`src/`、`sculpt/`、`build.sh`、`bake.js`、`mkfont.sh` 可以不传。

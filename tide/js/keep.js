@@ -12,7 +12,7 @@
     { id: 'spd', max: 3, n: ['快脚', 'Quick feet'], d: ['走得快 8%，冲刺更勤', 'Move 8% faster and dash more often'] },
     { id: 'heart', max: 3, n: ['大心脏', 'Big heart'], d: ['多 1 颗心，马上补满', '+1 heart and a full heal'] },
     { id: 'ult', max: 3, n: ['热血', 'Hot blood'], d: ['大招攒得快 30%', 'Your power charges 30% faster'] },
-    { id: 'tower', max: 4, n: ['好手艺', 'Good hands'], d: ['电桩和石像多疼 25%', 'Zap posts and Sentinels hit 25% harder'] },
+    { id: 'tower', max: 4, n: ['好手艺', 'Good hands'], d: ['所有的塔多疼 25%', 'All your towers hit 25% harder'] },
     { id: 'moon', max: 3, n: ['圆月亮', 'Rounder moon'], d: ['月亮上限加 25，马上补 25', 'Moon max +25, and mends 25 now'] },
     { id: 'beam', max: 3, n: ['亮月光', 'Brighter beams'], d: ['月光更宽，扫到敌人更疼', 'Wider moonbeams that burn harder'] },
     { id: 'pull', max: 2, n: ['大口袋', 'Deep pockets'], d: ['老远就能捡东西，敌人多掉材料', 'Pick things up from far away. Foes drop more'] },

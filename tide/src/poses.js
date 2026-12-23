@@ -8,8 +8,14 @@ export const HOLD = {
   fist: (p) => ({ Ax: -20 + (p.Ax || 0) * 0.5, Ae: -78, Az: 20, Bx: -26 + (p.Bx || 0) * 0.5, Be: -84, Bz: 14 }),
   claw: (p) => ({ Ax: -30 + (p.Ax || 0) * 0.5, Ae: -52, Az: 26, Bx: -36 + (p.Bx || 0) * 0.5, Be: -56, Bz: 24 }),
   ball: (p) => ({ Ax: -18 + (p.Ax || 0) * 0.2, Ae: -62, Az: 22, wr: 20, Bx: (p.Bx || 0) * 0.9 }),
+  flow: (p) => ({ Ax: 22 + (p.Ax || 0) * 0.35, Ae: -14, Az: 24, wr: 38, wz: 8 }), // 剑尖斜指身后的地
+  swords: (p) => ({ Ax: 26 + (p.Ax || 0) * 0.15, Ae: -58, Az: -8, Bx: -22 + (p.Bx || 0) * 0.3, Be: -104, Bz: 4 }), // 一只手背在身后，一只手捏剑诀
+  pulse: (p) => ({ Ax: -16 + (p.Ax || 0) * 0.5, Ae: -58, Az: 18, Bx: -16 + (p.Bx || 0) * 0.5, Be: -58, Bz: 18 }),
+  rail: (p) => ({ Ax: -14 + (p.Ax || 0) * 0.18, Ae: -66, Az: 14, Bx: -50 + (p.Bx || 0) * 0.12, Be: -52, Bz: -30 }),
+  moon: over, aegis: (p) => ({ Ax: -28 + (p.Ax || 0) * 0.2, Ae: -66, Az: 8, Bx: (p.Bx || 0) * 0.8, Bz: 20 }),
   rocket: (p) => ({ Ax: -26 + (p.Ax || 0) * 0.25, Ae: -104, Az: 16, Bx: -26 + (p.Bx || 0) * 0.25, Be: -104, Bz: 16 }), // 两只手攥着书包带
 };
+const E1 = (u, a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, IO = (u) => E1(u, 0, 0.16) * (1 - E1(u, 0.84, 1));
 // 抡一圈转到哪了：动作和特效用同一条曲线
 export const spinE = (u) => { const k = Math.min(1, u * 1.18); return 1 - Math.pow(1 - k, 2.6); };
 export const POSE = {
@@ -36,6 +42,26 @@ export const POSE = {
   spin: (u, v) => { const e = spinE(u), w = S(Math.min(1, u * 3.4) * PI / 2) * (1 - Math.max(0, (u - 0.86) / 0.14)), d = v ? 1 : -1; return { yaw: d * 360 * e, Ax: -20 * w, Az: 14 + 72 * w, Ae: -4, wr: 0, wz: 0, Bx: -30 * w, Bz: 14 + 56 * w, Be: -20, lean: 7 * w, hz: 9 * w, by: -0.07 * w, y: v ? 0.2 * S(Math.min(1, u * 1.2) * PI) : 0, Lz: 12 * w, Mz: 12 * w, Lk: 22 * w, Mk: 30 * w, Mx: -10 * w, face: v ? 'happy' : 'focus' }; },
   // 书包火箭：往前一躬，把书包冲天上，后坐力压一下
   launch: (u, v) => { const k = Math.min(1, u / 0.22), z = 1 - Math.max(0, (u - 0.72) / 0.28), q = S(u * PI * (v === 2 ? 9 : 5)) * (1 - u); return { lean: 44 * k * z, hx: -34 * k * z, by: -0.15 * k * z + 0.035 * q, Ax: -34, Ae: -112, Az: 18, Bx: -34, Be: -112, Bz: 18, Lx: -46 * k * z, Lk: 48 * k * z, Mx: -26 * k * z, Mk: 44 * k * z, Lz: 13 * k * z, Mz: 13 * k * z, face: v === 2 ? 'wow' : 'focus' }; },
+  // 一闪：压低身子冲过去，剑从一边抹到另一边
+  iai: (u, v) => { const o = lerp([[0, { Ax: -74, Az: 84, Ae: -30, cy: -48, lean: 26, hy: 26, Lx: -40, Lk: 40, Mx: 40, Mk: 10, Bx: 40, Bz: 40, by: -0.14, wr: 0 }], [0.3, { Ax: -90, Az: -18, Ae: 0, cy: 40, lean: 38, hx: -26, hy: -20, Lx: -70, Lk: 52, Mx: 58, Mk: 4, Bx: 60, Bz: 46, by: -0.24, wr: 0 }], [0.72, { Ax: -72, Az: -52, Ae: -6, cy: 54, lean: 30, hx: -20, hy: -34, Lx: -66, Lk: 52, Mx: 54, Mk: 4, Bx: 56, Bz: 50, by: -0.22, wr: 0 }], [1, { Ax: -10, Az: 18, Ae: -20, cy: 10, lean: 10, Lx: -18, Lk: 12, Mx: 16, Bz: 16, wr: 30 }]], u); if (v) { o.cy = -(o.cy || 0); o.hy = -(o.hy || 0); o.Az = 36 - (o.Az || 0); } o.blade = u < 0.8 ? 1 : 0.4; o.face = 'focus'; return o; },
+  // 原地连斩：手腕快得看不清，最后转身收势
+  flurry: (u) => { const w = Math.min(1, u * 8) * (1 - E1(u, 0.62, 0.72)), q = S(u * 62), e = E1(u, 0.58, 0.86), z = 1 - E1(u, 0.86, 1); return { Ax: -84 * z, Az: (20 + 62 * q) * w - 26 * e * z, Ae: -10 - 18 * C(u * 62) * w, cy: 26 * q * w, lean: 16 * z, hy: -16 * q * w, yaw: 360 * e, y: 0.22 * S(e * PI), Lx: -38 * z, Lk: 24 * z, Mx: 34 * z, Bx: 44 * z, Bz: 44, by: -0.1 * z, wr: 0, blade: 1.2, face: 'focus' }; },
+  // 御剑：剑指一点
+  point: (u, v) => { const k = 1 - u, w = S(Math.min(1, u * 2.4) * PI / 2); return { Ax: -96 * w - 12, Az: 30 * k - 6, Ae: -8 - 40 * (1 - w), Bx: -20 - 60 * (v === 1 ? w : 0), Bz: 40, Be: -80, cy: (v === 1 ? -26 : 26) * w, lean: 8 * w, hy: (v === 1 ? 14 : -14) * w, Lx: -14 * w, Mx: 20 * w, y: 0.05 * w, face: 'focus' }; },
+  // 双枪：只管上半身，腿照样跑
+  guns: (u, v) => { const r = S(Math.min(1, u * 1.6) * PI) * (v === 2 ? 1.6 : 1); return { Ax: -90 - (v === 1 ? 5 : v === 2 ? 14 : 0) * r, Bx: -90 - (v === 0 ? 5 : v === 2 ? 14 : 0) * r, Az: -5, Bz: -5, Ae: v === 0 ? 0 : -7 * r, Be: v === 1 ? 0 : -7 * r, cy: v === 2 ? 0 : (v ? -7 : 7) * r, hx: 0, hy: 0, lean: v === 2 ? -9 * r : 5, face: 'focus' }; },
+  // 磁轨炮：扎马步瞄准，打完整个人往后仰
+  rail: (u, w) => { const h = 0.32; if (u < h) { const k = S(u / h * PI / 2); return { Ax: -34 - 38 * k, Ae: -56 + 38 * k, Az: 2, Bx: -58 - 22 * k, Be: -42 + 20 * k, Bz: -34, lean: 12 * k, cy: 8 * k, by: -0.12 * k, Lx: -34 * k, Lk: 30 * k, Mx: 30 * k, Mk: 18 * k, hx: -6 * k, face: 'focus' }; } const r = (u - h) / (1 - h), q = Math.pow(1 - r, 1.7); return { Ax: -74 - 44 * q, Ae: -18, Az: 2, Bx: -80 - 40 * q, Be: -24, Bz: -34, lean: 10 - 34 * q, cy: 8, by: -0.1 * (1 - r), Lx: -30 + 6 * q, Lk: 26, Mx: 26 + 12 * q, Mk: 16, hx: 10 * q, face: q > 0.4 ? 'wow' : 'focus' }; },
+  // 大剑横扫：两只手抡，腰先到，剑后到
+  sweep: (u, v) => { const o = lerp([[0, { Ax: -58, Az: 74, Ae: -24, Bx: -84, Bz: -44, Be: -34, cy: -62, lean: 4, hy: 34, Lx: 20, Mx: -22, by: -0.04 }], [0.24, { Ax: -70, Az: 78, Ae: -14, Bx: -92, Bz: -44, Be: -20, cy: -70, lean: 10, hy: 40, Lx: 24, Mx: -26, by: -0.08 }], [0.44, { Ax: -86, Az: -10, Ae: 0, Bx: -86, Bz: 14, Be: -8, cy: 40, lean: 22, hy: -22, Lx: -38, Lk: 24, Mx: 36, by: -0.15 }], [0.7, { Ax: -78, Az: -40, Ae: -8, Bx: -74, Bz: 50, Be: -14, cy: 66, lean: 18, hy: -38, Lx: -36, Lk: 24, Mx: 34, by: -0.14 }], [1, { Ax: -40, Az: 10, Ae: -44, Bx: -30, Bz: 20, Be: -40, cy: 14, lean: 6, Lx: -10, Mx: 10 }]], u); if (v) { for (const n of ['cy', 'hy']) o[n] = -(o[n] || 0); o.Az = 34 - (o.Az || 0); o.Bz = 6 - (o.Bz || 0); } o.wr = o.wz = 0; o.face = 'focus'; return o; },
+  // 顶盾冲：肩膀压着盾，两条腿使劲蹬
+  ram: (u) => { const w = Math.min(1, u * 7) * (1 - E1(u, 0.78, 1)), a = u * 26, s = S(a), c = C(a); return { Ax: -84 * w - 10, Az: -16 * w + 8, Ae: -24, Bx: -66 * w, Bz: -30 * w + 12, Be: -40, lean: 36 * w, cy: 22 * w, hx: -26 * w, hy: -14 * w, by: -0.16 * w, Lx: -s * 54 * w, Lk: Math.max(0, -c) * 66 * w + 6, Mx: s * 54 * w, Mk: Math.max(0, c) * 66 * w + 6, wr: 0, face: 'focus' }; },
+  // 举盾砸地
+  guard: (u) => { const h = 0.43; if (u < h) { const k = u / h; return { Ax: -70 - 108 * k, Az: 4, Ae: -30, Bx: -60 - 108 * k, Bz: 4, Be: -30, lean: -14 * k, hx: 10 * k, y: 0.62 * S(k * PI * 0.6), Lx: -30 * k, Lk: 50 * k, Mx: 10 * k, Mk: 44 * k, face: 'wow' }; } const r = (u - h) / (1 - h), q = 1 - r * r; return { Ax: -46 * q - 16, Az: 4, Ae: -10 - 40 * r, Bx: -44 * q - 8, Bz: 4, Be: -10, lean: 36 * q, by: -0.22 * q, hx: -22 * q, Lx: -48 * q, Lk: 56 * q, Mx: 30 * q, Mk: 40 * q, face: 'focus' }; },
+  // 疾影：闪到人面前那一下
+  blink: (u, v) => { const d = v ? -1 : 1, z = 1 - u * 0.4; return { Ax: v ? 50 : -92, Az: v ? 40 : -4, Ae: 0, Bx: v ? -92 : 50, Bz: v ? -4 : 40, Be: 0, lean: 30 * z, cy: d * 34 * z, hy: -d * 24, Lx: -60 * z, Lk: 60 * z, Mx: 50 * z, Mk: 20, by: -0.12, y: 0.16 * S(u * PI), face: 'focus' }; },
+  // 打个响指
+  snap: (u) => { const k = Math.min(1, u * 6) * (1 - E1(u, 0.8, 1)); return { Ax: -150 * k, Az: 26 * k, Ae: -30, Bx: 16 * k, Bz: 30, Be: -50, lean: -8 * k, hz: 8 * k, hy: 20 * k, cy: -18 * k, Lz: 8, Mz: 8, face: u > 0.3 ? 'blink' : 'focus' }; },
   // 大招：蹲一下，腾空亮相
   ult: (u) => { const j = u < 0.2 ? 0 : S(Math.min(1, (u - 0.2) / 0.7) * PI); return u < 0.2 ? { by: -0.18, lean: 16, Ax: 30, Bx: 30, Az: 34, Bz: 34, Lx: -40, Lk: 50, Mx: -30, Mk: 50, face: 'focus' } : { y: j * 0.55, lean: -10 * j, Ax: -172, Az: 20, Ae: -6, Bx: -40, Bz: 74, Be: -16, cy: 16 * j, hx: -8, Lx: -30 * j, Lk: 54 * j, Mx: 18 * j, Mk: 20 * j, prop: u * 900, wr: 0, face: 'focus' }; },
   dash: () => ({ lean: 34, hx: -22, Lx: 34, Lk: 30, Mx: -34, Mk: 52, Ax: 62, Bx: 62, Az: 24, Bz: 24, Ae: -10, Be: -10, by: -0.06, prop: 40, lx: -20, face: 'focus' }),
@@ -45,7 +71,6 @@ export const POSE = {
 };
 
 // 每个人的亮相动作：u 从 0 到 1，选人、过关时用
-const E1 = (u, a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, IO = (u) => E1(u, 0, 0.16) * (1 - E1(u, 0.84, 1));
 export const FLAIR = {
   // 阿灯：立正敬礼，蹦一下
   wick: (u, t) => { const k = IO(u), j = S(E1(u, 0.45, 0.75) * PI); return { Ax: -128 * k, Az: 30 * k + 8, Ae: -92 * k, Bx: -8, Bz: 14 + 40 * j, Be: -14, hz: 8 * k, cy: -8 * k, y: j * 0.26, Lx: -14 * j, Lk: 26 * j, Mk: 26 * j, by: -0.03 * k, prop: t * 700, face: u > 0.4 && u < 0.85 ? 'happy' : 'idle' }; },
@@ -55,4 +80,10 @@ export const FLAIR = {
   bob: (u) => { const k = IO(u), n = u * 6.2, h = Math.max(0, S(n * PI)) * (u < 0.64 ? 1 : 0), l = Math.floor(n) % 2 < 1, v = E1(u, 0.66, 0.76) * (1 - E1(u, 0.92, 1)); return { by: -0.04 * k, Lx: l ? -58 * h : 0, Lk: l ? 34 * h : 6, Mx: l ? 0 : -58 * h, Mk: l ? 6 : 34 * h, Ax: 14 - 160 * v, Az: 34 + 8 * h, Ae: -30 - 40 * v, Bx: 14, Bz: 38 + 8 * h - 20 * v, Be: -30 - 70 * v, hx: 9 * k * (1 - v), hz: -10 * v, cy: -10 * v, hipZ: -6 * v, face: v > 0.4 ? 'happy' : 'focus' }; },
   // Kaia：抱着毛球转半圈，踮脚，歪头挥挥手
   kaia: (u) => { const k = IO(u), j = S(E1(u, 0.06, 0.42) * PI), w = E1(u, 0.46, 0.58) * (1 - E1(u, 0.88, 0.98)), s = S(u * 34); return { yaw: 360 * E1(u, 0.04, 0.44), y: 0.3 * j, Ax: -50 * j, Az: 16 + 50 * j, Ae: -30, Bx: -50 * j - 150 * w, Bz: 16 + 50 * j + (14 + 18 * s) * w, Be: -20 - 30 * w, hz: 12 * w, hipZ: 5 * w, Lx: -16 * j, Lk: 40 * j, Mk: 30 * j + 6, cy: -8 * w, face: u > 0.12 && u < 0.92 ? 'happy' : 'idle' }; },
+  // 青岚：转身一圈衣摆飞起来，剑指往前一点
+  qing: (u) => { const k = IO(u), e = E1(u, 0.06, 0.4), a = E1(u, 0.36, 0.5) * (1 - E1(u, 0.86, 0.98)), j = S(E1(u, 0.06, 0.4) * PI); return { yaw: 360 * e, y: 0.22 * j, Ax: -40 * j - 94 * a, Az: 16 + 44 * j - 14 * a, Ae: -12, Bx: 30 * a, Be: -60 * a - 14, Bz: 14 + 40 * j - 18 * a, cy: 20 * a, hy: -16 * a, lean: 5 * a, Lx: -12 * a, Mx: 14 * a, Lk: 30 * j, Mk: 30 * j, wr: 38 - 38 * a, face: a > 0.3 ? 'focus' : k > 0.5 ? 'blink' : 'idle' }; },
+  // 凌：两把枪转个圈，歪头比一枪
+  rin: (u) => { const k = IO(u), a = E1(u, 0.08, 0.2) * (1 - E1(u, 0.42, 0.52)), b = E1(u, 0.5, 0.6) * (1 - E1(u, 0.86, 0.98)), kick = S(E1(u, 0.64, 0.76) * PI); return { Ax: -60 * a - (92 + 14 * kick) * b - 10, Ae: -46 * a - 8, Az: 16 - 14 * b, Bx: -60 * a - 6, Be: -46 * a - 20, Bz: 16 + 24 * b, wr: a * 720 * E1(u, 0.08, 0.46), cy: 16 * b, hy: -12 * b, hz: -9 * b, hipZ: 6 * k, lean: -5 * b - 4 * kick, Lz: 7 * k, Mz: 7 * k, face: b > 0.4 ? (u > 0.66 ? 'happy' : 'blink') : 'focus' }; },
+  // 夜阑：单膝一沉，手放胸前，抬头
+  yue: (u) => { const k = E1(u, 0.05, 0.28) * (1 - E1(u, 0.74, 0.96)), up = E1(u, 0.4, 0.56) * k; return { by: -0.32 * k, lean: 12 * k - 8 * up, hx: 18 * k - 30 * up, Lx: -78 * k, Lk: 84 * k, Mx: 22 * k, Mk: 84 * k, Ly: 0.02 * k, Ax: -10 - 12 * k, Az: 26, Ae: -40 * k - 14, Bx: -52 * k, Bz: -34 * k + 12, Be: -96 * k - 12, wr: -30 * k, face: up > 0.5 ? 'happy' : k > 0.3 ? 'blink' : 'idle' }; },
 };
