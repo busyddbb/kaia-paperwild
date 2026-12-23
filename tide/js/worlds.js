@@ -28,7 +28,7 @@
   W.after = (id) => { const o = S().order; return { xing: S().hero.who, yi: [o[o.length - 1] === id && o.length > 1 ? o[o.length - 2] : o[o.length - 1], id] }; };
   W.RIFT = { d: 3.4, w: 0.9, R: 62 }; // 光圈扫完全岛要多久、先裂多久、扫多远
   W.enter = function (id) { const s = S(); Z.eachB((i, x, y, b) => { if (!b.wd) b.wd = s.world; }); s.rift = { a: s.world, b: id, t: 0, r: 0 }; s.world = id; s.pow[id] = (s.pow[id] || 0) + 1; s.order = s.order.filter((q) => q !== id); s.order.push(id); s.cold = 9; Z.T.skin(id); if (BI.TU.bar) BI.TU.bar(); };
-  W.offer = () => { const s = S(), fresh = LIST.filter((w) => !s.pow[w.id]), pool = fresh.length >= 3 ? fresh : [...fresh, ...LIST.filter((w) => s.pow[w.id] && w.id !== s.world)], out = []; const p = pool.slice(0, fresh.length >= 3 ? pool.length : undefined); while (out.length < 3 && p.length) out.push(p.splice(fresh.length >= 3 ? (Math.random() * p.length) | 0 : out.length < fresh.length ? 0 : (Math.random() * p.length) | 0, 1)[0]); return out; };
+  W.offer = () => { const s = S(), fresh = LIST.filter((w) => !s.pow[w.id]), pool = fresh.length >= 3 ? fresh : [...fresh, ...LIST.filter((w) => s.pow[w.id] && w.id !== s.world)], out = []; const p = pool.slice(0, fresh.length >= 3 ? pool.length : undefined); while (out.length < 3 && p.length) out.push(p.splice(fresh.length >= 3 ? (Math.random() * p.length) | 0 : out.length < fresh.length ? 0 : (Math.random() * p.length) | 0, 1)[0]); Z.SG.offer(out.map((w) => w.id)); return out; };
 
   /* —— 状态：冻住、石化、浮空 —— */
   W.freeze = (f, t) => { if (f.boss || !X().live(f)) return; f.ice = Math.max(f.ice || 0, t); f.stun = Math.max(f.stun, t); f.wind = 0; };
@@ -90,7 +90,7 @@
       if (has('tech') && near(h, 6.5) && cd('tech', 2.1)) { const f = near(h, 6.5), i = X().tileOf(f); bolt({ x: h.x + 0.7, y: h.y - 0.9 }, f); snd('pew', { em: 'subtle' }); if (M.wetTile(i)) Z.shock(Z.water([i], 2.2, f.x, f.y), 8 * lv('tech'), 0.3); else Z.hurt(f, 9 * lv('tech'), { c: '#8ff6ff' }); }
     }
     // 当潮规则里需要自己跳的
-    if (is('magic') && s.phase === 'high') { s.cold -= dt; if (s.cold < 0) { s.cold = 10; s.coldFx = 1; snd('freeze'); let n = 0; for (const f of s.foes) if (Z.H.bad(f)) { W.freeze(f, 1.6); n++; } if (n) Z.say(h.x, h.y - 2, L('寒潮！', 'Cold snap!'), '#d8f0ff', 1); } }
+    if (is('magic') && s.phase === 'high') { s.cold -= dt; if (s.cold < 0) { s.cold = 10; s.coldFx = 1; snd('freeze'); let n = 0; for (const f of s.foes) if (Z.H.bad(f)) { W.freeze(f, 1.6); n++; } Z.BO.chill(); if (n) Z.say(h.x, h.y - 2, L('寒潮！', 'Cold snap!'), '#d8f0ff', 1); } }
     s.coldFx = Math.max(0, (s.coldFx || 0) - dt * 0.8);
     if (is('city')) { const b = Math.floor(s.wt / W.BEAT); if (b !== s.bt) { s.bt = b; if (s.phase !== 'low') snd('tick', { em: 'subtle' }); } }
   };

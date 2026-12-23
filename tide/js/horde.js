@@ -54,15 +54,16 @@
     if (e.k === 'pad') { const on = s.ent.filter((o) => o.k === 'pad' && o.f && live(o.f)); if (!on.length) { if (!q.re) { q.re = 1; q.t = s.waveT + 5; s.queue.push(q); s.queue.sort((a, b) => a.t - b.t); return; } e.f = null; portal(e); } else if (!on.includes(e)) { e = on[(Math.random() * on.length) | 0]; x = e.x; y = e.y; e.op = 1.4; } }
     if (e.k === 'hole' && h.down <= 0 && Math.hypot(h.x - x, h.y - y) < 0.95) { const o = s.ent.filter((c) => c !== e); if (o.length) { X().ring(x, y, 1.2, '#ffe27a', 0.35); if (!(e.bk > s.t)) { e.bk = s.t + 1.5; Z.say(h.x, h.y - 1.8, L('堵住了！', 'Blocked!'), '#ffe27a', 1); snd('clang'); snd('thump'); s.shake = Math.max(s.shake, 4); } e = o[(Math.random() * o.length) | 0]; x = e.x; y = e.y; e.op = 1.4; } }
     const f = X().mkFoe(q.k, x, y, q.elite), kn = Z.KIN[f.k]; const j = () => { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 1.1; f.x = x + C(a) * r; f.y = y + N(a) * r * 0.8; };
-    if (q.k === 'terra') f.shd = 3; if (s.world === 'tech') f.sh = q.elite ? 4 : 2; if (kn.fly) { f.fly = 1; f.alt = 3.6; } f.cd = rnd(0.8, 2);
+    if (q.k === 'terra') f.shd = 3; if (s.world === 'tech' && !q.thief) f.sh = q.elite ? 4 : 2; if (kn.fly) { f.fly = 1; f.alt = 3.6; } f.cd = rnd(0.8, 2);
     if (e.k === 'gate') { f.x = x + (q.col || 0) * 0.95; f.y = y + (q.row ? -0.35 : 0.45); f.off = (q.col || 0) * 0.95; Z.puff(f.x, f.y, '#e8d8c0', 2); if (!q.row && !q.col) snd('stomp', { em: 'subtle' }); }
     if (e.k === 'cloud') { const c = C(e.a), n = N(e.a); f.x = x - c * (q.row || 0) * 0.9 - n * (q.col || 0) * 1.1; f.y = y - n * (q.row || 0) * 0.9 + c * (q.col || 0) * 1.1; f.off = (q.col || 0) * 1.1; }
     if (e.k === 'ring') { j(); f.em = f.emT = q.elite ? 1.4 : 0.95; Z.puff(f.x, f.y, '#e0b8ff', 5); snd('pop', { em: 'subtle' }); }
     if (e.k === 'mark') { j(); f.up = 0.9; f.upD = 1; f.stun = 0.9; s.fx.push({ k: 'ab', x: f.x, y: f.y, r: 1, small: 1, t: 0, d: 0.95 }); if (!s.ships.some((p) => p.e === e && p.t < 1.8)) { s.ships.push({ e, x, y, t: 0, d: 2.8 }); snd('warp', { em: 'subtle' }); } }
     if (e.k === 'pad') { const a = e.a + rnd(-0.3, 0.3); f.x += C(a) * 0.7; f.y += N(a) * 0.7; f.vx = C(a) * 4; f.vy = N(a) * 4; f.pop = 0.35; }
     if (e.k === 'hole') { const a = e.a + rnd(-1, 1); f.z = 0.05; f.vz = q.elite ? 6 : 8.5; f.kx = C(a) * (q.elite ? 1.5 : 3.6); f.ky = N(a) * (q.elite ? 1.5 : 3.6); f.pop = 0.3; Z.puff(x, y, '#c8d0e0', 5); snd('pop', { em: 'subtle' }); }
-    if (q.elite) { f.egg = s.eggK; f.off = 0; BI.TU.toast(L('头目抱着一颗蛋来了！打赢它，把蛋救下来', 'A leader has stolen an egg! Beat it and save the egg'), 5); snd('howl'); }
-    s.foes.push(f);
+    if (e.k === 'cloud' && !kn.fly) { const g = Z.postAt(f.x, f.y); if (g.ok === 1) { f.x = g.x + 0.5; f.y = g.y + 0.5; } f.z = 4; f.vz = -1; f.stun = 0.4; }
+    if (q.elite) { f.off = 0; BI.TU.toast(Z.PT.elite(f) ? L('头目抱着一颗蛋来了！打赢它，把蛋救下来', 'A leader has stolen an egg! Beat it and save the egg') : L('头目来了，打赢它有好东西', 'A leader is here. Beat it for loot'), 5); snd('howl'); }
+    Z.SG.foe(f, q); s.foes.push(f);
   };
   H.left = () => S().queue.length || S().foes.some(bad);
 
@@ -114,7 +115,7 @@
     },
     // 滚轮机器人：停不下来，拐弯慢；撞到什么都会弹开
     wheel(f, dt, i) {
-      const h = S().hero, v0 = Math.hypot(f.vx, f.vy), dc = Math.hypot(f.x - M.CX, f.y - M.CY); f.roll = (f.roll || 0) - dt; let sp = Z.KIN.wheel.l * (f.elite ? 0.8 : 1) * (f.slow > 0 ? 0.6 : 1) * (f.lit ? 0.6 : 1); const back = (a, v) => { f.vx = C(a) * v; f.vy = N(a) * v; f.roll = 0.75; f.sq = 0.16; };
+      const h = S().hero, v0 = Math.hypot(f.vx, f.vy), dc = Math.hypot(f.x - M.CX, f.y - M.CY); f.roll = (f.roll || 0) - dt; let sp = (f.spd || 1) * Z.KIN.wheel.l * (f.elite ? 0.8 : 1) * (f.slow > 0 ? 0.6 : 1) * (f.lit ? 0.6 : 1); const back = (a, v) => { f.vx = C(a) * v; f.vy = N(a) * v; f.roll = 0.75; f.sq = 0.16; };
       if (dc < 2.25) { if (f.cd <= 0) { f.cd = 0.9; core(f); } back(Math.atan2(f.y - M.CY, f.x - M.CX) + rnd(-0.6, 0.6), 5.2); } else if (h.down <= 0 && dist(h, f) < f.r + 0.36 && v0 > 1.6 && !(f.bT > S().t)) { f.bT = S().t + 0.8; X().hurtHero(1, f); back(Math.atan2(f.y - h.y, f.x - h.x), 4); }
       if (f.roll <= 0) { const p = prey(f, 4.5), nv = p && X().see(f, p) ? { tx: p.x, ty: p.y } : X().nav(f, i, dt); let tx = M.CX, ty = M.CY; if (nv) { tx = nv.tx; ty = nv.ty; if (nv.j != null && M.solid(nv.j) && M.B[nv.j] && Math.hypot(tx - f.x, ty - f.y) < 1.15) { X().hitB(nv.j, 13); back(Math.atan2(f.y - ty, f.x - tx) + rnd(-0.4, 0.4), 4); tx = null; } } if (tx != null) { const d = Math.hypot(tx - f.x, ty - f.y) || 1, k = 1 - Math.pow(0.16, dt); f.vx += ((tx - f.x) / d * sp - f.vx) * k; f.vy += ((ty - f.y) / d * sp - f.vy) * k; } }
       const x0 = f.x, y0 = f.y; for (const e of S().foes) if (e !== f && live(e)) { const d = dist(e, f), m = (e.r + f.r) * 0.85; if (d < m && d > 0.01) { f.vx += ((f.x - e.x) / d) * 8 * dt; f.vy += ((f.y - e.y) / d) * 8 * dt; } } X().move(f, f.vx, f.vy, dt); const v = Math.hypot(f.vx, f.vy), g = Math.hypot(f.x - x0, f.y - y0); if (v > 1 && g < v * dt * 0.3) { f.jam = (f.jam || 0) + dt; if (f.jam > 0.15) { f.jam = 0; back(Math.atan2(-f.vy, -f.vx) + rnd(-0.9, 0.9), 2.4); f.roll = 0.35; f.jm = (f.jm || 0) + 1; } } else f.jam = 0; if (dc < f.best - 0.8 || f.best == null) { f.best = dc; f.jm = 0; } if (f.jm > 4) { f.jm = 0; return false; } return true;
@@ -126,7 +127,7 @@
   };
   const core2 = (f) => Z.KIN[f.k].core * fk(f);
   // 会飞的：直线过去，到了就绕圈；高一点的地方和墙都拦不住
-  const fly = (f, t, dt, keep, a) => { const sp = Z.KIN[f.k].l * (f.elite ? 0.85 : 1) * (f.slow > 0 ? 0.6 : 1) * (f.lit ? 0.55 : 1) * (dist(f, t) > 11 ? 1.9 : 1), d = dist(f, t), sg = f.ph0 == null ? (f.ph0 = Math.random() < 0.5 ? -1 : 1) : f.ph0; let vx, vy; if (keep && d < keep + 0.6) { const u = (d - keep) * 0.9; vx = C(a) * u - N(a) * sg * sp * 0.8; vy = N(a) * u + C(a) * sg * sp * 0.8; } else { vx = C(a) * sp; vy = N(a) * sp; } const k = 1 - Math.pow(0.02, dt); f.vx += (vx - f.vx) * k; f.vy += (vy - f.vy) * k; for (const e of S().foes) if (e !== f && e.fly && live(e)) { const q = dist(e, f), m = (e.r + f.r) * 1.05; if (q < m && q > 0.01) { f.vx += (f.x - e.x) / q * 14 * dt; f.vy += (f.y - e.y) / q * 14 * dt; } } f.x = Math.max(1.5, Math.min(M.MW - 1.5, f.x + f.vx * dt)); f.y = Math.max(1.5, Math.min(M.MH - 1.5, f.y + f.vy * dt)); return true; };
+  const fly = (f, t, dt, keep, a) => { const sp = (f.spd || 1) * Z.KIN[f.k].l * (f.elite ? 0.85 : 1) * (f.slow > 0 ? 0.6 : 1) * (f.lit ? 0.55 : 1) * (dist(f, t) > 11 ? 1.9 : 1), d = dist(f, t), sg = f.ph0 == null ? (f.ph0 = Math.random() < 0.5 ? -1 : 1) : f.ph0; let vx, vy; if (keep && d < keep + 0.6) { const u = (d - keep) * 0.9; vx = C(a) * u - N(a) * sg * sp * 0.8; vy = N(a) * u + C(a) * sg * sp * 0.8; } else { vx = C(a) * sp; vy = N(a) * sp; } const k = 1 - Math.pow(0.02, dt); f.vx += (vx - f.vx) * k; f.vy += (vy - f.vy) * k; for (const e of S().foes) if (e !== f && e.fly && live(e)) { const q = dist(e, f), m = (e.r + f.r) * 1.05; if (q < m && q > 0.01) { f.vx += (f.x - e.x) / q * 14 * dt; f.vy += (f.y - e.y) / q * 14 * dt; } } f.x = Math.max(1.5, Math.min(M.MW - 1.5, f.x + f.vx * dt)); f.y = Math.max(1.5, Math.min(M.MH - 1.5, f.y + f.vy * dt)); return true; };
 
   // 每一帧最先跑：站着不动的门、还在冒头的、被打晕的
   H.pre = function (f, dt) {
@@ -139,7 +140,7 @@
   H.ai = (f, dt, i) => (AI[f.k] && !(f.wind > 0 && !f.act && !Z.KIN[f.k].fly) ? AI[f.k](f, dt, i) : false);
   // 蹦着走的：在空中才往前；路锥跟着节拍蹦
   H.gait = function (f) { const s = S(); if (f.k === 'cone') { const u = ((s.wt || 0) % Z.W.BEAT) / Z.W.BEAT; f.hop = u < 0.6 ? N(u / 0.6 * PI) : 0; return u < 0.6 ? 1.75 : 0.05; } if (f.k === 'shroom' || f.k === 'tome') { const u = (f.ph * 0.16) % 1; f.hop = u < 0.62 ? N(u / 0.62 * PI) : 0; return u < 0.62 ? 1.55 : 0.12; } return 1; };
-  H.dry = (f) => f.fly && !f.low;
+  H.dry = (f) => (f.fly && !f.low) || (f.boss && f.alt > 0.5);
 
   /* —— 扔出来的东西、飞碟、入口的动静 —— */
   H.step = function (dt) {
