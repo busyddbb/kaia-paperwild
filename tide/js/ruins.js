@@ -1,17 +1,17 @@
-/* 潮汐灯塔 — 遗迹机关
+/* 界潮 — 遗迹机关
    选过哪个世界，那个世界的遗迹就醒过来。跑过去砍一下它旁边的钟，整座遗迹就替你打一轮。
    每处遗迹管一面海滩，敲早敲晚、先救哪一边，全看你跑到哪儿。 */
 (function () {
   const BI = window.BI, M = BI.TM, Z = BI.Z, L = Z.L, X = () => Z._, S = () => Z.S, snd = (n, o) => BI.A && BI.A.play(n, o), R = (Z.R = {}), CD = (R.CD = 26);
   R.DEF = {
     old: { n: ['巨像之拳', 'Colossus fist'], d: ['石巨人一拳砸在敌人最挤的地方', 'The giant slams the thickest crowd'], a: 96, s: 'gong' },
-    city: { n: ['末班电车', 'Last tram'], d: ['电车冲出轨道，绕着灯塔跑一圈，撞飞路上所有敌人', 'A tram jumps the rails and circles the lighthouse, hitting everything'], a: 96, s: 'bell' },
+    city: { n: ['末班电车', 'Last tram'], d: ['电车冲出轨道，绕着月亮跑一圈，撞飞路上所有敌人', 'A tram jumps the rails and circles the moon, hitting everything'], a: 96, s: 'bell' },
     xian: { n: ['剑阵', 'Sword array'], d: ['飞剑追着敌人一把把扎出来', 'Swords hunt foes down one by one'], a: -8, s: 'slash' },
     tech: { n: ['开闸放水', 'Open the sluice'], d: ['大水冲向敌人最多的一边，把它们推回去', 'A flood rushes at the biggest crowd and sweeps it away'], a: -8, s: 'splash' },
     alien: { n: ['飞碟牵引', 'Saucer pull'], d: ['飞碟把敌人吸成一团，再摔下来', 'A saucer gathers the crowd and drops it'], a: 196, s: 'warp' },
     magic: { n: ['月光寒潮', 'Moon frost'], d: ['敌人最多的那一片结冰，全部冻住', 'The ground under the crowd freezes, foes and all'], a: 196, s: 'freeze' },
   };
-  // 每面海滩的中线，按长度走：0 是海口，len 是灯塔脚下
+  // 每面海滩的中线，按长度走：0 是海口，len 是月亮脚下
   const path = (c) => { const o = [0]; for (let i = 1; i < c.length; i++) o.push(o[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1])); const len = o[o.length - 1]; return { c, len, at: (s) => { s = Math.max(0, Math.min(len - 0.001, s)); let i = 0; while (o[i + 1] < s) i++; const k = (s - o[i]) / (o[i + 1] - o[i]), a = c[i], b = c[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, w: (a[2] || 1) + ((b[2] || 1) - (a[2] || 1)) * k, dx: (b[0] - a[0]) / d, dy: (b[1] - a[1]) / d }; }, near: (x, y) => { let bd = 1e9, bs = 0, bw = 1; for (let i = 0; i < c.length - 1; i++) { const a = c[i], b = c[i + 1], vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy))), d = Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t); if (d < bd) { bd = d; bs = o[i] + (o[i + 1] - o[i]) * t; bw = a[2] || 1; } } return { d: bd, s: bs, w: bw }; } }; };
   const LP = {}; M.LANES.forEach((l) => (LP[l.a] = path(l.c))); const LOOP = [[64, 51, 1], [54, 44, 1]]; for (let i = 0; i <= 26; i++) { const a = 0.62 - i / 26 * 6.283; LOOP.push([M.CX + Math.cos(a) * 11, M.CY + 0.6 + Math.sin(a) * 9.2, 1]); } LOOP.push([55, 38, 1], [69, 40, 1]); const TR = (R.track = path(LOOP)); R.lane = (a) => LP[a];
   const inLane = (a, pad) => S().foes.filter((f) => { if (!X().live(f)) return false; const q = LP[a].near(f.x, f.y); return q.d < q.w + pad; }), pw = () => 1 + (S().n - 1) * 0.22;

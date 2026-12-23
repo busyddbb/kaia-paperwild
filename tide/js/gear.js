@@ -1,4 +1,4 @@
-/* 潮汐灯塔 — 角色、武器、养成
+/* 界潮 — 角色、武器、养成
    四个角色随便选。角色决定两把武器、特长和大招的「形」；世界决定大招的「意」。
    身上带两把武器，点一下就换，换完第一下特别重。
    打完一潮就拿到星砂：升级角色、请新角色上岛。存在浏览器里，存不了也照样能玩。 */
@@ -18,18 +18,18 @@
   }); const ARMS = (Z.ARMS = Object.keys(ARM));
   // hp 心数，sp 走路快慢，c 颜色，k 一句话身份，t 特长，cost 请上岛要多少星砂
   const CAST = (Z.CAST = [
-    { id: 'wick', c: '#5ad0ff', k: ['灯塔机器人', 'Lighthouse robot'], arm: 'blade', arm2: 'fist', hp: 5, sp: 1, cost: 0, n: ['阿灯', 'Wick'], s: ['灯塔里醒来的机器人，什么都会一点', 'The robot who woke up inside the lighthouse'], t: ['机关师：石像和电桩更能打', 'Tinkerer: your Sentinels and Zap posts hit harder'] },
-    { id: 'cat', c: '#ff9a34', k: ['虎帽小猫', 'Tiger-hood cat'], arm: 'claw', arm2: 'sonic', hp: 4, sp: 1.1, cost: 30, n: ['粉长猫', 'Pink Cat'], s: ['戴上虎头帽就觉得自己是老虎，耳机里永远在放歌', 'Put on the tiger hood and became a tiger. There is always music playing'], t: ['九命：每一潮倒下一次，能原地爬起来', 'Nine lives: once each tide, get straight back up'] },
-    { id: 'bob', c: '#b47aff', k: ['球场女孩', 'Court kid'], arm: 'ball', arm2: 'gum', hp: 5, sp: 1.05, cost: 80, n: ['Bob', 'Bob'], s: ['脚下有球，嘴里有泡泡糖，没有接不住的东西', 'A ball at her feet, gum in her cheek, and she never drops a catch'], t: ['接球王：接到球、戳破泡泡就跑得飞快，连击不断', 'Safe hands: every catch or popped bubble makes you fast and keeps your streak'] },
-    { id: 'kaia', c: '#ff7a72', k: ['毛球女孩', 'Pom-pom kid'], arm: 'pom', arm2: 'rocket', hp: 6, sp: 0.98, cost: 140, n: ['Kaia', 'Kaia'], s: ['话不多，书包里什么都有，毛球比人还大', 'Says little. Her backpack holds everything, and the pom-pom is bigger than she is'], t: ['毛靴：冲刺落地震开一圈', 'Fluffy boots: every dash lands with a shockwave'] },
+    { id: 'wick', c: '#5ad0ff', k: ['守月机器人', 'Moon-watch robot'], arm: 'blade', arm2: 'fist', hp: 5, sp: 1, cost: 0, n: ['阿灯', 'Wick'], s: ['被月亮砸醒的机器人，什么都会一点', 'The robot who woke up when the moon landed'], t: ['机关师：石像和电桩更能打', 'Tinkerer: your Sentinels and Zap posts hit harder'] },
+    { id: 'cat', c: '#ff9a34', k: ['虎帽小猫', 'Tiger-hood cat'], arm: 'claw', arm2: 'sonic', hp: 4, sp: 1.1, cost: 0, n: ['粉长猫', 'Pink Cat'], s: ['戴上虎头帽就觉得自己是老虎，耳机里永远在放歌', 'Put on the tiger hood and became a tiger. There is always music playing'], t: ['九命：每一潮倒下一次，能原地爬起来', 'Nine lives: once each tide, get straight back up'] },
+    { id: 'bob', c: '#b47aff', k: ['球场女孩', 'Court kid'], arm: 'ball', arm2: 'gum', hp: 5, sp: 1.05, cost: 0, n: ['Niko', 'Niko'], s: ['脚下有球，嘴里有泡泡糖，没有接不住的东西', 'A ball at her feet, gum in her cheek, and she never drops a catch'], t: ['接球王：接到球、戳破泡泡就跑得飞快，连击不断', 'Safe hands: every catch or popped bubble makes you fast and keeps your streak'] },
+    { id: 'kaia', c: '#ff7a72', k: ['毛球女孩', 'Pom-pom kid'], arm: 'pom', arm2: 'rocket', hp: 6, sp: 0.98, cost: 0, n: ['Kaia', 'Kaia'], s: ['话不多，书包里什么都有，毛球比人还大', 'Says little. Her backpack holds everything, and the pom-pom is bigger than she is'], t: ['毛靴：冲刺落地震开一圈', 'Fluffy boots: every dash lands with a shockwave'] },
   ]); const by = {}; CAST.forEach((c) => (by[c.id] = c)); G.by = by;
   G.MAX = 10; G.cost = (lv) => 15 + 10 * lv; // 升到下一级要多少星砂
 
   /* —— 存档 —— */
-  const KEY = 'tide.save', fresh = () => ({ v: 1, star: 0, who: 'wick', own: { wick: 1 }, sub: {}, tried: {}, runs: 0, best: 0 });
+  const KEY = 'tide.save', fresh = () => ({ v: 1, free: 1, star: 0, who: 'wick', own: { wick: 1, cat: 1, bob: 1, kaia: 1 }, sub: {}, tried: {}, runs: 0, best: 0 });
   const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, put = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
-  const OLD = { tonk: 0, plume: 50, morel: 80, blup: 120, skitter: 160 }; // 退场的角色：请上岛和升级花掉的星砂全退
-  G.load = () => { const d = fresh(); G.back = 0; try { const q = JSON.parse(get() || 'null'); if (q && q.v === 1) { for (const o in OLD) { const lv = cl(Math.floor(+(q.own || {})[o] || 0), 0, G.MAX); if (lv) { G.back += OLD[o]; for (let i = 1; i < lv; i++) G.back += G.cost(i); } } d.star = cl(Math.floor(+q.star || 0) + G.back, 0, 1e6); for (const c of CAST) { const lv = Math.floor(+(q.own || {})[c.id] || 0); if (lv > 0) d.own[c.id] = cl(lv, 1, G.MAX); if (q.tried && q.tried[c.id]) d.tried[c.id] = 1; } if (by[q.who] && d.own[q.who]) d.who = q.who; d.runs = Math.max(0, Math.floor(+q.runs || 0)); d.best = Math.max(0, Math.floor(+q.best || 0)); } } catch (e) {} G.sv = d; if (G.back) put(JSON.stringify(d)); return d; };
+  const PAID = { cat: 30, bob: 80, kaia: 140 }; /* 以前要花星砂请的三位，现在一开始就在，花掉的退回去 */ const OLD = { tonk: 0, plume: 50, morel: 80, blup: 120, skitter: 160 }; // 退场的角色：请上岛和升级花掉的星砂全退
+  G.load = () => { const d = fresh(); G.back = 0; try { const q = JSON.parse(get() || 'null'); if (q && q.v === 1) { for (const o in OLD) { const lv = cl(Math.floor(+(q.own || {})[o] || 0), 0, G.MAX); if (lv) { G.back += OLD[o]; for (let i = 1; i < lv; i++) G.back += G.cost(i); } } if (!q.free) for (const o in PAID) if ((q.own || {})[o]) G.back += PAID[o]; d.star = cl(Math.floor(+q.star || 0) + G.back, 0, 1e6); for (const c of CAST) { const lv = Math.floor(+(q.own || {})[c.id] || 0); if (lv > 0) d.own[c.id] = cl(lv, 1, G.MAX); if (q.tried && q.tried[c.id]) d.tried[c.id] = 1; } if (by[q.who] && d.own[q.who]) d.who = q.who; d.runs = Math.max(0, Math.floor(+q.runs || 0)); d.best = Math.max(0, Math.floor(+q.best || 0)); } } catch (e) {} G.sv = d; if (G.back) put(JSON.stringify(d)); return d; };
   // 打到一半的这一局：每次退潮存一次，页面断了也能接着玩
   G.run = { get() { try { const q = JSON.parse(localStorage.getItem('tide.run') || 'null'), s = q && q.v === 1 && Date.now() - q.at < 6048e5 && JSON.parse(q.s); return s && s.n >= 2 && by[q.who] ? { who: q.who, n: s.n, s: q.s } : null; } catch (e) { return null; } }, put(n, who, s) { try { if (n >= 2) localStorage.setItem('tide.run', JSON.stringify({ v: 1, who, at: Date.now(), s })); } catch (e) {} }, del() { try { localStorage.removeItem('tide.run'); } catch (e) {} } };
   G.save = () => put(JSON.stringify(G.sv)); G.load();
@@ -45,17 +45,17 @@
   G.choose = (id) => { if (!G.lv(id)) { if (G.sv.tried[id]) return false; G.trial = id; } else { G.trial = null; G.sv.who = id; G.save(); } G.dress(id, 1); return true; };
   G.who = () => G.trial || G.sv.who;
   // 换上角色的装备；full：顺便把心补满（开局、选人时）
-  G.dress = (id, full) => { const s = S(), h = s.hero, c = by[id], b = G.hearts(id), old = h.base || h.max; h.who = id; h.arms = [c.arm, G.sub(id)]; h.ai = Math.min(h.ai || 0, 1); h.max = b + Math.max(0, h.max - old); h.base = b; if (full) h.hp = h.max; h.hp = Math.min(h.hp, h.max); h.trait = G.lv(id) >= 5 ? 2 : 1; h.pwr = 1 + 0.06 * (Math.max(1, G.lv(id)) - 1); h.nine = id === 'cat' ? h.trait : 0; h.fast = 0; h.bp = 0; h.act = null; h.wd = null; };
+  G.dress = (id, full) => { const s = S(), h = s.hero, c = by[id], b = G.hearts(id), old = h.base || h.max; h.who = id; h.arms = [c.arm, G.sub(id)]; h.ai = Math.min(h.ai || 0, 1); h.max = b + Math.max(0, h.max - old); h.base = b; if (full) h.hp = h.max; h.hp = Math.min(h.hp, h.max); h.trait = G.lv(id) >= 5 ? 2 : 1; h.pwr = 1 + 0.06 * (Math.max(1, G.lv(id)) - 1); if (Z.K) Z.K.apply(); h.nine = id === 'cat' ? h.trait : 0; h.fast = 0; h.bp = 0; h.act = null; h.wd = null; };
   G.is = (id) => S().hero.who === id; G.trait = () => S().hero.trait || 1; G.arm = () => { const h = S().hero; return h.arms[h.ai]; };
   G.newTide = () => { const h = S().hero; if (h.who === 'cat') h.nine = h.trait; };
-  G.towerK = () => (G.is('wick') ? 1 + 0.25 * G.trait() : 1); G.speed = () => (S().hero.fast > 0 ? (G.trait() > 1 ? 1.5 : 1.35) : 1);
+  G.towerK = () => (G.is('wick') ? 1 + 0.25 * G.trait() : 1) * (1 + 0.25 * Z.K.p('tower')); G.speed = () => (S().hero.fast > 0 ? (G.trait() > 1 ? 1.5 : 1.35) : 1);
   // 粉长猫：九命。倒下的那一刻原地弹起来，把旁边的都吓开
   G.nine = () => { const s = S(), h = s.hero; if (!(h.nine > 0)) return false; h.nine--; h.hp = Math.max(1, Math.ceil(h.max * (h.trait > 1 ? 0.75 : 0.5))); h.inv = 2.4; s.slow = 0.5; s.flash = 0.2; h.cheer = 0.7; s.late.push({ t: 0, fn: () => blast(h.x, h.y, 3.2, 18, { k: 13, up: 6, stun: 0.6, wd: 0, brk: 1 }) }); X().ring(h.x, h.y, 3.4, '#ffd08a', 0.5); X().ring(h.x, h.y, 2, '#ffffff', 0.35); fxp({ k: 'nl', x: h.x, y: h.y, t: 0, d: 1.3 }); Z.say(h.x, h.y - 1.8, L('九命！', 'Nine lives!'), '#ffd08a', 1); snd('meow'); snd('lvup'); return true; };
-  // Bob：接到球 / 戳破泡泡，跑得飞快，连击也续上
+  // Niko：接到球 / 戳破泡泡，跑得飞快，连击也续上
   G.caught = (n) => { const s = S(), h = s.hero; if (h.who !== 'bob') return; h.fast = Math.max(h.fast || 0, n); if (s.str > 0) s.strT = Math.max(s.strT || 0, 3); };
   // Kaia：冲刺落地
   G.land = () => { const s = S(), h = s.hero; if (h.who !== 'kaia') return; const k = h.trait > 1 ? 1.5 : 1, r = 1.9 + 0.4 * k, n = blast(h.x, h.y, r, 10 * k * (h.pwr || 1), { k: 8, up: 3.6, stun: 0.3, wd: 1, c: '#ffc2d4' }); fxp({ k: 'fl', x: h.x, y: h.y, r: r + 0.3, t: 0, d: 0.42 }); snd('fluff', { em: 'strong' }); if (n) { snd('stomp', { em: 'subtle' }); s.shake = Math.max(s.shake, 3); s.stop = Math.max(s.stop, 0.04); } };
-  G.mul = () => { const s = S(), h = s.hero; let k = h.pwr || 1; if (h.sw > 0) { h.sw = 0; k *= 1.7; h.swHit = 0.3; s.stop = Math.max(s.stop, 0.05); Z.say(h.x, h.y - 1.8, L('换手！', 'Swap!'), ARM[G.arm()].c, 1); s.stat.swap = (s.stat.swap || 0) + 1; } return k; };
+  G.mul = () => { const s = S(), h = s.hero; let k = (h.pwr || 1) * Z.K.crit(); if (h.sw > 0) { h.sw = 0; k *= 1.7; h.swHit = 0.3; s.stop = Math.max(s.stop, 0.05); Z.say(h.x, h.y - 1.8, L('换手！', 'Swap!'), ARM[G.arm()].c, 1); s.stat.swap = (s.stat.swap || 0) + 1; } return k; };
 
   /* —— 换武器 —— 换完 1.1 秒内的第一下重七成；这个加成两秒半一次 */
   Z.swap = function () { const s = S(), h = s.hero; if (s.title || s.over || s.paused || s.pick || h.down > 0 || h.arms.length < 2) return false; h.ai ^= 1; h.wd = null; h.act = null; h.atk = 0; h.combo = 0; h.comboT = 0; h.cd = Math.min(h.cd, 0.05); h.swT = 0.28; if (!(h.swc > 0)) { h.sw = 1.1; h.swc = 2.5; X().ring(h.x, h.y, 1.4, ARM[G.arm()].c, 0.35); snd('ready', { em: 'subtle' }); } snd('toggle', { dir: h.ai ? 1 : -1 }); BI.TU.sync(); return true; };

@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="copyright" content="© 2026 busyddbb. 保留所有权利，商用或改用须先取得授权">
-<title>潮汐灯塔 Tidelight</title>
-<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器 3D 小游戏的试玩小样。四个角色各有自己的武器和大招，灯塔机器人还能自己改装；退潮时去海底捡材料、布置海滩，涨潮时守住灯塔；岛上有六座遗迹，敲响它们的钟，石巨人、剑阵、末班电车、大飞碟会来帮忙。A 3D tide-defence game prototype with six heroes from six eras, swappable weapons, real rising water and six ruins you can wake up as weapons. Tower defense, action, base building.">
+<title>界潮 RIFTIDE</title>
+<meta name="author" content="Design by SPT Studio Ben">
+<meta name="claude:search" content="界潮 RIFTIDE 是一款浏览器 3D 小游戏的试玩小样。月亮砸在岛上裂开一道缝，六个世界的怪物冲上岸。退潮时捡材料、盖塔、开荒种地，涨潮时守住月亮：血量就是月相，挨打会缺一块，用晶石能补圆。四个角色各有武器和大招，塔能升三级，打怪升级三选一。Design by SPT Studio Ben. A 3D tide-defence action game prototype: protect a fallen moon whose phase is its health, build and upgrade towers, pick upgrades as you level. Tower defense, action, base building.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1f5f86">
 <link rel="stylesheet" href="tide.css">
 </head>
 <body>
 <canvas id="cv"></canvas><canvas id="ov"></canvas>
-<div id="hud">
+<div id="warn"></div><div id="hud">
   <div id="tl">
-    <div id="core"><img id="coreI" alt=""><div class="trk"><i id="coreF"></i></div><b id="coreN"></b></div>
-    <div id="hp"></div>
+    <div id="vit"><div id="lv"><b id="lvN">1</b></div><div id="hp"></div><div id="core"><canvas id="coreI" width="80" height="80"></canvas><div class="trk"><i id="coreF"></i></div><b id="coreN"></b></div></div>
     <div id="res"><span id="r_stone"></span><span id="r_crystal"></span><span id="r_fruit"></span></div>
     <div id="pets"></div><div id="orb"></div><div id="rel"></div>
   </div>
@@ -23,12 +23,13 @@
   <div id="pad"></div>
   <div id="boss" hidden><span id="bossN"></span><div class="trk"><i id="bossF"></i></div><div id="volt"></div></div><div id="tip"></div>
   <div id="bot"><div id="bar"></div></div>
+  <button id="act"></button><div id="card"></div>
   <button id="atk" aria-label="attack"></button><button id="dsh" aria-label="dash"></button><button id="undo" aria-label="undo"></button><button id="swp" aria-label="swap weapon"><img id="swpA" alt=""><img id="swpB" alt=""><span id="swpN"></span><kbd>R</kbd></button><button id="ult" aria-label="power"><img id="ultI" alt=""><span id="ultN"></span><kbd>Q</kbd></button>
 </div>
 <div id="joy"><i id="nub"></i></div>
 <div id="cnt"></div><div id="str"></div><div id="ban"></div><div id="toast"></div><div id="title"></div><div id="modal"></div>
-<div id="load"><b>潮汐灯塔</b><span>Tidelight</span><i></i></div>
-<script src="js/audio.js"></script><script src="js/map.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/horde.js"></script><script src="js/ruins.js"></script><script src="js/gear.js"></script><script src="js/farm.js"></script><script src="js/wild.js"></script><script src="js/fig/arms.js"></script><script src="js/fig/foes.js"></script><script src="js/scene.js"></script><script src="js/hud.js"></script>
+<div id="load"><b class="rift" data-t="界潮"><i>界潮</i></b><span>RIFTIDE</span><i></i><em>Design by SPT Studio Ben</em></div>
+<script src="js/audio.js"></script><script src="js/map.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/horde.js"></script><script src="js/ruins.js"></script><script src="js/gear.js"></script><script src="js/keep.js"></script><script src="js/farm.js"></script><script src="js/wild.js"></script><script src="js/fig/arms.js"></script><script src="js/fig/foes.js"></script><script src="js/scene.js"></script><script src="js/hud.js"></script><script src="js/panel.js"></script>
 <script>(function () { var P = {}; BI.fig = function (id) { return P[id] || (P[id] = new Promise(function (ok) { var n = 0; (function go() { var s = document.createElement('script'); s.src = 'js/fig/' + id + '.js'; s.onload = function () { var D = BI.FIG && BI.FIG[id], q = []; if (D && D.tex) { D._i = {}; ['tex', 'ftex'].forEach(function (k) { var m = new Image(); m.src = D[k]; D._i[k] = m; q.push(m.decode ? m.decode().catch(function () {}) : 0); }); } Promise.all(q).then(ok); }; s.onerror = function () { s.remove(); if (n++ < 5) setTimeout(go, 800 * n); else { delete P[id]; ok(); } }; document.head.appendChild(s); })(); })); }; })();
 BI.IMG = {}; var PIC = Promise.all(['icons', 'faces'].map(function (k) { return new Promise(function (ok) { var i = BI.IMG[k] = new Image(); i.onload = i.onerror = ok; setTimeout(ok, 6000); i.src = 'img/' + k + '.webp'; }); }));
 var FONT = (document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('500 16px tidefont', '潮'), document.fonts.load('900 16px tidefont', '潮')]), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {}); Promise.all([FONT, PIC, BI.fig(BI.Z.G.sv.who)]).then(() => setTimeout(() => BI.TU.boot(), 30));</script>

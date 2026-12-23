@@ -1,4 +1,4 @@
-// 主景：灯塔、六处遗迹、沉船、鲸骨、码头、树。全部是代码搭的原创模型
+// 主景：小屋、六处遗迹、沉船、鲸骨、码头、树。全部是代码搭的原创模型
 import { V, M, BI, U, PI, Kit, MAT, PLAIN, fx, col, cl, lerp, ss, rng } from './core.js';
 import { inst } from './land.js';
 const S = Math.sin, C = Math.cos, hy = (x, z) => M.hy(x, z), ST = ['#d5ccca', '#b7abb5', '#9489a0'], MOSS = '#7fb062', WD = ['#a8764c', '#8a5a3c', '#6c4432'], GOLD = '#f0b54a', INK = '#3a3350';
@@ -6,22 +6,8 @@ const at = (scene, k, x, y, z, mat, ry) => { const m = k.mesh(mat || MAT.occ); m
 const column = (k, x, z, h, br) => { k.box(0.86, 0.22, 0.86, ST[2], x, 0.08, z).box(0.72, 0.16, 0.72, ST[1], x, 0.25, z); const n = Math.ceil(h / 0.62); for (let i = 0; i < n; i++) k.cyl(0.27, 0.285, 0.6, ST[i % 2], x + (k.R() - 0.5) * 0.04, 0.62 + i * 0.6, z, { n: 12, tone: 0.18 }); const y = 0.33 + n * 0.6; if (br) { k.rock(0.3, ST[1], x, y, z, { s: [1, 0.55, 1], d: 1 }); k.rock(0.2, MOSS, x + 0.08, y + 0.14, z, { s: [1.2, 0.4, 1], d: 1 }); } else k.cyl(0.4, 0.3, 0.18, ST[0], x, y + 0.08, z, { n: 12 }).box(0.92, 0.18, 0.92, ST[0], x, y + 0.26, z); return y + 0.35; };
 const lamp = (k, x, y, z, c, h = 1.7) => { k.cyl(0.05, 0.07, h, INK, x, y + h / 2, z, { n: 8 }).cyl(0.13, 0.16, 0.1, INK, x, y + 0.05, z, { n: 8 }).box(0.24, 0.3, 0.24, c, x, y + h + 0.14, z, { em: 1.2, b: 0.03 }).cone(0.24, 0.18, INK, x, y + h + 0.38, z, { n: 4, r: [0, PI / 4, 0] }); };
 
-function lighthouse(scene, out) {
-  const y = hy(36, 26), k = new Kit(2); const R = [[1.34, 0.0], [1.22, 0.9], [1.1, 1.9], [1.0, 2.9], [0.92, 3.9], [0.85, 4.8]];
-  k.cyl(1.72, 1.86, 0.3, ST[2], 0, 0.1, 0, { n: 24 }).cyl(1.5, 1.6, 0.22, ST[1], 0, 0.34, 0, { n: 24 }); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * PI; k.box(0.4, 0.2 + k.R() * 0.08, 0.16, ST[i % 3], C(a) * 1.72, 0.2, S(a) * 1.72, { r: [0, -a + PI / 2, 0], tone: 0.2 }); }
-  for (let i = 0; i < 5; i++) { const [a, b] = R[i], [c, d] = R[i + 1]; k.cyl(c, a, d - b, i % 2 ? '#fdf6ea' : '#ea5a48', 0, 0.45 + (b + d) / 2, 0, { n: 32, hs: 3, ao: 0, tone: 0.02 }); k.tor(c + 0.015, 0.035, i % 2 ? '#e8dccb' : '#c94238', 0, 0.45 + d, 0, { r: [PI / 2, 0, 0], n: 32, m: 6 }); }
-  // 塔身的砖和窗
-  for (let i = 0; i < 26; i++) { const a = k.R() * 2 * PI, h = 0.7 + k.R() * 3.9, r = lerp(1.32, 0.86, h / 4.8); k.box(0.24, 0.1, 0.03, Math.floor((h + 0) / 0.98) % 2 ? '#efe3d2' : '#d84c3e', C(a) * r, 0.45 + h, S(a) * r, { r: [0, -a + PI / 2, 0], b: 0.01 }); }
-  for (const [a, h] of [[1.25, 1.9], [1.9, 3.1], [1.1, 4.1], [-0.6, 2.4], [3.6, 2.9]]) { const r = lerp(1.33, 0.86, h / 4.8) + 0.02, q = [0, -a + PI / 2, 0]; k.box(0.36, 0.56, 0.1, ST[0], C(a) * r, 0.45 + h, S(a) * r, { r: q }).box(0.24, 0.42, 0.14, '#ffd98a', C(a) * r, 0.45 + h, S(a) * r, { r: q, em: 0.9, b: 0.02 }).box(0.03, 0.42, 0.17, WD[1], C(a) * r, 0.45 + h, S(a) * r, { r: q, b: 0 }).box(0.44, 0.07, 0.2, ST[1], C(a) * r, 0.45 + h - 0.32, S(a) * r, { r: q }); }
-  k.box(0.94, 1.3, 0.2, ST[0], 0, 1.05, 1.34).box(0.66, 1.1, 0.24, '#3b7f9c', 0, 0.98, 1.36).box(0.04, 1.02, 0.27, '#2a5f78', 0, 0.98, 1.36, { b: 0 }).sph(0.045, GOLD, 0.2, 0.95, 1.5, { n: 8 }).box(1.2, 0.1, 0.62, '#ea5a48', 0, 1.8, 1.55, { r: [0.28, 0, 0] }).box(1.1, 0.14, 0.7, ST[0], 0, 0.36, 1.85).box(1.4, 0.12, 0.6, ST[1], 0, 0.2, 2.15); lamp(k, 0.82, 0.36, 1.86, '#ffd27a', 0.8);
-  // 走廊、灯室、塔顶
-  k.cyl(1.22, 0.86, 0.3, '#fdf6ea', 0, 5.36, 0, { n: 28 }).cyl(1.3, 1.3, 0.12, INK, 0, 5.56, 0, { n: 28 }); for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; k.cyl(0.022, 0.022, 0.44, INK, C(a) * 1.22, 5.82, S(a) * 1.22, { n: 5 }); } for (const h of [5.84, 6.04]) k.tor(1.22, 0.028, h > 6 ? GOLD : INK, 0, h, 0, { r: [PI / 2, 0, 0], n: 32, m: 5 });
-  k.cyl(0.66, 0.7, 0.24, '#ea5a48', 0, 5.72, 0, { n: 20 }).cyl(0.3, 0.3, 0.8, '#ffe9a8', 0, 6.2, 0, { n: 14, em: 2.2 }).tor(0.36, 0.05, GOLD, 0, 6.2, 0, { r: [PI / 2, 0, 0] }).tor(0.33, 0.04, GOLD, 0, 6.42, 0, { r: [PI / 2, 0, 0] }).tor(0.33, 0.04, GOLD, 0, 5.98, 0, { r: [PI / 2, 0, 0] }); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI + 0.2; k.box(0.06, 0.94, 0.06, INK, C(a) * 0.64, 6.26, S(a) * 0.64, { r: [0, -a, 0], b: 0.01 }); } k.cyl(0.8, 0.8, 0.09, INK, 0, 6.74, 0, { n: 20 });
-  k.lathe([[0.84, 0], [0.74, 0.22], [0.46, 0.5], [0.14, 0.72], [0.05, 0.9]], '#ea5a48', 0, 6.76, 0, { n: 24 }).sph(0.12, GOLD, 0, 7.72, 0, { n: 12 }).cyl(0.018, 0.026, 0.7, GOLD, 0, 8.06, 0, { n: 6 }).ext([[0, 0], [0.5, 0.13], [0, 0.26]], 0.02, '#ffd45a', 0.02, 8.1, 0, { b: 0 });
-  // 藤蔓和花
-  for (let i = 0; i < 34; i++) { const a = 2.4 + S(i * 0.7) * 0.3 + i * 0.012, h = 0.5 + i * 0.085, r = lerp(1.35, 0.9, h / 4.8) + 0.04; k.sph(0.13, i % 3 ? '#5fae58' : '#7cc85c', C(a) * r, 0.4 + h, S(a) * r, { s: [1, 0.6, 1], n: 6 }); if (i % 6 === 2) k.sph(0.07, '#ffb0c8', C(a) * (r + 0.09), 0.44 + h, S(a) * (r + 0.09), { n: 6 }); }
-  out.tower = at(scene, k, 36, y, 26, MAT.big);
-  // 守塔人的小屋
+function hut(scene, out) {
+  // 看月亮的小屋
   const h = new Kit(6); h.box(2.5, 0.3, 2, ST[2], 0, 0.1, 0).box(2.24, 1.3, 1.7, '#fbf1df', 0, 0.85, 0, { b: 0.04 }); for (const x of [-1.1, 1.1]) for (const z of [-0.84, 0.84]) h.box(0.14, 1.34, 0.14, WD[1], x, 0.86, z); h.box(2.3, 0.12, 0.08, WD[1], 0, 1.46, 0.86).box(2.3, 0.1, 0.08, WD[1], 0, 0.3, 0.86);
   for (const s of [-1, 1]) for (let j = 0; j < 5; j++) h.box(2.9, 0.09, 0.36, ['#3c7ea6', '#4a92ba', '#356f95'][(j + (s > 0 ? 1 : 0)) % 3], 0, 1.56 + (4 - j) * 0.2, s * (0.14 + j * 0.24), { r: [s * 0.7, 0, 0], b: 0.02, tone: 0.14 }); h.box(3.0, 0.12, 0.2, WD[0], 0, 2.52, 0).ext([[-0.85, 0], [0.85, 0], [0, 0.86]], 2.2, '#fbf1df', 0, 1.5, 0, { r: [0, PI / 2, 0], b: 0 }).box(0.36, 0.9, 0.36, ST[1], 0.75, 2.5, -0.3).box(0.46, 0.12, 0.46, ST[2], 0.75, 2.98, -0.3);
   h.box(0.56, 0.96, 0.12, '#c85a42', -0.5, 0.72, 0.87).sph(0.035, GOLD, -0.33, 0.7, 0.95, { n: 6 }).box(0.62, 0.5, 0.1, ST[0], 0.5, 0.95, 0.87).box(0.5, 0.38, 0.13, '#ffd98a', 0.5, 0.95, 0.87, { em: 1.0, b: 0.02 }).box(0.03, 0.38, 0.16, WD[1], 0.5, 0.95, 0.87, { b: 0 }).box(0.5, 0.03, 0.16, WD[1], 0.5, 0.95, 0.87, { b: 0 }).box(0.66, 0.16, 0.2, WD[0], 0.5, 0.62, 0.96); for (let i = 0; i < 5; i++) h.sph(0.09, ['#ff8aa8', '#ffd45a', '#ffffff'][i % 3], 0.25 + i * 0.125, 0.76, 0.98, { n: 6 }); h.cyl(0.18, 0.15, 0.32, WD[0], 1.25, 0.2, 0.95, { n: 10 }).sph(0.22, '#6cb85a', 1.25, 0.5, 0.95, { n: 8 }).box(0.9, 0.08, 0.3, WD[0], -0.1, 0.36, 1.5).box(0.08, 0.3, 0.26, WD[1], -0.45, 0.18, 1.5).box(0.08, 0.3, 0.26, WD[1], 0.25, 0.18, 1.5);
@@ -117,5 +103,5 @@ function falls(scene) {
 }
 export const PK = PL;
 export function makePlaces(scene, lite) {
-  const L = [], out = { L, static: {} }; lighthouse(scene, out); if (M.RAMP.length) stairs(scene, L); for (const id in PL) { const p = M.PLACE[id].c, k = new Kit(id.length * 7 + id.charCodeAt(0)); PL[id](k, L, p); out.static[id] = at(scene, k, p[0], hy(p[0], p[1]) - 0.03, p[1], MAT.occ); } sundry(scene, L); falls(scene); makeTrees(scene, [...M.TREES, ...BI.Z.wild.more], lite); return out;
+  const L = [], out = { L, static: {} }; hut(scene, out); out.glow = [36, hy(36, 26) + 2.6, 27.8, 9.5, '#ffdc9a', 1.5]; L.push(out.glow); if (M.RAMP.length) stairs(scene, L); for (const id in PL) { const p = M.PLACE[id].c, k = new Kit(id.length * 7 + id.charCodeAt(0)); PL[id](k, L, p); out.static[id] = at(scene, k, p[0], hy(p[0], p[1]) - 0.03, p[1], MAT.occ); } sundry(scene, L); falls(scene); makeTrees(scene, [...M.TREES, ...BI.Z.wild.more], lite); return out;
 }

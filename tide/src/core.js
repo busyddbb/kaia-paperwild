@@ -33,7 +33,7 @@ uniform float uT,uNight,uBeam,uBeamW,uRim,uOcc,uCold;uniform vec3 uSun,uSunC,uHe
 float hAt(vec2 p){vec2 u=p/uMap;return (u.x<0.||u.y<0.||u.x>1.||u.y>1.)?-1.6:texture2D(tH,u).r;}
 vec4 lvAt(vec2 p){return texture2D(tL,p/uMap);}
 float caus(vec2 p){float a=texture2D(tN,p*.09+vec2(uT*.012,uT*.009)).r,b=texture2D(tN,p*.075-vec2(uT*.010,-uT*.013)+.37).r;return pow(1.-min(a,b),7.);}
-// 灯塔的光：两道对着转的光束，夜里照到哪亮到哪
+// 月光：两道对着转的光束，夜里照到哪亮到哪
 float beamAt(vec3 p){vec2 d=p.xz-vec2(36.,26.);float r=length(d),a=atan(d.y,d.x)-uBeam;a=abs(mod(a+1.5707963,3.14159265)-1.5707963);return smoothstep(uBeamW,uBeamW*.35,a)*smoothstep(1.6,4.,r)*(1.-smoothstep(13.,26.,r));}
 vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);${LITE ? 'if(uNight<.02)return c;' : ''}for(int i=0;i<${NL};i++){vec3 d=uPL[i].xyz-p;float q=dot(d,d),r=uPL[i].w;float a=max(0.,1.-q/(r*r));c+=uPC[i]*a*a*(.45+.55*max(0.,dot(n,d*inversesqrt(q+.001))));}return c;}
 vec3 fogged(vec3 c,vec3 p){float d=length(p.xz-uTgt.xz);float f=smoothstep(uFogR.x,uFogR.y,d);return mix(c,uFog,f);}

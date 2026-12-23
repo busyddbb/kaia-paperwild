@@ -1,5 +1,8 @@
-版权所有 © 2026 busyddbb，保留所有权利
-Copyright © 2026 busyddbb. All rights reserved.
+《界潮》 RIFTIDE（原名《潮汐灯塔》 Tidelight）
+Design by SPT Studio Ben
+
+版权所有 © 2026 SPT Studio Ben（GitHub：busyddbb），保留所有权利
+Copyright © 2026 SPT Studio Ben (GitHub: busyddbb). All rights reserved.
 
 本仓库公开，只是为了展示和试玩，不是开源项目。
 This repository is public for viewing and playtesting only. It is not open source.
@@ -12,16 +15,19 @@ This repository is public for viewing and playtesting only. It is not open sourc
   1. 商用：出售、收费、放广告、放进商业产品或服务、替客户制作等。
   2. 改用：修改、改编、翻译，或者把其中任何一部分用到别的项目里。
   3. 转发：重新上传、镜像、转载、打包分发。
-  以上包括代码、角色（阿灯、粉长猫、Bob、Kaia 等）、三维模型、图片、
-  图标、动画、音效、文字、关卡和玩法设计文档。
+  4. 去掉或改掉署名：“Design by SPT Studio Ben”必须原样保留。
+  5. 用来训练人工智能模型，或做成素材包、数据集。
+  以上包括代码、游戏名字、角色（阿灯、粉长猫、Niko、Kaia、月亮和以后加入的
+  角色）、三维模型、图片、图标、动画、音效、文字、关卡和玩法设计文档，
+  也包括本仓库里以前的版本。
 
 三、怎么申请授权
   在本仓库开一个 Issue，写明想用哪些内容、用在哪里、是否收费。
-  作者书面同意以前，都视为没有授权。
+  作者书面同意以前，都视为没有授权。同意的内容只对写明的人、用途和期限有效。
 
 四、第三方内容
   three.js、字体等第三方内容仍按它们自己的许可证使用，不受本文件限制，
-  清单见 THIRD_PARTY.md。
+  清单见 THIRD_PARTY.txt。
 
 五、没有担保
   本仓库内容按现状提供，作者不对使用后果负责。
@@ -36,16 +42,21 @@ This repository is public for viewing and playtesting only. It is not open sourc
    - use any part commercially (selling, charging, advertising, including it
      in a commercial product or service, or client work);
    - modify, adapt or translate any part, or reuse it in another project;
-   - re-upload, mirror, repackage or redistribute any part.
-   This covers the code, characters, 3D models, images, icons, animation,
-   sound, text, levels and design documents.
+   - re-upload, mirror, repackage or redistribute any part;
+   - remove or change the credit "Design by SPT Studio Ben";
+   - use any part to train AI models, or put it in an asset pack or dataset.
+   This covers the code, the game's name, the characters (Wick, Pink Cat, Niko,
+   Kaia, the moon and any added later), 3D models, images, icons, animation,
+   sound, text, levels and design documents, including earlier versions kept
+   in this repository.
 
 3. To ask for permission, open an issue in this repository and say what you
    want to use, where, and whether money is involved. Without a written yes
-   from the author, permission has not been given.
+   from the author, permission has not been given. A yes covers only the
+   person, use and period it names.
 
 4. Third-party material (three.js, fonts and so on) stays under its own
-   licence and is not restricted by this file. See THIRD_PARTY.md.
+   licence and is not restricted by this file. See THIRD_PARTY.txt.
 
 5. Everything here is provided as is, without warranty of any kind.
 

@@ -5,7 +5,8 @@ import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 s=set(chr(c) for c in range(32,127))|set('×·：，。！？、…“”（）—♥')
-for f in ['index.html','js/tide.js','js/hud.js','js/worlds.js','js/ruins.js','src/robot.js','src/main.js']: s|=set(open(f,encoding='utf8').read())
+import re
+for f in ['index.html','src/robot.js','src/main.js','src/moon.js']+[x for x in re.findall(r'src="([^"]+)"',open('index.html',encoding='utf8').read()) if 'fig/' not in x and 'scene' not in x]: s|=set(open(f,encoding='utf8').read())
 for w,n in (('Medium',500),('Heavy',900)):
     o=subset.Options(); o.flavor='woff2'; o.layout_features=['kern','palt','halt']; o.name_IDs=['*']; o.notdef_outline=True; o.hinting=False
     t=TTFont(f'{sys.argv[1]}/ResourceHanRoundedCN-{w}.ttf'); q=subset.Subsetter(o); q.populate(unicodes=[ord(c) for c in s if c>=' ']); q.subset(t)

@@ -1,4 +1,4 @@
-/* 潮汐灯塔 — 周围的一切都能打坏
+/* 界潮 — 周围的一切都能打坏
    树、灌木、箱子、木桶、陶罐、栅栏、路灯、石灯笼、蘑菇……都有自己的血。
    树挨打会晃、会掉叶子，断的时候朝你打的方向倒下去，砸到谁谁倒霉；火药桶会炸；被打飞的敌人撞上去也算。
    打坏的东西下一次退潮长回来（上面盖了东西就不长）。 */
@@ -17,7 +17,7 @@
   const lay = () => {
     const o = [], h = (a, b) => M.ih(a, b, 977), props = Z.props, free = (x, y, d = 1.1) => { const i = M.idx(Math.floor(x), Math.floor(y)), k = M.k[i]; return M.inb(Math.floor(x), Math.floor(y)) && !props[i] && k !== 4 && k !== 5 && M.h[i] > 1.2 && !o.some((q) => Math.hypot(q.x - x, q.y - y) < d) && !M.onRamp(x, y, 1) && !Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - x, p.bell[1] - y) < 1.6) && Math.hypot(x - 39.4, y - 29.4) > 1.4 && Math.hypot(x - M.CX, y - M.CY - 3.6) > 1.6; };
     const put = (k, x, y, r) => { if (free(x, y, 0.72)) o.push({ k, x, y, r: r == null ? h(o.length, 3) * 6.283 : r, s: 0.92 + h(o.length, 4) * 0.2 }); };
-    // 灯塔脚下留空：只有门口两盆花、路边两盏灯；火药桶放在三条路的路口外面
+    // 月亮脚下留空：只有门口两盆花、路边两盏灯；火药桶放在三条路的路口外面
     for (const [k, x, y] of [['pot', 34.4, 28.4], ['pot', 37.7, 28.5], ['post', 34.2, 32.6], ['sign', 37.6, 33.2], ['post', 43.6, 28.8], ['tnt', 34.4, 38.6], ['tnt', 48.6, 30.2], ['tnt', 23.4, 30.4], ['barrel', 44.7, 47.6], ['crate', 45.4, 48.4], ['crate', 44.2, 48.8]]) put(k, x, y);
     o.push(...Z.F.lay((x, y) => free(x, y, 1.05)));
     // 每处遗迹有自己的杂物

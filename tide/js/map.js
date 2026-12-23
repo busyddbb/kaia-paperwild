@@ -1,6 +1,6 @@
-/* 潮汐灯塔 — 地形、水位、水往哪流
+/* 界潮 — 地形、水位、水往哪流
    整张地图是一张「高度图」，海平面 S.L 升降时海岸线自己跟着走。
-   地图是手工布局的：灯塔坐在中间的缓坡草丘上，四周是一整片开阔的海滩，没有墙也没有沟；六座遗迹退到外圈。
+   地图是手工布局的：月亮坐在中间的缓坡草丘上，四周是一整片开阔的海滩，没有墙也没有沟；六座遗迹退到外圈。
    敌人从南、东、西三面铺开过来，路口要靠自己用堤坝围出来。
    水要从海里连过来才会淹：堤坝围住的地方是干的，挖出来的水渠会把水引进来。 */
 (function () {
@@ -13,7 +13,7 @@
 
   const curve = (p, k) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; o.push(b.map((_, q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } o.push(p[p.length - 1].slice()); return o; };
   /* —— 布局：全部坐标都写在这里，玩法和画面共用 —— */
-  // 三面海滩：从海里到灯塔脚下。第三个数是半宽，只给遗迹机关和路线用，地上没有任何边界
+  // 三面海滩：从海里到月亮脚下。第三个数是半宽，只给遗迹机关和路线用，地上没有任何边界
   M.LANES = [
     { id: 'S', a: 96, n: ['南滩', 'South shore'], p: [[36, 60, 9], [36, 53, 8.5], [36, 46, 7.5], [36, 40, 6], [36, 35.5, 5], [36, 32, 4]], neck: [36, 43], sea: [36, 57.5] },
     { id: 'E', a: -8, n: ['东滩', 'East shore'], p: [[72, 31.5, 9], [64, 31, 8.5], [56, 30, 7.5], [49.5, 28.5, 6], [45, 27.4, 5], [41, 26.6, 4]], neck: [51, 29], sea: [69.5, 31.5] },
@@ -29,9 +29,9 @@
     alien: { c: [14, 16.2], r: 5, bell: [16.8, 20.4], lane: 196, way: [[17.4, 21], [21.6, 23], [26, 24.6]] },
     magic: { c: [10.2, 41.6], r: 4.7, bell: [12.4, 38], lane: 196, way: [[13, 37.4], [19, 33.6], [25.4, 29.8]] },
   };
-  // 草丘：灯塔坐在第一座上，另外四座散在海滩上。都是缓坡，随便走上去；石像放在草丘上射得更远
+  // 草丘：月亮坐在第一座上，另外四座散在海滩上。都是缓坡，随便走上去；石像放在草丘上射得更远
   M.HILL = [{ c: [36, 26], r: 5.4 }, { c: [25, 36.4], r: 1.9, h: 3.15 }, { c: [47, 36.4], r: 1.9, h: 3.15 }, { c: [52.6, 24.4], r: 1.8, h: 3.1 }, { c: [19.4, 24.4], r: 1.8, h: 3.1 }];
-  // 从灯塔门口铺出去的三条石板路：起点、终点
+  // 从月亮门口铺出去的三条石板路：起点、终点
   M.PATHS = [[[36, 29], [36, 36.6]], [[39.4, 26.6], [46.4, 28]], [[32.6, 26.6], [25.6, 28]]]; M.RAMP = [];
   // 海里的礁石柱，全在地图最外圈，只当远景
   M.CRAG = [[67.6, 21, 1.7, 6.2], [68, 49.6, 1.7, 5], [4.4, 50.4, 1.8, 5.6], [4.2, 22, 1.4, 4.8], [60.4, 55.4, 1.5, 4.6], [11.6, 55.6, 1.6, 5]];
@@ -62,7 +62,7 @@
     const GW = MW * 2 + 2, GH = MH * 2 + 2, FW = new Float32Array(GW * GH), PA = [...WAYS, ...M.PATHS];
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i / 2, y = j / 2; let w = 9; for (const q of PA) for (let u = 0; u < q.length - 1; u++) { const d = seg(x, y, q[u], q[u + 1])[0]; if (d < w) w = d; } FW[j * GW + i] = w; }
     const bl = (F, x, y) => { const X = x * 2, Y = y * 2, i = X | 0, j = Y | 0, u = X - i, v = Y - j, q = j * GW + i; return (F[q] * (1 - u) + F[q + 1] * u) * (1 - v) + (F[q + GW] * (1 - u) + F[q + GW + 1] * u) * v; };
-    // 从灯塔往外的剖面：草丘 → 草坡 → 金色沙滩 → 湿沙 → 海
+    // 从月亮往外的剖面：草丘 → 草坡 → 金色沙滩 → 湿沙 → 海
     const PR = [[0, 3.5], [2.8, 3.46], [5.4, 3.1], [9, 2.46], [11.4, 1.98], [18, 1.56], [27, 1.02], [33, -1.6]], prof = (r) => { for (let i = 0; i < PR.length - 1; i++) if (r < PR[i + 1][0]) return lerp(PR[i][1], PR[i + 1][1], (r - PR[i][0]) / (PR[i + 1][0] - PR[i][0])); return -1.6; };
     for (let j = 0; j < PH; j++) for (let i = 0; i < PW; i++) {
       const x = (i + 0.5) / T, y = (j + 0.5) / T, q = j * PW + i, n1 = vn(x, y, 6, 1) - 0.5, n2 = vn(x, y, 2.3, 2) - 0.5, n3 = vn(x, y, 0.7, 3) - 0.5;
@@ -91,7 +91,7 @@
   };
   // 树：山上是松林，岛上按疏密成片，沙滩上几棵椰子；不挡台阶、石板路和水道
   M.trees = function (blocked) {
-    const o = [], near = (x, y, d) => o.some((t) => Math.hypot(t.x - x, t.z - y) < d); for (let y = 2; y < MH - 3; y++) for (let x = 3; x < MW - 3; x++) { const i = M.idx(x, y), k = M.k[i], q = ih(x, y, 81), v = vn(x, y, 4.5, 82), X = x + 0.5 + (ih(x, y, 83) - 0.5) * 0.5, Y = y + 0.5 + (ih(x, y, 84) - 0.5) * 0.5, sp = ((((Y * T) | 0) * PW + ((X * T) | 0)) * 4), pv = M.SP[sp + 1] / 255, s = 0.85 + ih(x, y, 85) * 0.4, r = q * 60; if (blocked(x, y)) continue; if (k < 4 && Math.hypot(X - 36, Y - 26.5) < 9.4) continue; /* 灯塔脚下留空 */
+    const o = [], near = (x, y, d) => o.some((t) => Math.hypot(t.x - x, t.z - y) < d); for (let y = 2; y < MH - 3; y++) for (let x = 3; x < MW - 3; x++) { const i = M.idx(x, y), k = M.k[i], q = ih(x, y, 81), v = vn(x, y, 4.5, 82), X = x + 0.5 + (ih(x, y, 83) - 0.5) * 0.5, Y = y + 0.5 + (ih(x, y, 84) - 0.5) * 0.5, sp = ((((Y * T) | 0) * PW + ((X * T) | 0)) * 4), pv = M.SP[sp + 1] / 255, s = 0.85 + ih(x, y, 85) * 0.4, r = q * 60; if (blocked(x, y)) continue; if (k < 4 && Math.hypot(X - 36, Y - 26.5) < 9.4) continue; /* 月亮脚下留空 */
       if (k === 4 && y < 17 && Math.abs(M.hy(X + 0.5, Y) - M.hy(X - 0.5, Y)) + Math.abs(M.hy(X, Y + 0.5) - M.hy(X, Y - 0.5)) < 0.75 && M.hy(X, Y) > 3.4 && M.hy(X, Y) < 12 && Math.abs(X - 41.6) > 1.6) { if (q < 0.5 && !near(X, Y, 1.1)) o.push({ k: q < 0.38 ? 'pine' : 'oak', x: X, z: Y, s, r }); continue; }
       if (pv > 0.3 || M.onRamp(X, Y, 1.1) || M.HILL.slice(1).some((h) => Math.hypot(h.c[0] - X, h.c[1] - Y) < 2.4) || Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - X, p.bell[1] - Y) < 1.8)) continue; const isl = Object.keys(M.PLACE).find((p) => Math.hypot(M.PLACE[p].c[0] - X, M.PLACE[p].c[1] - Y) < M.PLACE[p].r + 0.6);
       if (k === 2 && isl) { const c = M.PLACE[isl].c; if (Math.hypot(c[0] - X, c[1] - Y) > 3.5 && q < 0.3 && isl !== 'tech' && isl !== 'alien' && !near(X, Y, 1.5)) o.push({ k: { old: 'oak', city: 'pink', xian: 'pine', magic: 'pink' }[isl], x: X, z: Y, s, r, b: 1 }); continue; }

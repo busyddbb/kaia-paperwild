@@ -1,11 +1,11 @@
-/* 潮汐灯塔 — 六个世界的怪物
+/* 界潮 — 六个世界的怪物
    每个世界两种怪，长相、打法、进场的地方都不一样：
    古代 从石门里排队走出来   仙侠 从天上飞来      魔法 从蘑菇圈里冒出来
    外星 飞碟空投             科技 传送门里滚出来  现代 从井盖下面蹦出来 */
 (function () {
   const BI = window.BI, M = BI.TM, Z = BI.Z, L = Z.L, H = (Z.H = {}), S = () => Z.S, X = () => Z._, C = Math.cos, N = Math.sin, PI = Math.PI;
   const rnd = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), snd = (n, o) => BI.A && BI.A.play(n, o), live = (f) => f.st !== 'ko' && f.st !== 'gone', bad = (H.bad = (f) => live(f) && !f.still);
-  /* hp 血  w 水里  l 岸上走多快  core 打灯塔多疼  r 个头  mat 什么做的（声音和碎片）  hv 多难打飞  fly 会飞 */
+  /* hp 血  w 水里  l 岸上走多快  core 打月亮多疼  r 个头  mat 什么做的（声音和碎片）  hv 多难打飞  fly 会飞 */
   const K = {
     terra: { n: ['陶俑兵', 'Clay guard'], hp: 26, w: 1.1, l: 1.3, core: 3, r: 0.42, mat: 'stone', bit: 'clay', hv: 0.9 }, horse: { n: ['陶马', 'Clay horse'], hp: 58, w: 1.2, l: 1.45, core: 6, r: 0.55, mat: 'stone', bit: 'clay', hv: 0.6 },
     crane: { n: ['纸鹤', 'Paper crane'], hp: 15, w: 1.9, l: 1.9, core: 2, r: 0.42, fly: 1.15, mat: 'shell', bit: 'petal', hv: 1.2 }, lamp: { n: ['灯笼怪', 'Lantern'], hp: 38, w: 1.05, l: 1.05, core: 4, r: 0.5, fly: 1.0, mat: 'shell', bit: 'petal', hv: 0.9 },
@@ -81,13 +81,13 @@
     if (f.k === 'shroom') { s.fx.push({ k: 'bw', x: f.x, y: f.y, r: 1.9, t: 0, d: 0.35 }); Z.puff(f.x, f.y, '#f0a0e0', 10, 1.6); for (const e of s.foes) if (e !== f && bad(e) && !e.boss && dist(e, f) < 1.8) { const a = Math.atan2(e.y - f.y, e.x - f.x); Z.hurt(e, 5, { kx: C(a) * 6, ky: N(a) * 6, up: 5.5, stun: 0.5, c: '#ffb0ff' }); } }
   };
 
-  /* —— 打法 —— 返回 true 就是这一帧自己管自己，不走普通的「朝灯塔走」 */
+  /* —— 打法 —— 返回 true 就是这一帧自己管自己，不走普通的「朝月亮走」 */
   const cut = (f) => { if (f.act) { f.act = null; S().tele = S().tele.filter((t) => t.f !== f); } f.wind = 0; };
   const aim = (f, tx, ty, w, len, wd, next) => { const a = Math.atan2(ty - f.y, tx - f.x); f.act = { k: 'aim', t: 0, w, a, len, next }; f.fa = a; f.vx = f.vy = 0; S().tele.push({ k: 'b', x: f.x, y: f.y, a, len, w: wd, t: 0, d: w, f }); };
   const lob = (H.lob = (k, f, x, y, T, r, o) => { const s = S(); s.lobs.push(Object.assign({ k, x0: f.x, y0: f.y, x1: x, y1: y, t: 0, T, r, sp: rnd(6, 11) }, o)); s.tele.push({ k: 'c', x, y, r, t: 0, d: T }); });
   const prey = (f, R) => { const h = S().hero; return h.down <= 0 && dist(h, f) < R ? h : null; }, CORE = () => ({ x: M.CX, y: M.CY }), fk = (f) => (S().n === 1 ? 0.5 : S().n === 2 ? 0.8 : 1) * (f.elite ? 1.6 : 1) * Z.dfCore(), core = (f, k) => X().coreHit(Z.KIN[f.k].core * (k || 1) * fk(f), f);
   const inLine = (o, f, a, len, w) => { const dx = o.x - f.x, dy = o.y - f.y, u = dx * C(a) + dy * N(a); return u > -0.3 && u < len && Math.abs(-dx * N(a) + dy * C(a)) < w; };
-  // 冲过去这一段：撞到人、撞到楼、撞到灯塔
+  // 冲过去这一段：撞到人、撞到楼、撞到月亮
   const rush = (f, a, v, dt, o) => {
     const x0 = f.x, y0 = f.y, A = f.act; if (o.fly) { f.x += C(a) * v * dt; f.y += N(a) * v * dt; } else X().move(f, C(a) * v, N(a) * v, dt); f.vx = C(a) * v; f.vy = N(a) * v; const h = S().hero; if (!A.h && h.down <= 0 && dist(h, f) < f.r + 0.42) { A.h = 1; X().hurtHero(1, f); }
     if (Math.hypot(f.x - M.CX, f.y - M.CY) < 2.1) { core(f, o.ck || 1); return 'core'; } if (o.fly) return ''; if (Math.hypot(f.x - x0, f.y - y0) < v * dt * 0.35) { const X1 = Math.floor(f.x + C(a) * 0.7), Y1 = Math.floor(f.y + N(a) * 0.7), i = M.inb(X1, Y1) ? M.idx(X1, Y1) : -1; if (i >= 0 && M.B[i] && M.solid(i)) X().hitB(i, o.b || 26); const w = Z.wild.near(f.x + C(a) * 0.4, f.y + N(a) * 0.4, f.r); if (w) Z.wild.dmg(w, 3, a); return 'wall'; } return '';
