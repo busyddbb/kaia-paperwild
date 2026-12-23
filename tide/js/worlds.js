@@ -6,12 +6,12 @@
   const BI = window.BI, M = BI.TM, Z = BI.Z, L = Z.L, MW = M.MW, rnd = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const W = (Z.W = {}), snd = (n, o) => BI.A && BI.A.play(n, o);
   const LIST = (Z.WORLDS = [
-    { id: 'old', n: ['古代', 'Ancient'], c: '#e0a050', rule: ['鼓声里石像射得快一倍，敌人排成队来', 'War drums: Sentinels fire twice as fast, foes march in ranks'], orb: ['连珠弩', 'Repeater', '自动射出三支箭', 'Fires three arrows on its own'], yd: ['打中的变成石头', 'turning foes to stone'] },
-    { id: 'xian', n: ['仙侠', 'Immortals'], c: '#7ad8c8', rule: ['灵气充盈：冲刺不用等，踏水如平地，大招攒得快一倍', 'Spirit wind: no dash cooldown, walk on water, power charges twice as fast'], orb: ['护身飞剑', 'Flying sword', '绕着你转，自己去刺', 'Circles you and strikes on its own'], yd: ['打中的再挨一剑', 'striking each foe twice'] },
-    { id: 'magic', n: ['现代魔法', 'Modern magic'], c: '#c88aff', rule: ['寒潮：每过一会儿，水里的敌人全部冻住', 'Cold snap: every so often, all foes in water freeze'], orb: ['魔法手机', 'Magic phone', '第三刀留下会爆的法阵', 'Third slash leaves an exploding rune'], yd: ['打中的冻住', 'freezing foes'] },
-    { id: 'alien', n: ['外星人', 'Aliens'], c: '#9af07a', rule: ['低重力：一刀打飞老远；飞碟会把敌人空投到岸上', 'Low gravity: slashes send foes flying, but saucers drop some ashore'], orb: ['小飞碟', 'Mini saucer', '时不时抓起一只摔下去', 'Lifts a foe and drops it'], yd: ['打中的飘上天再摔', 'floating foes, then dropping them'] },
-    { id: 'tech', n: ['科技', 'High tech'], c: '#5ad0ff', rule: ['超频：电桩快一倍；敌人带一层护盾，电一下就破', 'Overclock: Zap posts twice as fast. Foes carry a shield that shock breaks'], orb: ['巡逻无人机', 'Patrol drone', '自动放激光，水里会导电', 'Fires lasers that spread through water'], xing: ['轨道激光', 'Orbital laser'], xd: ['激光来回扫两遍，再从天上劈下一道', 'A laser sweeps twice, then strikes from orbit'], yd: ['打中的带电，水里会传开', 'with a charge that spreads in water'] },
-    { id: 'city', n: ['现代', 'Modern city'], c: '#ff7ab8', rule: ['跟着脚下的节拍砍，伤害翻倍', 'Slash on the beat at your feet for double damage'], orb: ['随身音箱', 'Boombox', '冲刺会炸开一圈音浪', 'Dashing bursts into a ring of sound'], yd: ['打中的弹飞', 'flinging foes away'] },
+    { id: 'old', n: ['古代', 'Ancient'], c: '#e0a050', rule: ['陶俑兵举着盾从石门里排队走来，重击能打碎盾；石像射得快一倍', 'Clay guards march from stone gates. Heavy hits break their shields. Sentinels fire twice as fast'], orb: ['连珠弩', 'Repeater', '自动射出三支箭', 'Fires three arrows on its own'], yd: ['打中的变成石头', 'turning foes to stone'] },
+    { id: 'xian', n: ['仙侠', 'Immortals'], c: '#7ad8c8', rule: ['纸鹤和灯笼怪从天上飞来；冲刺不用等，踏水如平地，大招攒得快一倍', 'Paper cranes and lanterns fly in. No dash cooldown, walk on water, power charges twice as fast'], orb: ['护身飞剑', 'Flying sword', '绕着你转，自己去刺', 'Circles you and strikes on its own'], yd: ['打中的再挨一剑', 'striking each foe twice'] },
+    { id: 'magic', n: ['现代魔法', 'Modern magic'], c: '#c88aff', rule: ['蘑菇圈里冒出怪物，冒头时打三倍伤害；每过一会儿，寒潮把它们全部冻住', 'Foes sprout from mushroom rings. Hit them early for triple damage. Cold snaps freeze them all'], orb: ['魔法手机', 'Magic phone', '第三刀留下会爆的法阵', 'Third slash leaves an exploding rune'], yd: ['打中的冻住', 'freezing foes'] },
+    { id: 'alien', n: ['外星人', 'Aliens'], c: '#9af07a', rule: ['飞碟空投黏液球和三脚机，黏液球会一分为二；低重力，一刀打飞老远', 'Saucers drop slimes that split and tripods that shoot. Low gravity sends foes flying'], orb: ['小飞碟', 'Mini saucer', '时不时抓起一只摔下去', 'Lifts a foe and drops it'], yd: ['打中的飘上天再摔', 'floating foes, then dropping them'] },
+    { id: 'tech', n: ['科技', 'High tech'], c: '#5ad0ff', rule: ['传送门送来机器人，打坏门就停；它们的护盾一电就破，电桩快一倍', 'Portals pour out robots until you break them. Shock pops their shields. Zap posts twice as fast'], orb: ['巡逻无人机', 'Patrol drone', '自动放激光，水里会导电', 'Fires lasers that spread through water'], xing: ['轨道激光', 'Orbital laser'], xd: ['激光来回扫两遍，再从天上劈下一道', 'A laser sweeps twice, then strikes from orbit'], yd: ['打中的带电，水里会传开', 'with a charge that spreads in water'] },
+    { id: 'city', n: ['现代', 'Modern city'], c: '#ff7ab8', rule: ['路锥怪从井盖下面蹦出来，站上去能堵住；跟着脚下的节拍砍，伤害翻倍', 'Coneheads pop out of manholes. Stand on one to block it. Slash on the beat for double damage'], orb: ['随身音箱', 'Boombox', '冲刺会炸开一圈音浪', 'Dashing bursts into a ring of sound'], yd: ['打中的弹飞', 'flinging foes away'] },
   ]);
   const by = (Z.WB = {}); LIST.forEach((w) => (by[w.id] = w)); W.BEAT = 0.6;
   const S = () => Z.S, X = () => Z._, has = (id) => S().pow[id] || 0, is = (id) => S().world === id;
@@ -79,7 +79,7 @@
       if (has('tech') && near(h, 6.5) && cd('tech', 2.1)) { const f = near(h, 6.5), i = X().tileOf(f); bolt({ x: h.x + 0.7, y: h.y - 0.9 }, f); snd('pew', { em: 'subtle' }); if (M.wetTile(i)) Z.shock(Z.water([i], 2.2, f.x, f.y), 8 * lv('tech'), 0.3); else Z.hurt(f, 9 * lv('tech'), { c: '#8ff6ff' }); }
     }
     // 当潮规则里需要自己跳的
-    if (is('magic') && s.phase === 'high') { s.cold -= dt; if (s.cold < 0) { s.cold = 10; s.coldFx = 1; snd('freeze'); let n = 0; for (const f of s.foes) if (live(f) && M.wetTile(X().tileOf(f))) { W.freeze(f, 2.2); n++; } if (n) Z.say(h.x, h.y - 2, L('寒潮！', 'Cold snap!'), '#d8f0ff', 1); } }
+    if (is('magic') && s.phase === 'high') { s.cold -= dt; if (s.cold < 0) { s.cold = 10; s.coldFx = 1; snd('freeze'); let n = 0; for (const f of s.foes) if (Z.H.bad(f)) { W.freeze(f, 1.6); n++; } if (n) Z.say(h.x, h.y - 2, L('寒潮！', 'Cold snap!'), '#d8f0ff', 1); } }
     s.coldFx = Math.max(0, (s.coldFx || 0) - dt * 0.8);
     if (is('city')) { const b = Math.floor(s.wt / W.BEAT); if (b !== s.bt) { s.bt = b; if (s.phase !== 'low') snd('tick', { em: 'subtle' }); } }
   };

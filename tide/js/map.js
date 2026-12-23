@@ -38,9 +38,9 @@
   M.SPOT = { wreck: [46.6, 55], bones: [17.6, 36.6], garden: [30.4, 18.6], fall: [41.6, 17.4], pier: [27.4, 36.2] };
   // 走不过去的主景（相对遗迹中心的格子：x, y, 宽, 高）
   const BLK = { old: [[-1, -4, 4, 3], [-4, -3, 1, 1], [-2, -3, 1, 1], [-4, 0, 1, 1], [2, 1, 1, 1]], city: [[-3, -2, 7, 2], [-4, -4, 3, 2]], xian: [[-1, -1, 3, 2], [-4, -3, 1, 1], [-2, -4, 1, 1]], tech: [[-1, -3, 4, 4], [-4, 1, 3, 1], [1, 1, 2, 1]], alien: [[-2, -2, 4, 3], [-4, -3, 1, 2]], magic: [] };
-  M.BLOCKS = [[35, 25, 3, 2], [32, 22, 3, 2], [29, 18, 4, 3], [41, 18, 2, 1], [45, 53, 3, 5]]; for (const id in BLK) for (const [x, y, w, h] of BLK[id]) M.BLOCKS.push([Math.floor(M.PLACE[id].c[0]) + x, Math.floor(M.PLACE[id].c[1]) + y, w, h]);
+  M.BLOCKS = [[35, 25, 3, 2], [32, 22, 3, 2], [41, 18, 2, 1], [45, 53, 3, 5]]; for (const id in BLK) for (const [x, y, w, h] of BLK[id]) M.BLOCKS.push([Math.floor(M.PLACE[id].c[0]) + x, Math.floor(M.PLACE[id].c[1]) + y, w, h]);
   // 铺了地板、不长草的地方：x, y, 半径
-  M.FLOOR = [[36, 26, 2], [33.2, 23, 1.7], [30.4, 19.6, 2.3], [41.6, 18.7, 1.7]]; for (const [id, x, y, q] of [['old', 0, 0.4, 2.3], ['city', 0.2, -0.6, 2.7], ['city', -2.2, -0.6, 1.7], ['city', 2.6, -0.6, 1.6], ['xian', 0.2, 0.2, 1.3], ['tech', 0, 0.2, 2.7], ['tech', -2.4, 0.2, 1.9], ['tech', 2.6, 0.2, 1.9], ['alien', 0, 0, 3.1], ['magic', 0, 0, 2.8]]) M.FLOOR.push([M.PLACE[id].c[0] + x, M.PLACE[id].c[1] + y, q]);
+  M.FLOOR = [[36, 26, 2], [33.2, 23, 1.7], [41.6, 18.7, 1.7]]; for (const [id, x, y, q] of [['old', 0, 0.4, 2.3], ['city', 0.2, -0.6, 2.7], ['city', -2.2, -0.6, 1.7], ['city', 2.6, -0.6, 1.6], ['xian', 0.2, 0.2, 1.3], ['tech', 0, 0.2, 2.7], ['tech', -2.4, 0.2, 1.9], ['tech', 2.6, 0.2, 1.9], ['alien', 0, 0, 3.1], ['magic', 0, 0, 2.8]]) M.FLOOR.push([M.PLACE[id].c[0] + x, M.PLACE[id].c[1] + y, q]);
   // 电车轨道：从车站出发，横穿整片南滩
   M.TRACK = curve([[56.6, 48.2], [53, 48.8], [48.6, 48.8], [43.4, 47], [38, 45.4], [32.6, 45.6], [28.4, 48.4], [26.6, 53.6]], 6);
   M.idx = (x, y) => y * MW + x; M.inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
@@ -91,7 +91,7 @@
   };
   // 树：山上是松林，岛上按疏密成片，沙滩上几棵椰子；不挡台阶、石板路和水道
   M.trees = function (blocked) {
-    const o = [], near = (x, y, d) => o.some((t) => Math.hypot(t.x - x, t.z - y) < d); for (let y = 2; y < MH - 3; y++) for (let x = 3; x < MW - 3; x++) { const i = M.idx(x, y), k = M.k[i], q = ih(x, y, 81), v = vn(x, y, 4.5, 82), X = x + 0.5 + (ih(x, y, 83) - 0.5) * 0.5, Y = y + 0.5 + (ih(x, y, 84) - 0.5) * 0.5, sp = ((((Y * T) | 0) * PW + ((X * T) | 0)) * 4), pv = M.SP[sp + 1] / 255, s = 0.85 + ih(x, y, 85) * 0.4, r = q * 60; if (blocked(x, y)) continue;
+    const o = [], near = (x, y, d) => o.some((t) => Math.hypot(t.x - x, t.z - y) < d); for (let y = 2; y < MH - 3; y++) for (let x = 3; x < MW - 3; x++) { const i = M.idx(x, y), k = M.k[i], q = ih(x, y, 81), v = vn(x, y, 4.5, 82), X = x + 0.5 + (ih(x, y, 83) - 0.5) * 0.5, Y = y + 0.5 + (ih(x, y, 84) - 0.5) * 0.5, sp = ((((Y * T) | 0) * PW + ((X * T) | 0)) * 4), pv = M.SP[sp + 1] / 255, s = 0.85 + ih(x, y, 85) * 0.4, r = q * 60; if (blocked(x, y)) continue; if (k < 4 && Math.hypot(X - 36, Y - 26.5) < 9.4) continue; /* 灯塔脚下留空 */
       if (k === 4 && y < 17 && Math.abs(M.hy(X + 0.5, Y) - M.hy(X - 0.5, Y)) + Math.abs(M.hy(X, Y + 0.5) - M.hy(X, Y - 0.5)) < 0.75 && M.hy(X, Y) > 3.4 && M.hy(X, Y) < 12 && Math.abs(X - 41.6) > 1.6) { if (q < 0.5 && !near(X, Y, 1.1)) o.push({ k: q < 0.38 ? 'pine' : 'oak', x: X, z: Y, s, r }); continue; }
       if (pv > 0.3 || M.onRamp(X, Y, 1.1) || M.HILL.slice(1).some((h) => Math.hypot(h.c[0] - X, h.c[1] - Y) < 2.4) || Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - X, p.bell[1] - Y) < 1.8)) continue; const isl = Object.keys(M.PLACE).find((p) => Math.hypot(M.PLACE[p].c[0] - X, M.PLACE[p].c[1] - Y) < M.PLACE[p].r + 0.6);
       if (k === 2 && isl) { const c = M.PLACE[isl].c; if (Math.hypot(c[0] - X, c[1] - Y) > 3.5 && q < 0.3 && isl !== 'tech' && isl !== 'alien' && !near(X, Y, 1.5)) o.push({ k: { old: 'oak', city: 'pink', xian: 'pine', magic: 'pink' }[isl], x: X, z: Y, s, r, b: 1 }); continue; }

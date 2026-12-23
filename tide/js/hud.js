@@ -61,13 +61,13 @@
 
   /* —— 拖着放 —— 工具、盖好的建筑、伙伴，全用同一套手势：按住、拖、松手。
      press：按下去还没拖；drag：正在拖。手指会挡住东西，所以拖起来以后虚影浮在手指上方 */
-  const PAINT = { dyke: 1, ditch: 1, dig: 1 }; let press = null, drag = null, noClick = -999, hints = +store.get('tide.drag') || 0;
+  const PAINT = { dyke: 1, ditch: 1, dig: 1, plot: 1 }; let press = null, drag = null, noClick = -999, hints = +store.get('tide.drag') || 0;
   const hold = (e, o) => { const S = Z.S; if (S.title || S.over || S.paused || S.pick || drag || e.button > 0) return; noClick = -999; press = Object.assign({ id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }, o); if (o.el) try { o.el.setPointerCapture(e.pointerId); } catch (x) {} };
   const grab = (p, x, y) => { const S = Z.S; press = null; R.ghost = null; const b = p.from != null ? M.B[p.from] : null; if (p.from != null && !b) return; drag = { id: p.id, tool: b ? b.v : p.tool, from: b ? p.from : null, pet: p.pet || null, bar: !!p.el, x, y, sx: p.x, sy: p.y, mv: p.el || b || p.pet ? 1 : 0, l: 0 }; if (drag.bar) { noClick = 1e12; if (S.tool) S.tool = null; } if (!drag.pet && b) BI.A.play('pick'); else BI.A.play('sel'); if (touch && Z._) Z._.buzz(12); document.body.classList.add('dragging'); U.sync(); aim(0.016); };
   const drop = (cancel) => { const d = drag, G = R.ghost, S = Z.S; drag = null; R.ghost = null; document.body.classList.remove('dragging'); if (d && d.bar) noClick = performance.now(); if (!d) return; if (cancel || !G) { U.sync(); return; }
     if (d.pet) { if (G.ok) { Z.post(d.pet.k, G.x, G.y); U.toast(L(...Z.KIN[d.pet.k].n) + L('守在这里了。点它的头像就回来', ' is stationed here. Tap its portrait to call it back')); done(); } else { U.toast(G.why); BI.A.play('err'); } }
     else if (d.from != null) { if (M.idx(G.x, G.y) !== d.from && Z.moveB(d.from, G.x, G.y)) done(); }
-    else if (Z.build(G.x, G.y, false, d.tool)) { done(); if (d.bar) S.tool = !touch && (d.tool === 'dyke' || d.tool === 'ditch') ? d.tool : null; else if (touch && !PAINT[d.tool]) S.tool = null; }
+    else if (Z.build(G.x, G.y, false, d.tool)) { done(); if (d.bar) S.tool = !touch && (d.tool === 'dyke' || d.tool === 'ditch' || d.tool === 'plot') ? d.tool : null; else if (touch && !PAINT[d.tool]) S.tool = null; }
     U.sync(); };
   const done = () => { if (hints < 4) store.set('tide.drag', ++hints); };
   // 每一帧：虚影贴着手指走，自动吸到能放的格子；拖到屏幕边上镜头跟过去
