@@ -156,14 +156,24 @@
     aim: (t, v, o) => { tone(1100 * o.p, t, 0.32, 'sine', v * 0.05, null, 1700 * o.p, 0.01); },
     freeze: (t, v) => { [88, 91, 96].forEach((n, i) => glass(t + i * 0.04, v * 0.09, N(n), 0.5)); noise(t, 0.2, v * 0.12, 5200, 2); },
     bubble: (t, v, o) => { tone(500 * o.p, t, 0.08, 'sine', v * 0.18, null, 1100 * o.p, 0.004); },
+    // —— 四个角色的招 ——
+    scratch: (t, v, o) => { for (let i = 0; i < 3; i++) noise(t + i * 0.016, 0.05, v * 0.3, (3400 - i * 420) * o.p * (o.dir < 0 ? 0.88 : 1), 1.6, 1500); air(t, v * 0.2, 1200, 3400, 0.09); },
+    meow: (t, v, o) => { tone(620 * o.p, t, 0.1, 'triangle', v * 0.16, null, 980 * o.p, 0.012); tone(980 * o.p, t + 0.09, 0.2, 'triangle', v * 0.16, null, 560 * o.p, 0.004); tone(1960 * o.p, t + 0.09, 0.14, 'sine', v * 0.04, null, 1150, 0.004); },
+    roar: (t, v, o) => { const k = o.em === 'strong' ? 1.35 : 1, d = 0.55 * k; send(tone(96 * o.p, t, d, 'sawtooth', v * 0.17 * k, null, 58, 0.05), 0.4); tone(147 * o.p, t + 0.01, d * 0.9, 'sawtooth', v * 0.1 * k, null, 82, 0.05); noise(t, d, v * 0.42 * k, 420 * o.p, 0.7, 170); for (let i = 0; i < 6; i++) noise(t + 0.05 + i * 0.07, 0.05, v * 0.16 * k, 700, 1.2); },
+    sonic: (t, v, o) => { const n = [57, 60, 64, 45][o.raw || 0], k = o.em === 'strong' ? 1.4 : 1; tone(N(n), t, 0.16, 'sawtooth', v * 0.07 * k, null, N(n) * 0.98, 0.003); tone(N(n + 12), t, 0.12, 'square', v * 0.035 * k, null, 0, 0.003); tone(120, t, 0.09, 'sine', v * 0.28 * k, null, 48, 0.002); if (k > 1) [n + 12, n + 19, n + 24].forEach((m, i) => glass(t + 0.02 + i * 0.03, v * 0.08, N(m), 0.35)); },
+    bop: (t, v, o) => { const n = 60 + [0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(8, o.raw || 0)]; tone(N(n) * 0.75, t, 0.11, 'sine', v * 0.34, null, N(n) * 1.5, 0.002); tone(N(n + 12), t + 0.02, 0.09, 'triangle', v * 0.1, null, 0, 0.003); noise(t, 0.03, v * 0.3, 900 * o.p, 1); },
+    pop: (t, v, o) => { const k = o.em === 'strong' ? 1.5 : 1; tone(280 * o.p, t, 0.07, 'sine', v * 0.36 * k, null, 1250 * o.p, 0.001); noise(t + 0.02, 0.05 * k, v * 0.42, 2400 * o.p, 0.8); glass(t + 0.04, v * 0.07, N(88 + Math.min(o.rep, 6) * 2), 0.28); if (k > 1) { tone(90, t, 0.3, 'sine', v * 0.4, null, 40, 0.002); for (let i = 0; i < 5; i++) tone((700 + i * 170) * o.p, t + 0.06 + i * 0.04, 0.05, 'sine', v * 0.1, null, 1500 + i * 120, 0.002); } },
+    blow: (t, v, o) => { const d = o.em === 'strong' ? 0.34 : 0.2; air(t, v * 0.26, 500, 1500, d); tone(240 * o.p, t, d, 'sine', v * 0.13, null, 640 * o.p, 0.02); tone(720 * o.p, t + d, 0.05, 'sine', v * 0.16, null, 1300, 0.002); },
+    fluff: (t, v, o) => { const k = o.em === 'strong' ? 1.4 : 1; noise(t, 0.12 * k, v * 0.42 * k, 420 * o.p, 0.6, 190); tone(130 * o.p, t, 0.1 * k, 'sine', v * 0.3 * k, null, 62, 0.004); noise(t + 0.02, 0.16, v * 0.09, 4200, 0.7); },
+    pencil: (t, v, o) => { air(t, v * 0.24, 900 * o.p, 4200, 0.16); tone(900 * o.p, t, 0.15, 'triangle', v * 0.09, null, 2300 * o.p, 0.004); noise(t, 0.03, v * 0.3, 1600, 1); },
     rage: (t, v) => { send(tone(90, t, 0.9, 'sawtooth', v * 0.14, null, 60, 0.05), 0.5); noise(t, 0.6, v * 0.3, 300, 0.7); },
     fix: (t, v, o) => { glass(t, v * 0.07, N(84), 0.15); wood(t + 0.05, v * 0.12, 1400 * o.p, 0); },
     thunder: (t, v) => { noise(t, 0.5, v * 0.9, 220, 0.5); noise(t + 0.12, 1.9, v * 0.8, 85, 0.6); noise(t + 0.5, 2.6, v * 0.5, 55, 0.5); },
   };
   // 每个音最短间隔（秒）；没列出的是 0.04
-  const GAP = { whack: 0.045, grass: 0.12, crack: 0.08, fell: 0.12, smash: 0.06, chop: 0.05, thump: 0.05, crunch: 0.06, squeak: 0.12, stomp: 0.09, aim: 0.15, bubble: 0.08, fix: 0.3, slash: 0.05, pew: 0.06, ahit: 0.05, laser: 0.07, shock: 0.08, portal: 1, lvup: 0.8, siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1 };
+  const GAP = { whack: 0.045, grass: 0.12, crack: 0.08, fell: 0.12, smash: 0.06, chop: 0.05, thump: 0.05, crunch: 0.06, squeak: 0.12, stomp: 0.09, aim: 0.15, bubble: 0.08, fix: 0.3, slash: 0.05, pew: 0.06, ahit: 0.05, laser: 0.07, shock: 0.08, portal: 1, lvup: 0.8, siren: 2, step: 0.12, talk: 0.045, err: 0.25, open: 0.12, close: 0.12, fanfare: 0.6, ok: 0.3, ready: 0.5, attn: 1, count: 0.35, howl: 1.5, thunder: 1, roar: 0.4, meow: 0.25, pencil: 0.05, bop: 0.05, pop: 0.05, scratch: 0.05, fluff: 0.06 };
   // 连续重复多久算“一串”（秒）：一串里的下一个会变轻，pick / coin 会往上走
-  const RUN = { pick: 1.1, coin: 1.1, star: 1.4, apop: 1.2 };
+  const RUN = { pick: 1.1, coin: 1.1, star: 1.4, apop: 1.2, pop: 1.2 };
   const FIXED = { lvup: 1, card: 1, capture: 1, portal: 1, siren: 1, combo: 1, meteor: 1, fanfare: 1, catch: 1, ok: 1, warn: 1, attn: 1, ready: 1, howl: 1, gong: 1, thunder: 1, door: 1, bite: 1, count: 1 }; // 这些是“和弦”或长音，不加音高抖动
   const last = {};
   // A.play(名字, 选项)。选项可以是数字（对白的音高），也可以是 { dir: 1|-1, em: 'subtle'|'strong', dur: 秒, raw }

@@ -2,8 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="copyright" content="© 2026 busyddbb. 保留所有权利，商用或改用须先取得授权">
 <title>潮汐灯塔 Tidelight</title>
-<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器 3D 小游戏的试玩小样。六个时代六个角色，各有自己的武器和大招，灯塔机器人还能自己改装；退潮时去海底捡材料、布置海滩，涨潮时守住灯塔；岛上有六座遗迹，敲响它们的钟，石巨人、剑阵、末班电车、大飞碟会来帮忙。A 3D tide-defence game prototype with six heroes from six eras, swappable weapons, real rising water and six ruins you can wake up as weapons. Tower defense, action, base building.">
+<meta name="claude:search" content="潮汐灯塔 Tidelight 是一款浏览器 3D 小游戏的试玩小样。四个角色各有自己的武器和大招，灯塔机器人还能自己改装；退潮时去海底捡材料、布置海滩，涨潮时守住灯塔；岛上有六座遗迹，敲响它们的钟，石巨人、剑阵、末班电车、大飞碟会来帮忙。A 3D tide-defence game prototype with six heroes from six eras, swappable weapons, real rising water and six ruins you can wake up as weapons. Tower defense, action, base building.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1f5f86">
 <link rel="stylesheet" href="tide.css">
@@ -28,7 +29,7 @@
 <div id="cnt"></div><div id="str"></div><div id="ban"></div><div id="toast"></div><div id="title"></div><div id="modal"></div>
 <div id="load"><b>潮汐灯塔</b><span>Tidelight</span><i></i></div>
 <script src="js/audio.js"></script><script src="js/map.js"></script><script src="js/tide.js"></script><script src="js/worlds.js"></script><script src="js/ruins.js"></script><script src="js/gear.js"></script><script src="js/wild.js"></script><script src="js/fig/arms.js"></script><script src="js/fig/foes.js"></script><script src="js/scene.js"></script><script src="js/hud.js"></script>
-<script>(function () { var P = {}; BI.fig = function (id) { return P[id] || (P[id] = new Promise(function (ok) { var n = 0; (function go() { var s = document.createElement('script'); s.src = 'js/fig/' + id + '.js'; s.onload = ok; s.onerror = function () { s.remove(); if (n++ < 5) setTimeout(go, 800 * n); else { delete P[id]; ok(); } }; document.head.appendChild(s); })(); })); }; })();
+<script>(function () { var P = {}; BI.fig = function (id) { return P[id] || (P[id] = new Promise(function (ok) { var n = 0; (function go() { var s = document.createElement('script'); s.src = 'js/fig/' + id + '.js'; s.onload = function () { var D = BI.FIG && BI.FIG[id], q = []; if (D && D.tex) { D._i = {}; ['tex', 'ftex'].forEach(function (k) { var m = new Image(); m.src = D[k]; D._i[k] = m; q.push(m.decode ? m.decode().catch(function () {}) : 0); }); } Promise.all(q).then(ok); }; s.onerror = function () { s.remove(); if (n++ < 5) setTimeout(go, 800 * n); else { delete P[id]; ok(); } }; document.head.appendChild(s); })(); })); }; })();
 BI.IMG = {}; var PIC = Promise.all(['icons', 'faces'].map(function (k) { return new Promise(function (ok) { var i = BI.IMG[k] = new Image(); i.onload = i.onerror = ok; setTimeout(ok, 6000); i.src = 'img/' + k + '.webp'; }); }));
 var FONT = (document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('500 16px tidefont', '潮'), document.fonts.load('900 16px tidefont', '潮')]), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {}); Promise.all([FONT, PIC, BI.fig(BI.Z.G.sv.who)]).then(() => setTimeout(() => BI.TU.boot(), 30));</script>
 </body>

@@ -5,6 +5,10 @@
 《外星围城》：外星人隔一阵从海滩登陆，打怪升级、造科技塔、把残血的外星人收编成炮塔；岛上做的每件事都给经验。
 纯前端、零依赖、零图片素材（所有像素画都由代码生成），整包（dist/index.html）约 1 MB，其中像素字体约 78 KB（base64 内嵌）。
 
+## 授权
+
+**这不是开源项目。** 仓库公开只是为了展示和试玩；商用、改用、转发都要先拿到作者的书面授权，见 [LICENSE](LICENSE)。想申请授权，在本仓库开一个 Issue。用到的第三方内容（three.js、字体）按它们自己的许可证，清单在 [THIRD_PARTY.md](THIRD_PARTY.md)。
+
 ## 运行
 
 - 在线试玩：<https://busyddbb.github.io/kaia-paperwild/>（根目录的 `index.html` 只是跳转到 `dist/index.html`）；或
@@ -499,8 +503,8 @@ server {
 - **水路就是敌人的路**：堤坝挡水，水渠引水，电桩让相连的水面一起导电。
 - **实时 3D 画面**（`src/`，打包成 `js/scene.js`）：地形、水面、光影、角色都在玩家自己的浏览器里现场渲染，需要 WebGL2。手机自动用轻量画质，清晰度跟着流畅度自动升降；网址后面加 `?lite` 强制轻量，加 `?hq` 强制完整画质。暂停页里能看到当前帧数。
 - **一整片开阔海湾**（`js/map.js`）：灯塔在中间，四周是沙滩、草丘和六座遗迹，活动范围里九成以上的地方都能走，没有悬崖和楼梯挡路。
-- **六个角色**（`js/fig/` 模型，`js/gear.js` 数值）：六个时代各一个，武器、特长、大招、出场动作都不同。没解锁的可以先试玩一局。
-- **十二把专属武器**：每个角色两把自己的，谁也不共用。点一下（电脑按 R）就换，换完第一下特别重。
+- **四个角色**（`js/fig/` 模型，`js/gear.js` 数值）：灯塔机器人阿灯、粉长猫、Bob、Kaia，武器、特长、大招、出场动作都不同。阿灯一开始就有，其他三个用星砂请来；没解锁的可以先试玩一局。
+- **八把专属武器**：每个角色两把自己的，谁也不共用。点一下（电脑按 R）就换，换完第一下特别重。
 - **周围都能打坏**（`js/wild.js`）：树会朝你砍的方向倒下砸到怪，火药桶会炸，箱子罐子会碎、会掉材料，草会被割平；下一次退潮长回来。
 - **养成**：守住一潮就有星砂，用来升级角色、请新角色上岛，存在玩家自己的浏览器里。
 - **手指拖着放**：从工具栏拖到地上，松手才盖，自动吸到能放的格子；盖好的按住不动就能搬走（堤坝直接拆，材料全退）。
@@ -515,9 +519,9 @@ server {
 - **在线玩**：开了 GitHub Pages 以后，网址是 `https://你的用户名.github.io/仓库名/tide/`。
 - 三潮一局，第三潮有首领，之后可以无尽玩下去。中英双语，手机和电脑都能玩。
 - 改了 `src/` 以后重新打包：先 `npm i three@0.170 esbuild`，再运行 `NODE_PATH=装好的node_modules tide/build.sh`。`js/scene.js` 里含 three.js（MIT 许可）。
-- 改了角色、武器、怪物的造型：需要 Python 的 `bpy`、`numpy`、`scipy`、`scikit-image`，在 `tide/sculpt/` 里运行 `python wick.py`（六个角色同理）、`python arms.py`、`python foes.py jelly|crab|turt|boss` 再 `python foes.py join`。
+- 改了角色、武器、怪物的造型：需要 Python 的 `bpy`、`numpy`、`scipy`、`scikit-image`，在 `tide/sculpt/` 里运行 `python wick.py`、`python arms.py`、`python foes.py jelly|crab|turt|boss` 再 `python foes.py join`。 粉长猫、Bob、Kaia 是另外用 Blender 做的带贴图模型，直接放在 `js/fig/` 里。
 - 改了图标、武器或角色造型以后，运行 `node tide/bake.js`（需要 Playwright）重新拍 `tide/img/` 里的图标和头像。
 - 改了文字以后重新生成字体子集：`tide/mkfont.sh 字体文件夹`，文件夹里放 `ResourceHanRoundedCN-Medium.ttf` 和 `ResourceHanRoundedCN-Heavy.ttf`（Resource Han Rounded，OFL 许可，见 `tide/fonts/OFL.txt`）。
-- 部署：把 `tide/` 整个文件夹放到任何静态服务器上就行，`src/`、`sculpt/`、`build.sh`、`bake.js`、`mkfont.sh` 可以不传。
+- 部署：把 `tide/` 整个文件夹放到任何静态服务器上就行（`LICENSE.txt` 和 `THIRD_PARTY.txt` 要一起放），`src/`、`sculpt/`、`build.sh`、`bake.js`、`mkfont.sh` 可以不传。
 
 设计说明见 `设计方案.md` 的 v5 一节。

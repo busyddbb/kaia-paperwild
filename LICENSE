@@ -1,0 +1,52 @@
+版权所有 © 2026 busyddbb，保留所有权利
+Copyright © 2026 busyddbb. All rights reserved.
+
+本仓库公开，只是为了展示和试玩，不是开源项目。
+This repository is public for viewing and playtesting only. It is not open source.
+
+一、可以做的
+  1. 在 GitHub 上浏览这些代码和素材。
+  2. 在作者自己放出的网址上玩这个游戏。
+
+二、必须先拿到作者书面授权才能做的
+  1. 商用：出售、收费、放广告、放进商业产品或服务、替客户制作等。
+  2. 改用：修改、改编、翻译，或者把其中任何一部分用到别的项目里。
+  3. 转发：重新上传、镜像、转载、打包分发。
+  以上包括代码、角色（阿灯、粉长猫、Bob、Kaia 等）、三维模型、图片、
+  图标、动画、音效、文字、关卡和玩法设计文档。
+
+三、怎么申请授权
+  在本仓库开一个 Issue，写明想用哪些内容、用在哪里、是否收费。
+  作者书面同意以前，都视为没有授权。
+
+四、第三方内容
+  three.js、字体等第三方内容仍按它们自己的许可证使用，不受本文件限制，
+  清单见 THIRD_PARTY.md。
+
+五、没有担保
+  本仓库内容按现状提供，作者不对使用后果负责。
+
+------------------------------------------------------------------------
+
+1. You may
+   - view the code and assets on GitHub;
+   - play the game at the addresses the author provides.
+
+2. You need the author's prior written permission to
+   - use any part commercially (selling, charging, advertising, including it
+     in a commercial product or service, or client work);
+   - modify, adapt or translate any part, or reuse it in another project;
+   - re-upload, mirror, repackage or redistribute any part.
+   This covers the code, characters, 3D models, images, icons, animation,
+   sound, text, levels and design documents.
+
+3. To ask for permission, open an issue in this repository and say what you
+   want to use, where, and whether money is involved. Without a written yes
+   from the author, permission has not been given.
+
+4. Third-party material (three.js, fonts and so on) stays under its own
+   licence and is not restricted by this file. See THIRD_PARTY.md.
+
+5. Everything here is provided as is, without warranty of any kind.
+
+If the two language versions differ, the Chinese version applies.
