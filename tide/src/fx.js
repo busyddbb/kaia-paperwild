@@ -4,7 +4,7 @@ import { mat, mul, geoOf, CHARM } from './actors.js'; import { spinE } from './p
 const S = Math.sin, C = Math.cos, cc = {}, rgb = (c) => cc[c] || (cc[c] = (() => { const q = col(c); return [q.r, q.g, q.b]; })()), INK = '#2a2140', GOLD = '#f0b54a', ST = ['#d9d0ce', '#b9aeb8', '#8f859c'];
 const NB = 1400, uu = Object.assign({}, U); delete uu.NL;
 // 形状编号
-export const SH = { glow: 0, disc: 1, ring: 2, star: 3, slash: 4, tele: 5, bar: 6, mc: 7, puff: 8, beam: 9, rip: 10, pillar: 11, chev: 12, tile: 13, bass: 14, petal: 15 };
+export const SH = { glow: 0, disc: 1, ring: 2, star: 3, slash: 4, tele: 5, bar: 6, mc: 7, puff: 8, beam: 9, rip: 10, pillar: 11, chev: 12, tile: 13, bass: 14, petal: 15, arc: 16, spin: 17 };
 export class Sprites {
   constructor(scene) { const g = new V.InstancedBufferGeometry(); g.setAttribute('position', new V.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.A = ['iA', 'iB', 'iC', 'iD'].map((n) => { const a = new V.InstancedBufferAttribute(new Float32Array(NB * 4), 4); a.setUsage(V.DynamicDrawUsage); g.setAttribute(n, a); return a; }); this.g = g;
     const m = new V.ShaderMaterial({ transparent: true, depthWrite: false, side: V.DoubleSide, blending: V.CustomBlending, blendSrc: V.OneFactor, blendDst: V.OneMinusSrcAlphaFactor, blendEquation: V.AddEquation, uniforms: uu, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -30, vertexShader: `attribute vec4 iA,iB,iC,iD;uniform vec3 uCam;varying vec2 q;varying vec4 c,d;varying float asp;
@@ -28,6 +28,8 @@ export class Sprites {
       else if(s==12){vec2 z=vec2(q.x+abs(q.y)*.7,q.y);a=smoothstep(.32,.2,abs(z.x-.1))*smoothstep(.95,.8,abs(q.y));}
       else if(s==13){vec2 z=abs(q);float m=max(z.x,z.y);a=.22*step(m,.96)+ln(m-.93,.07)*(step(.45,min(z.x,z.y))*.7+.3);}
       else if(s==14){float w=.05*sin(th*14.+uT*34.);a=ln(r-.9+w,.09)+ln(r-.72+w,.05)*.6+ln(r-.56+w,.04)*.35;k=mix(k,k+vec3(.55),ln(r-.9+w,.03));}
+      else if(s==16){float g=fract(atan(q.x,-q.y)/6.2832),f=step(g,u);a=ln(r-.9,.09)*(.16+.84*f);a=max(a,smoothstep(.14,.05,length(q-vec2(sin(u*6.2832),-cos(u*6.2832))*.9)));k=mix(k,k*.6+vec3(.7),smoothstep(.12,.0,u-g)*f);}
+      else if(s==17){float g=fract(th/6.2832*3.-uT*1.1);a=ln(r-.88,.1)*(.35+.65*g*g)+ln(r-.88,.05)*g*g*g;k=mix(k,k*.6+vec3(.8),g*g*g*.7);}
       else {a=smoothstep(1.,.8,length(vec2(q.x*(1.+q.y*.5),q.y)));}
       a*=c.a;if(a<.004)discard;gl_FragColor=vec4(k*a,a*(1.-d.z*.72));}` }); const q = (this.m = new V.Mesh(g, m)); q.frustumCulled = false; q.renderOrder = 6; scene.add(q); this.n = 0; }
   begin() { this.n = 0; }
@@ -107,7 +109,9 @@ export class Fx {
     for (const f of St.foes) if (f.elite && f.st !== 'gone' && f.st !== 'ko') { const y = gy(f.x, f.y) + 0.1; P.fl(f.x, y, f.y, 1.1 + S(t * 4) * 0.08, '#ffc23c', 0.95, SH.ring, { u: 0.12, b: 1.4 }); P.fl(f.x, y, f.y, 1.7, '#ffc23c', 0.3, SH.glow); if (f.egg) { P.bb(f.x, f.hy + 1.05 + S(t * 3) * 0.08, f.y, 0.62, '#fff0c8', 0.8, SH.glow); P.bb(f.x, f.hy + 1.05 + S(t * 3) * 0.08, f.y, 0.2, '#fff6e2', 1, SH.disc, { a: 0.78, add: 0 }); } }
     for (const n of St.nodes) { if (n.open && n.k !== 'chest') continue; if (n.k === 'crystal' || (n.k === 'chest' && !n.open)) { const y = M.hy(n.x, n.y); if (n.k === 'chest') { P.bb(n.x, y + 2.4, n.y, 2.6, '#ffd76a', 0.2 + S(t * 2) * 0.04, SH.pillar, { a: 0.22 }); } else P.bb(n.x, y + 0.5, n.y, 1.1, ['#4ae0f0', '#8a9aff', '#5af0c0'][n.v], 0.14 + night * 0.4, SH.glow); const q = (t * 0.8 + n.x) % 2; if (q < 0.5) P.bb(n.x + S(n.x * 9) * 0.25, y + 0.8, n.y + 0.2, 0.42 * S(q * 2 * PI), '#ffffff', 1, SH.star, { b: 1.6 }); } }
     // 主角脚下的光圈：天黑、水深、怪多的时候也一眼看见自己
-    if (!St.title && h.down <= 0) { const y = gy(h.x, h.y) + 0.07; P.fl(h.x, y, h.y, 0.78, '#fff0b8', 0.3 + night * 0.55, SH.ring, { u: 0.1, b: 1.2 }); if (night > 0.1) P.fl(h.x, y - 0.01, h.y, 1.5, '#ffd890', 0.2 * night, SH.glow); }
+    if (!St.title && h.down <= 0) { const y = gy(h.x, h.y) + 0.07; P.fl(h.x, y, h.y, 0.78, '#fff0b8', 0.3 + night * 0.55, SH.ring, { u: 0.1, b: 1.2 }); if (night > 0.1) P.fl(h.x, y - 0.01, h.y, 1.5, '#ffd890', 0.2 * night, SH.glow);
+      if (St.en >= 100 && !St.ult) { const q = 1 + 0.05 * S(t * 7); P.fl(h.x, y + 0.02, h.y, 1.3 * q, '#ffc02a', 1, SH.spin, { b: 1.5, add: 0.35 }); P.fl(h.x, y, h.y, 1.75, '#ffb62a', 0.5, SH.glow, { add: 0.8 }); for (let i = 0; i < 6; i++) { const u = (t * 0.75 + i / 6) % 1, a = i * 2.4 + t * 0.6; P.bb(h.x + C(a) * 1.02, y + 0.1 + u * 1.9, h.y + S(a) * 1.02, 0.17 * (1 - u * 0.5), '#ffe27a', Math.sin(u * PI), SH.star, { b: 1.4 }); } }
+      else if (St.en > 1 && !St.ult) P.fl(h.x, y + 0.02, h.y, 1.08, Z.W.shape(h.who).c, 0.85, SH.arc, { u: St.en / 100, b: 1.25, add: 0.3 }); }
     // 随身法宝
     const ch = act.charm; if (!St.title && h.down <= 0) (St.order || []).forEach((id, i) => { const l = St.order, a = t * 1.5 + i / l.length * 6.283, x = h.x + C(a) * 1.15, z = h.y + S(a) * 1.15, y = this.hy + 1.25 + S(t * 3 + i) * 0.1; ch[id].n = 0; ch[id].put(mat(x, y, z, 0, -a, 0, id === 'xian' ? 0.42 : 0.4), 0); ch[id].end(); P.bb(x, y, z, 0.55, Z.WB[id].c, 0.3 + night * 0.3, SH.glow); });
     { const sn = h.arms[h.ai] === 'sonic'; if (!St.title && h.down <= 0 && (sn || W === 'city') && St.phase !== 'low') { const c1 = sn ? '#5ad8ff' : '#ff8ac8', p = ((St.wt || 0) % 0.6) / 0.6, on = Z.W.onBeat(); P.fl(h.x, this.hy + 0.08, h.y, 0.75, on ? '#ffffff' : c1, 1, SH.ring, { u: on ? 0.2 : 0.1, b: on ? 1.8 : 1.2 }); P.fl(h.x, this.hy + 0.08, h.y, 0.75 + (1 - p) * 1.3, c1, p, SH.ring, { u: 0.06, b: 1.4 }); } }
