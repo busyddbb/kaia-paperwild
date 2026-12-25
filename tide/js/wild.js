@@ -27,10 +27,11 @@
     for (let g = 0, c = 0; g < 400 && c < 18; g++) { const x = 8 + h(g, 21) * 56, y = 16 + h(g, 22) * 36, i = M.idx(x | 0, y | 0); if (M.k[i] > 2 || M.h[i] < 1.5 || Math.hypot(x - M.CX, y - M.CY) < 13.5 || !free(x, y, 3.2)) continue; put(M.k[i] === 2 ? ['bush', 'bush', 'rock', 'stool', 'barrel'][c % 5] : ['crate', 'rock', 'barrel', 'jar', 'tnt'][c % 5], x, y); c++; }
     return o;
   };
-  let base = null; const grid = new Map(), key = (x, y) => ((y / 3) | 0) * 64 + ((x / 3) | 0);
+  let base = null; const bases = {}, grid = new Map(), key = (x, y) => ((y / 3) | 0) * 64 + ((x / 3) | 0);
   W.reset = () => {
-    if (!base) { base = [...M.TREES.map((t) => ({ k: t.k, x: t.x, y: t.z, r: t.r, s: t.s, b: t.b, tr: t })), ...lay()]; W.more = []; for (const q of base) if (q.k === 'bush' && !q.tr) W.more.push((q.tr = { k: 'bush', x: q.x, z: q.y, s: q.s, r: q.r })); }
-    W.T = base.map((q, i) => ({ id: i, k: q.k, x: q.x, y: q.y, r: q.r, s: q.s, b: q.b, tr: q.tr, f: q.f, i: q.i, hp: KIND[q.k].hp, st: 'up', t: 0, hit: 0, a: 0, sw: 0, gr: 1 })); W.mv = new Set(); grid.clear(); for (const q of W.T) { const k = key(q.x, q.y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(q); } W.ver = (W.ver || 0) + 1; Z.F.reset(); S().clr = [];
+    const mk = M.key || 'home'; for (const k in bases) if (k !== 'home' && k !== mk) delete bases[k]; base = bases[mk]; if (!base && M.Q) { const q = M.Q; base = bases[mk] = [...q.trees.map((t) => ({ k: t.k, x: t.x, y: t.z, r: t.r, s: t.s, b: t.b, tr: t })), ...q.stuff.map((t) => ({ k: t.k, x: t.x, y: t.y, r: t.r, s: t.s }))]; base.more = []; for (const t of base) if (t.k === 'bush' && !t.tr) base.more.push((t.tr = { k: 'bush', x: t.x, z: t.y, s: t.s, r: t.r })); }
+    if (!base) { base = bases[mk] = [...M.TREES.map((t) => ({ k: t.k, x: t.x, y: t.z, r: t.r, s: t.s, b: t.b, tr: t })), ...lay()]; base.more = []; for (const q of base) if (q.k === 'bush' && !q.tr) base.more.push((q.tr = { k: 'bush', x: q.x, z: q.y, s: q.s, r: q.r })); }
+    W.more = base.more; W.T = base.map((q, i) => ({ id: i, k: q.k, x: q.x, y: q.y, r: q.r, s: q.s, b: q.b, tr: q.tr, f: q.f, i: q.i, hp: KIND[q.k].hp, st: 'up', t: 0, hit: 0, a: 0, sw: 0, gr: 1 })); W.mv = new Set(); grid.clear(); for (const q of W.T) { const k = key(q.x, q.y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(q); } W.ver = (W.ver || 0) + 1; Z.F.reset(); S().clr = [];
   };
   const near = (x, y, r, fn) => { const R = r + 0.7; for (let j = ((y - R) / 3) | 0; j <= ((y + R) / 3) | 0; j++) for (let i = ((x - R) / 3) | 0; i <= ((x + R) / 3) | 0; i++) { const l = grid.get(j * 64 + i); if (l) for (const q of l) if (q.st === 'up' && Math.hypot(q.x - x, q.y - y) < r + KIND[q.k].r) fn(q); } };
   W.near = (x, y, r) => { let b = null, bd = 9; near(x, y, r, (q) => { const d = Math.hypot(q.x - x, q.y - y) - KIND[q.k].r; if (d < bd) { bd = d; b = q; } }); return b; };

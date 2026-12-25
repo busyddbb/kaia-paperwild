@@ -58,7 +58,7 @@ export class Horde {
     if (K === 'wheel') { f.sr = (f.sr || 0) + sp * dt / 0.36; rx = cl(sp * 0.09, 0, 0.3); rz = S(t * 5 + ph) * 0.04; }
     if (K === 'drone') { dy = 0.28 + (f.low ? 0 : S(t * 3.4 + ph) * 0.07); rx = cl(sp * 0.09, 0, 0.3) - pop; rz = S(t * 2.2 + ph) * 0.06; }
     if (K === 'vend') { rz = S(w * 0.7) * 0.07 * mv + (f.toss > 0 ? S(t * 38) * 0.05 : 0); dy = Math.abs(S(w * 0.7)) * 0.04 * mv; }
-    if (koed && az <= 0.02) { rz = 1.2; dy = 0.2; } if (stun && !fr) rx += 0.12;
+    if (koed && az <= 0.02) { rz = 1.2; dy = 0.2; } if (stun && !fr) rx += 0.12; if (f.zz) { const u = S(t * 1.7 + ph); sy *= 0.86 + 0.05 * u; sq *= 1.05 - 0.02 * u; rx += 0.2 + 0.03 * u; rz += 0.1 * S(ph * 3.1); dy *= 0.3; }
     const y = Math.max(gy, wl - (f.fly ? 0 : 0.35)) + lift + dy * z - (1 - em) * 0.9 * z, sx = sq * z, s2 = (sy / sq) * z; let m = mat(f.x + shk + (em < 1 ? S(t * 50) * 0.03 : 0), y, f.y, rx, f.yw, rz + spin, sx * (0.5 + em * 0.5), s2 * (0.3 + em * 0.7), sx * (0.5 + em * 0.5)); if (az > 0.02 && f.tb) m = tum(m, f, f.x, y, f.y); const at = (x, Y, Z0, a = 0, b = 0, c = 0, s = 1) => mul(m, mat(x, Y, Z0, a, b, c, s));
     put('', m); let fm = m;
     if (K === 'terra') { const th = f.wind > 0 ? -0.16 : f.aimT && f.cd > 0.8 && f.cd < 1.08 ? 0.34 : 0, g = th > 0 ? 1.1 : 0.14; put('_spear', at(0.36, 0.42, 0.10 + th, g)); if (f.shd > 0 || good) put('_shield', at(-0.24, 0.30 + (f.sq > 0 ? 0.05 : 0), 0.36, 0, -0.21), f.sq > 0 ? 0.5 : fl); for (const s of [-1, 1]) put('_foot', at(s * 0.13, Math.max(0, S(w + (s > 0 ? PI : 0))) * 0.09 * mv, 0.04 + C(w + (s > 0 ? PI : 0)) * 0.09 * mv)); }

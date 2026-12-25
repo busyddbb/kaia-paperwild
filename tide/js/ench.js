@@ -3,7 +3,7 @@
    元素碰到一起会起反应：烧着的怪下水冒蒸汽，冻住的怪被电打碎，水里放电变成雷暴。 */
 (function () {
   const BI = window.BI, M = BI.TM, Z = BI.Z, L = Z.L, K = Z.K, E = (Z.E = {}), S = () => Z.S, X = () => Z._, snd = (n, o) => BI.A && BI.A.play(n, o), C = Math.cos, N = Math.sin;
-  const live = (f) => X().live(f), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), pw = () => (S().hero.pwr || 1) * (1 + 0.05 * Math.max(0, S().n - 3)), fxp = (o) => S().fx.push(Object.assign({ t: 0 }, o));
+  const live = (f) => X().live(f), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), pw = () => (1 + (Z.TR ? Z.TR.v('hat') : 0)) * (S().hero.pwr || 1) * (1 + 0.05 * Math.max(0, S().n - 3)), fxp = (o) => S().fx.push(Object.assign({ t: 0 }, o));
   E.L = [
     { id: 'fire', c: '#ff8a3c', max: 3, e: 1, n: ['火', 'Fire'], d: ['打中的怪会烧起来，倒下时炸开', 'Hits set foes on fire. Burning foes burst when they fall'] },
     { id: 'ice', c: '#7fd8ff', max: 3, e: 1, n: ['冰', 'Ice'], d: ['打中就变慢，多打几下冻成冰块', 'Hits slow foes. Keep hitting to freeze them solid'] },

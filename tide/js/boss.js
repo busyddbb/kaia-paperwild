@@ -27,6 +27,7 @@
       atk: [['wind', 1, 0, 11, 5], ['spin', 1, 0, 6, 3], ['beat', 1, 0, 8, 4], ['coins', 2, 0, 9, 4], ['gong3', 3, 0, 9, 2]],
       gift: { n: ['扭蛋', 'Capsule'], d: ['打倒怪物有时会掉一颗扭蛋，里面什么都可能有', 'Beaten foes sometimes drop a capsule with a random prize'] }, baby: ['小扭蛋王', 'Baby capsule king'] },
   });
+  /* 篇章里没有塔也没有水，寄居蟹换一种打法 */ const LT = { tip: ['重击敲它的壳，或者引它站到星洞上，壳会掀开', 'Crack its shell with heavy hits, or lure it onto a star well'], hit: ['重击连着敲它的壳，敲满就掀开', 'Keep landing heavy hits until the shell pops'] }; O.tipOf = (f) => (M.Q && f.b === 'alien' ? LT : B[f.b]);
   O.name = (f) => L(...B[f.b].n[f.form - 1]); O.formOf = (n) => cl((n / 3) | 0, 1, 3);
   // 首领自己丢出来的东西：药瓶、电池、扭蛋。也当成站着不动的怪来算，所有武器都瞄得到
   const PROP = { flask: { n: ['药瓶', 'Potion'], hp: 6, r: 0.45, mat: 'shell', bit: 'glass' }, cell: { n: ['电池', 'Battery'], hp: 78, r: 0.55, mat: 'stone', bit: 'glass' }, cap: { n: ['扭蛋', 'Capsule'], hp: 24, r: 0.45, mat: 'shell', bit: 'shell' } };
@@ -37,7 +38,7 @@
   O.spawn = function (x, y) {
     const s = S(), w = s.world, D = B[w], form = O.formOf(s.n), m = (1 + (s.n / 3 - 1) * 0.5) * X().hpK() * D.hp * (form > 1 ? 1.08 : 1);
     const f = { k: 'boss', boss: 1, b: w, form, x, y, hp: 1200 * m, max: 1200 * m, r: 1.4, vx: 0, vy: 0, kx: 0, ky: 0, st: 'go', t: 0, stun: 0, hit: 0, ph: 0, cd: 2.4, pip: 0, need: D.need, wind: 0, off: 0, slow: 0, act: null, alt: 0, fa: PI / 2 };
-    s.boss = f; s.foes.push(f); snd('rage'); s.shake = 10; X().ring(x, y, 4, D.c, 0.7); BI.TU.banner(O.name(f) + (form > 1 ? L(' · 第' + '一二三'[form - 1] + '形态', ' · form ' + form) : ''), L(...D.tip)); BI.TU.sync(); return f;
+    s.boss = f; s.foes.push(f); snd('rage'); s.shake = 10; X().ring(x, y, 4, D.c, 0.7); BI.TU.banner(O.name(f) + (form > 1 ? L(' · 第' + '一二三'[form - 1] + '形态', ' · form ' + form) : ''), L(...O.tipOf(f).tip)); BI.TU.sync(); return f;
   };
 
   /* —— 破绽 —— */
@@ -56,7 +57,7 @@
   const raw = function (f, d, o) {
     const s = S(), own = !o.tw && !o.pet && !o.soft; if (f.st === 'open') return d * 2;
     if (f.b === 'old' && o.crit && own && !(f.pcT > s.t)) { f.pcT = s.t + 0.34; O.pip(f, 1); }
-    if (f.b === 'alien' && o.crit && own && !(f.pcT > s.t)) { f.pcT = s.t + 0.9; if (M.depthAt(f.x, f.y) > 0.08) O.pip(f, 0.5); }
+    if (f.b === 'alien' && o.crit && own && !(f.pcT > s.t)) { f.pcT = s.t + (M.Q ? 0.5 : 0.9); if (M.Q) O.pip(f, 0.6); else if (M.depthAt(f.x, f.y) > 0.08) O.pip(f, 0.5); }
     if (f.b === 'city' && f.act && f.act.k === 'wind' && !o.tw) { const a = f.act; a.g += d; f.pip = Math.min(f.need, a.g / a.need * f.need); if (a.g >= a.need) { f.calm = 0; O.open(f); return d * 2; } }
     if (f.b === 'tech' && f.shield) { if (!(f.shT > s.t)) { f.shT = s.t + 0.25; X().ring(f.x, f.y - 0.5, 2, '#7ae0ff', 0.25); snd('thud', { em: 'subtle' }); } return d * 0.08; }
     return d * (f.b === 'xian' ? 0.45 : 0.4);
@@ -126,14 +127,14 @@
     const d = dist(h, f), dc = Math.hypot(f.x - M.CX, f.y - M.CY), fly = f.b === 'xian';
     // 往月亮走的时候，只打挡在前面的人
     const ah = () => { const Nv = f.nav; if (fly || f.hunt || !Nv) return true; return C(Math.atan2(Nv.ty - f.y, Nv.tx - f.x) - Math.atan2(h.y - f.y, h.x - f.x)) > 0.2; };
-    if (f.b === 'tech' && f.cellT <= 0 && !f.shield && dc < 17) { f.cellT = 9; begin(f, 'cells'); return; }
+    if (f.b === 'tech' && f.cellT <= 0 && !f.shield && (M.Q || dc < 17)) { f.cellT = 9; begin(f, 'cells'); return; }
     if (f.cd <= 0 && h.down <= 0 && (d < 3.4 || (d < 8.5 && ah()))) { const l = D.atk.filter((q) => q[4] && f.form >= q[1] && d >= q[2] && d <= q[3] && !(q[0] === f.last && Math.random() < 0.8) && !(q[0] === 'flasks' && s.foes.some((e) => e.k === 'flask' && live(e)))); let w = 0; for (const q of l) w += q[4]; w *= Math.random(); const q = l.find((e) => (w -= e[4]) <= 0) || l[0]; if (q) { begin(f, q[0]); return; } f.cd = 0.5; }
     if (dc < 3.6) { f.vx *= 0.8; f.vy *= 0.8; if ((f.hitC = (f.hitC || 0) - dt) <= 0) { f.hitC = 1.8; X().coreHit(4 * Z.dfCore(), f); f.sq = 0.16; X().ring(M.CX, M.CY + 0.6, 1.6, '#ffb0c0'); } if (!fly) return; }
     f.fa = Math.abs(f.vx) + Math.abs(f.vy) > 0.3 ? Math.atan2(f.vy, f.vx) : aimA(f);
-    if (fly) { f.alt += (1.15 - f.alt) * (1 - Math.pow(0.05, dt)); const near = h.down <= 0 && d < 9, t = near ? h : { x: M.CX, y: M.CY }, D2 = dist(t, f) || 1, a = Math.atan2(t.y - f.y, t.x - f.x), keep = near ? 4.4 : 3.2, sp = 3 * D.sp * (f.rage > 0 ? 1.4 : 1); let vx = C(a) * sp, vy = N(a) * sp; if (D2 < keep + 0.8) { const u = (D2 - keep) * 0.9; vx = C(a) * u - N(a) * sp * 0.85; vy = N(a) * u + C(a) * sp * 0.85; } const k = 1 - Math.pow(0.05, dt); f.vx += (vx - f.vx) * k; f.vy += (vy - f.vy) * k; f.x = cl(f.x + f.vx * dt, 2, M.MW - 2); f.y = cl(f.y + f.vy * dt, 2, M.MH - 2); return; }
+    if (fly) { f.alt += (1.15 - f.alt) * (1 - Math.pow(0.05, dt)); const near = M.Q || (h.down <= 0 && d < 9), t = near ? h : { x: M.CX, y: M.CY }, D2 = dist(t, f) || 1, a = Math.atan2(t.y - f.y, t.x - f.x), keep = near ? 4.4 : 3.2, sp = 3 * D.sp * (f.rage > 0 ? 1.4 : 1); let vx = C(a) * sp, vy = N(a) * sp; if (D2 < keep + 0.8) { const u = (D2 - keep) * 0.9; vx = C(a) * u - N(a) * sp * 0.85; vy = N(a) * u + C(a) * sp * 0.85; } const k = 1 - Math.pow(0.05, dt); f.vx += (vx - f.vx) * k; f.vy += (vy - f.vy) * k; f.x = cl(f.x + f.vx * dt, 2, M.MW - 2); f.y = cl(f.y + f.vy * dt, 2, M.MH - 2); return; }
     // 追一阵、走一阵：追着你最多 4 秒，追不上就掉头去月亮，6 秒后才会再追。两件事不会抢着来，也就不会原地发抖
     const sp = (wet ? 1.75 : 1.15) * D.sp * (f.lit ? 0.6 : 1) * (f.rage > 0 ? 1.6 : 1), Hn = f.hunt; if (Hn ? f.mT <= 0 || d > 7 || h.down > 0 : f.mT <= 0 && d < 5 && h.down <= 0 && X().open(f, h)) { f.hunt = Hn ? 0 : 1; f.mT = Hn ? 6 : 4; f.stk = 0; }
-    let go = 1, V = null; if (f.hunt) { if (d > 2.2) X().walk(f, h.x, h.y, sp, dt); else { go = 0; f.vx *= 0.8; f.vy *= 0.8; } } else { V = X().nav(f, X().tileOf(f), dt); if (V) X().walk(f, V.tx, V.ty, sp, dt); else X().walk(f, M.CX, M.CY, sp, dt); }
+    let go = 1, V = null; if (f.hunt) { if (d > 2.2) X().walk(f, h.x, h.y, sp, dt); else { go = 0; f.vx *= 0.8; f.vy *= 0.8; } } else { V = X().nav(f, X().tileOf(f), dt); if (V) X().walk(f, V.tx, V.ty, sp, dt); else if (M.Q) X().walk(f, h.x, h.y, sp, dt); else X().walk(f, M.CX, M.CY, sp, dt); }
     // 想走却没走动：先跺一脚把周围全砸开，还不行就直接挪到下一格
     f.pgT = (f.pgT || 0) + dt; if (f.pgT > 0.4) { const mv = Math.hypot(f.x - (f.px == null ? -9 : f.px), f.y - (f.py || 0)); f.stk = go && mv < sp * 0.12 ? (f.stk || 0) + f.pgT : 0; f.pgT = 0; f.px = f.x; f.py = f.y; if (f.stk > 0.7) { X().crush(f, 2.4, 60); f.hunt = 0; f.mT = 4; X().ring(f.x, f.y, 2.2, '#fff', 0.35); Z.puff(f.x, f.y, '#e8d8c0', 12, 1.6); snd('stomp'); s.shake = Math.max(s.shake, 6); } }
     if (go) X().idleT(f, dt); if ((f.stk > 1.5 || f.fs > 0) && V) { f.fs = (f.fs || 0) - dt; X().hopTo(f, V.j, sp, dt); return; }
@@ -169,6 +170,7 @@
 
   /* —— 打赢了：它醒过来，把本事教给你，然后回自己的世界 —— */
   O.win = function (f) {
+    if (S().ch) return Z.CH.won(f);
     const s = S(), h = s.hero, w = f.b, D = B[w], G = D.gift; f.st = 'gone'; snd('capture'); snd('lvup'); X().ring(f.x, f.y, 3, '#fff2b0', 0.6); Z.puff(f.x, f.y, D.c, 30, 1.8); s.fx.push({ k: 'fm', x: f.x, y: f.y, to: h, c: D.c, t: 0, d: 0.9 });
     s.forms[w] = (s.forms[w] || 0) + 1; s.form = w; s.trans = { w, t: -0.8, d: 1.7 }; h.inv = Math.max(h.inv, 3); h.max += 1; h.hp = h.max; h.cheer = 0.7; Z.G.bossDown(w); Z.G.gain(60); s.endT = -2.6; s.stop = 0; Z.PT.fromBoss(f);
     s.late.push({ t: 0.85, fn: () => { snd('fanfare'); snd('beam'); s.flash = 0.3; s.shake = 8; X().ring(h.x, h.y, 5, D.c, 0.7); X().ring(h.x, h.y, 3, '#ffffff', 0.5); area(h.x, h.y, 5, 30, { k: 12, up: 6, stun: 1 }); BI.TU.banner(L(G.n[0] + '形态', G.n[1] + ' form') + (s.forms[w] > 1 ? ' ' + s.forms[w] : ''), L(...G.d)); BI.TU.sync(); } });

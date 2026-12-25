@@ -86,7 +86,7 @@
   const cut = (f) => { if (f.act) { f.act = null; S().tele = S().tele.filter((t) => t.f !== f); } f.wind = 0; };
   const aim = (f, tx, ty, w, len, wd, next) => { const a = Math.atan2(ty - f.y, tx - f.x); f.act = { k: 'aim', t: 0, w, a, len, next }; f.fa = a; f.vx = f.vy = 0; S().tele.push({ k: 'b', x: f.x, y: f.y, a, len, w: wd, t: 0, d: w, f }); };
   const lob = (H.lob = (k, f, x, y, T, r, o) => { const s = S(); s.lobs.push(Object.assign({ k, x0: f.x, y0: f.y, x1: x, y1: y, t: 0, T, r, sp: rnd(6, 11) }, o)); s.tele.push({ k: 'c', x, y, r, t: 0, d: T }); });
-  const prey = (f, R) => { const h = S().hero; return h.down <= 0 && dist(h, f) < R ? h : null; }, CORE = () => ({ x: M.CX, y: M.CY }), fk = (f) => (S().n === 1 ? 0.5 : S().n === 2 ? 0.8 : 1) * (f.elite ? 1.6 : 1) * Z.dfCore(), core = (f, k) => X().coreHit(Z.KIN[f.k].core * (k || 1) * fk(f), f);
+  const prey = (f, R) => { const h = S().hero; return h.down <= 0 && dist(h, f) < R ? h : null; }, CORE = () => (M.Q ? S().hero : { x: M.CX, y: M.CY }), fk = (f) => (S().n === 1 ? 0.5 : S().n === 2 ? 0.8 : 1) * (f.elite ? 1.6 : 1) * Z.dfCore(), core = (f, k) => X().coreHit(Z.KIN[f.k].core * (k || 1) * fk(f), f);
   const inLine = (o, f, a, len, w) => { const dx = o.x - f.x, dy = o.y - f.y, u = dx * C(a) + dy * N(a); return u > -0.3 && u < len && Math.abs(-dx * N(a) + dy * C(a)) < w; };
   // 冲过去这一段：撞到人、撞到楼、撞到月亮
   const rush = (f, a, v, dt, o) => {
@@ -115,9 +115,17 @@
     },
     // 滚轮机器人：停不下来，拐弯慢；撞到什么都会弹开
     wheel(f, dt, i) {
+      // 闯世界时：先停下打转、地上亮出一条线，再直直冲过来，冲完晕一会儿。只有冲的时候撞人才疼
+      if (M.Q) {
+        const h = S().hero, d = dist(f, h); f.rcd = (f.rcd == null ? rnd(0.3, 1.4) : f.rcd) - dt;
+        if (f.wd2 > 0) { f.wd2 -= dt; f.vx *= 0.8; f.vy *= 0.8; f.sq = 0.1 + 0.06 * N(S().t * 40); if (f.wd2 <= 0) { f.rush = 0.62; f.sq = -0.2; snd('dash', { em: 'subtle' }); } return true; }
+        if (f.rush > 0) { f.rush -= dt; const v = f.elite ? 8.2 : 7.4, x0 = f.x, y0 = f.y; f.vx = C(f.ra) * v; f.vy = N(f.ra) * v; X().move(f, f.vx, f.vy, dt); if (h.down <= 0 && dist(f, h) < f.r + 0.34 && !(f.bT > S().t)) { f.bT = S().t + 1; X().hurtHero(1, f); f.rush = 0; } else if (Math.hypot(f.x - x0, f.y - y0) < v * dt * 0.3) f.rush = 0; if (f.rush <= 0) { f.rush = 0; f.sq = 0.2; f.stun = Math.max(f.stun || 0, 1); f.rcd = rnd(2.2, 3.4); f.vx = f.vy = 0; } return true; }
+        if (f.rcd <= 0 && h.down <= 0 && d < 4.4 && d > 0.8 && X().see(f, h)) { f.ra = Math.atan2(h.y - f.y, h.x - f.x); f.wd2 = 0.6; S().tele.push({ k: 'l', x: f.x, y: f.y, a: f.ra, len: 4.6, w: 0.34, t: 0, d: 0.6 }); snd('charge', { em: 'subtle' }); return true; }
+        if (d < 1.7 && f.rcd > 0) { const a = Math.atan2(f.y - h.y, f.x - h.x) + 0.9; f.vx += (C(a) * 1.8 - f.vx) * Math.min(1, dt * 5); f.vy += (N(a) * 1.8 - f.vy) * Math.min(1, dt * 5); X().move(f, f.vx, f.vy, dt); return true; }
+      }
       const h = S().hero, v0 = Math.hypot(f.vx, f.vy), dc = Math.hypot(f.x - M.CX, f.y - M.CY); f.roll = (f.roll || 0) - dt; let sp = (f.spd || 1) * Z.KIN.wheel.l * (f.elite ? 0.8 : 1) * (f.slow > 0 ? 0.6 : 1) * (f.lit ? 0.6 : 1); const back = (a, v) => { f.vx = C(a) * v; f.vy = N(a) * v; f.roll = 0.75; f.sq = 0.16; };
-      if (dc < 2.25) { if (f.cd <= 0) { f.cd = 0.9; core(f); } back(Math.atan2(f.y - M.CY, f.x - M.CX) + rnd(-0.6, 0.6), 5.2); } else if (h.down <= 0 && dist(h, f) < f.r + 0.36 && v0 > 1.6 && !(f.bT > S().t)) { f.bT = S().t + 0.8; X().hurtHero(1, f); back(Math.atan2(f.y - h.y, f.x - h.x), 4); }
-      if (f.roll <= 0) { const p = prey(f, 4.5), nv = p && X().see(f, p) ? { tx: p.x, ty: p.y } : X().nav(f, i, dt); let tx = M.CX, ty = M.CY; if (nv) { tx = nv.tx; ty = nv.ty; if (nv.j != null && M.solid(nv.j) && M.B[nv.j] && Math.hypot(tx - f.x, ty - f.y) < 1.15) { X().hitB(nv.j, 13); back(Math.atan2(f.y - ty, f.x - tx) + rnd(-0.4, 0.4), 4); tx = null; } } if (tx != null) { const d = Math.hypot(tx - f.x, ty - f.y) || 1, k = 1 - Math.pow(0.16, dt); f.vx += ((tx - f.x) / d * sp - f.vx) * k; f.vy += ((ty - f.y) / d * sp - f.vy) * k; } }
+      if (dc < 2.25) { if (f.cd <= 0) { f.cd = 0.9; core(f); } back(Math.atan2(f.y - M.CY, f.x - M.CX) + rnd(-0.6, 0.6), 5.2); } else if (h.down <= 0 && dist(h, f) < f.r + 0.36 && v0 > 1.6 && !M.Q && !(f.bT > S().t)) { f.bT = S().t + 0.8; X().hurtHero(1, f); back(Math.atan2(f.y - h.y, f.x - h.x), 4); }
+      if (f.roll <= 0) { const p = prey(f, 4.5), nv = p && X().see(f, p) ? { tx: p.x, ty: p.y } : X().nav(f, i, dt); let tx = M.Q ? h.x : M.CX, ty = M.Q ? h.y : M.CY; if (nv) { tx = nv.tx; ty = nv.ty; if (nv.j != null && M.solid(nv.j) && M.B[nv.j] && Math.hypot(tx - f.x, ty - f.y) < 1.15) { X().hitB(nv.j, 13); back(Math.atan2(f.y - ty, f.x - tx) + rnd(-0.4, 0.4), 4); tx = null; } } if (tx != null) { const d = Math.hypot(tx - f.x, ty - f.y) || 1, k = 1 - Math.pow(0.16, dt); f.vx += ((tx - f.x) / d * sp - f.vx) * k; f.vy += ((ty - f.y) / d * sp - f.vy) * k; } }
       const x0 = f.x, y0 = f.y; for (const e of S().foes) if (e !== f && live(e)) { const d = dist(e, f), m = (e.r + f.r) * 0.85; if (d < m && d > 0.01) { f.vx += ((f.x - e.x) / d) * 8 * dt; f.vy += ((f.y - e.y) / d) * 8 * dt; } } X().move(f, f.vx, f.vy, dt); const v = Math.hypot(f.vx, f.vy), g = Math.hypot(f.x - x0, f.y - y0); if (v > 1 && g < v * dt * 0.3) { f.jam = (f.jam || 0) + dt; if (f.jam > 0.15) { f.jam = 0; back(Math.atan2(-f.vy, -f.vx) + rnd(-0.9, 0.9), 2.4); f.roll = 0.35; f.jm = (f.jm || 0) + 1; } } else f.jam = 0; if (dc < f.best - 0.8 || f.best == null) { f.best = dc; f.jm = 0; } if (f.jm > 4) { f.jm = 0; return false; } return true;
     },
     // 无人机：保持距离绕圈，隔一会儿射一发慢慢的弹

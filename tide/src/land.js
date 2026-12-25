@@ -60,7 +60,7 @@ export function makeWater(scene, lite) {
     vec4 a=texture2D(tN,P*.052+vec2(uT*.011,uT*.007)),b=texture2D(tN,P*.13-vec2(uT*.016,-uT*.012)),c=texture2D(tN,P*.4+vec2(-uT*.03,uT*.024));
     float w=(a.b-.5)*1.1+(b.b-.5)*.8;vec2 e=vec2(.35,0.);float wx=texture2D(tN,(P+e.xy)*.13-vec2(uT*.016,-uT*.012)).b+texture2D(tN,(P+e.xy)*.4+vec2(-uT*.03,uT*.024)).b*.5,wz=texture2D(tN,(P+e.yx)*.13-vec2(uT*.016,-uT*.012)).b+texture2D(tN,(P+e.yx)*.4+vec2(-uT*.03,uT*.024)).b*.5,w0=b.b+c.b*.5;
     vec3 N=normalize(vec3((w0-wx)*1.1,1.,(w0-wz)*1.1)),E=normalize(uCam-vWP);
-    float dk=1.-exp(-d*.85);float rk=rfK(P);vec3 co=mix(RC(4,rk),RC(5,rk),dk);co=mix(co,co*1.22,smoothstep(.02,.35,w));co*=mix(1.,.60,uNight);
+    float dk=1.-exp(-d*.85);float rk=rfK(P);vec3 co=mix(RC(4,rk),RC(5,rk),dk);co=mix(co,co*1.22,smoothstep(.02,.35,w));co*=mix(1.,.60,uNight);co*=mix(vec3(1.),vec3(.74,.80,.90),cloudS(P));
     float fr=pow(1.-max(0.,dot(N,E)),4.);vec3 sky=mix(uFog*1.05,vec3(.42,.36,.56),uNight);co=mix(co,sky,fr*.75);
     // 陡岸和石头边：看看周围是不是陆地
     float nr=9.;if(inn){for(int i=0;i<6;i++){float t=float(i)*1.0472+.3;vec2 o=vec2(cos(t),sin(t));nr=min(nr,LQ.r-hB(P+o*.42));nr=min(nr,LQ.r-hB(P+o*.2)+.04);}}
@@ -79,8 +79,9 @@ export function makeWater(scene, lite) {
     if(LQ.b>.01){float q=smoothstep(.45,.55,fract((P.x+P.y)*1.2-uT*.5));co=mix(co,vec3(.35,.7,1.),LQ.b*.35*q);}
     {float rg=rfG(P);co+=(uRg*.9+vec3(.3)*rg)*rg*.8;al=max(al,min(.95,rg));}
     float df=length(P-uTgt.xz);float f=smoothstep(uFogR.x,uFogR.y,df);co=mix(co,uFog,f);al=mix(al,1.,smoothstep(20.,40.,df));{vec2 e=min(P,uMap-P);float bz=smoothstep(4.5,2.5,min(e.x,e.y))*smoothstep(.5,1.,d);co*=mix(1.,.94,bz);al=mix(al,1.,bz);} // 地图边上底下没有地，水要不透明，才看不出接缝
+    {vec2 e=min(P,uMap-P);al=mix(1.,al,inn?smoothstep(.2,5.,min(e.x,e.y)):0.);}
     gl_FragColor=vec4(co,al);}` });
-  delete m.uniforms.NL; const a = new V.Mesh(g, m), b = new V.Mesh(fg, m); a.frustumCulled = b.frustumCulled = false; a.renderOrder = 2; b.renderOrder = 1; scene.add(a, b); return { a, b, m };
+  delete m.uniforms.NL; const a = new V.Mesh(g, m), b = new V.Mesh(fg, m); a.frustumCulled = b.frustumCulled = false; a.renderOrder = 2; b.renderOrder = 1; { const bed = new V.Mesh(fg, new V.MeshBasicMaterial({ color: '#1c5a78' })); bed.position.y = -1.6; bed.frustumCulled = false; scene.add(bed); } scene.add(a, b); return { a, b, m };
 }
 
 /* —— 草、花、海底的小东西：按 12 格一块分开，看不见的不画 —— */
@@ -95,7 +96,7 @@ export function makeFlora(scene, blocked, lite) {
   const gm = fx(new V.MeshLambertMaterial({ side: V.DoubleSide }), { vhead: GRASS + 'attribute float aw;varying vec3 vG;', vert: 'vec2 gp=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);vG=grassC(gp,smoothstep(3.6,4.2,instanceMatrix[3][1]));vG=mix(vG*.8,vG*1.22+vec3(.02,.03,.01),aw);{float rg=rfG(gp);transformed.y*=1.+rg*.9;}', fhead: 'varying vec3 vG;', frag: 'diffuseColor.rgb=vG;', wind: 'aw*.16', push: 1, rim: 0 });
   const obc = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { obc(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;'); };
   const gl = [], fl = [], N = lite ? 6500 : 13000; for (let g = 0; g < N * 6 && gl.length < N; g++) { const x = 5 + R() * 62, z = 10 + R() * 44, k = kk(x, z); if ((k !== 2 && k !== 3) || sp(x, z, 0) < 0.56 || sp(x, z, 1) > 0.5 || !free(x, z)) continue; const v = M.vn(x, z, 2.4, 40); if (R() > ss(0.3, 0.62, v) * 0.85 + 0.15) continue; gl.push({ x, z, s: 0.75 + v * 0.7 + R() * 0.25, r: R() * 6 }); if (R() < (Math.hypot(x - 36, z - 26.5) < 7 ? 0.014 : 0.04) && M.vn(x, z, 3, 41) > 0.52) for (let q = 0; q < 3; q++) fl.push({ x: x + R() * 0.7 - 0.35, z: z + R() * 0.7 - 0.35, s: 0.8 + R() * 0.5, r: R() * 6, c: ['#ffffff', '#ffc2d8', '#ffe27a', '#c9c2ff', '#ff9a86'][(M.vn(x, z, 5, 42) * 5) | 0] }); }
-  flora.g = gl; flora.f = fl; inst(scene, gg, gm, gl); const F = new Kit(3); F.cyl(0.012, 0.016, 0.26, '#5fae58', 0, 0.13, 0, { n: 5, w: 0.1 }); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; F.sph(0.05, '#ffffff', Math.cos(a) * 0.055, 0.27, Math.sin(a) * 0.055, { s: [1.05, 0.4, 0.7], r: [0, -a, 0.25], n: 6, w: 0.1, ao: 0 }); } F.sph(0.034, '#ffd05a', 0, 0.285, 0, { n: 6, em: 0.2 }); inst(scene, F.geo(), MAT.sway, fl);
+  flora.g = gl; flora.f = fl; inst(scene, gg, gm, gl); flora.kit = [gg, gm]; const F = new Kit(3); F.cyl(0.012, 0.016, 0.26, '#5fae58', 0, 0.13, 0, { n: 5, w: 0.1 }); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; F.sph(0.05, '#ffffff', Math.cos(a) * 0.055, 0.27, Math.sin(a) * 0.055, { s: [1.05, 0.4, 0.7], r: [0, -a, 0.25], n: 6, w: 0.1, ao: 0 }); } F.sph(0.034, '#ffd05a', 0, 0.285, 0, { n: 6, em: 0.2 }); flora.kit.push(F.geo()); inst(scene, flora.kit[2], MAT.sway, fl);
   // 海床：珊瑚、海草、海星、贝壳、鹅卵石
   const bed = (n, f, rule) => { const o = []; for (let g = 0; g < n * 30 && o.length < n; g++) { const x = 3 + R() * 66, z = 12 + R() * 46, k = kk(x, z), h = M.hy(x, z); if (k > 1 || !free(x, z) || !rule(x, z, h, k)) continue; o.push(Object.assign({ x, z, r: R() * 6, s: 0.7 + R() * 0.7 }, f ? f(x, z) : {})); } return o; };
   const lane = (x, z) => M.LANES.some((l) => l.c.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.3)), cq = (x, z) => M.vn(x, z, 4, 44);

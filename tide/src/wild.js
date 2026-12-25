@@ -26,14 +26,20 @@ const BITS = {
   chip: (k) => k.rock(0.1, ST[1], 0, 0, 0, { d: 0 }), goo: (k) => k.sph(0.075, '#ffe0c8', 0, 0, 0, { n: 7, c2: '#ffffff', em: 0.2, ink: 0 }), shell: (k) => k.box(0.15, 0.05, 0.12, '#ffb48a', 0, 0, 0, { b: 0.02 }), glass: (k) => k.box(0.12, 0.02, 0.1, '#ffc8f4', 0, 0, 0, { b: 0.005, em: 0.6 }), grass: (k) => k.box(0.03, 0.02, 0.2, '#8ad05a', 0, 0, 0, { b: 0.004, ink: 0 }),
 };
 const ro = new V.Matrix4(), q0 = new V.Quaternion(), q1 = new V.Quaternion(), ax = new V.Vector3(), Y1 = new V.Vector3(0, 1, 0), p0 = new V.Vector3(), s0 = new V.Vector3(), of = new V.Vector3();
+const PG = {};
 export class Wild {
-  constructor(scene) {
-    const W = BI.Z.wild, by = {}; for (const q of W.T) if (!q.tr) { q.v = { k: q.k, x: q.x, z: q.y, s: q.s, r: q.r }; (by[q.k] = by[q.k] || []).push(q.v); } this.vw = W.T.map((q) => q.tr || q.v); for (const k in by) inst(scene, geoOf(PROPS[k], k === 'weed' ? 0.008 : 0.02, k.length * 3), k === 'weed' ? MAT.weed : k === 'bush' || k === 'thorn' ? MAT.leaf : MAT.kit, by[k], { cast: k === 'weed' ? 0 : 1 });
+  constructor(scene, home) {
     this.st = new Pool(scene, geoOf((k) => { k.lathe([[0.36, 0], [0.27, 0.1], [0.22, 0.3], [0.2, 0.34]], WD[1], 0, -0.05, 0, { n: 12 }).cyl(0.2, 0.2, 0.05, '#f0d0a0', 0, 0.3, 0, { n: 14 }).tor(0.12, 0.012, '#c89868', 0, 0.33, 0, { r: [PI / 2, 0, 0], n: 16, ink: 0 }).tor(0.05, 0.01, '#c89868', 0, 0.33, 0, { r: [PI / 2, 0, 0], n: 12, ink: 0 }); for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; k.tube([[C(a) * 0.16, 0.1, S(a) * 0.16], [C(a) * 0.36, 0.02, S(a) * 0.36], [C(a) * 0.5, -0.1, S(a) * 0.5]], (u) => 0.07 * (1 - u * 0.6), WD[1], { n: 5, k: 4 }); } k.cone(0.05, 0.2, '#f0d0a0', 0.1, 0.4, 0.04, { n: 4, r: [0.1, 0, -0.2] }).cone(0.04, 0.14, '#f0d0a0', -0.07, 0.38, -0.05, { n: 4 }); }, 0.018), 90);
     this.b = {}; for (const k in BITS) this.b[k] = new Pool(scene, geoOf(BITS[k], 0.008), 150, null, { cast: 0 });
-    // 草按格子记下来，刀扫过哪里就短哪里
-    this.g = new Map(); for (const [l, fl] of [[flora.g, 0], [flora.f, 1]]) for (const q of l) { q.fl = fl; q.f = 1; const k = (q.z | 0) * 80 + (q.x | 0); if (!this.g.has(k)) this.g.set(k, []); this.g.get(k).push(q); } this.cut = []; this.hid = new Set(); this.ver = W.ver;
+    this.home = this.lay(home, flora);
   }
+  // 草按格子记下来，刀扫过哪里就短哪里
+  grid(F) {
+    this.g = new Map(); for (const [l, fl] of [[F.g, 0], [F.f, 1]]) for (const q of l) { q.fl = fl; q.f = 1; const k = (q.z | 0) * 80 + (q.x | 0); if (!this.g.has(k)) this.g.set(k, []); this.g.get(k).push(q); } this.cut = []; this.hid = new Set(); this.ver = BI.Z.wild.ver; return this;
+  }
+  // 换一张地图：杂物重新摆；家里那份留着，回来直接用
+  lay(scene, F) { const W = BI.Z.wild, by = {}; for (const q of W.T) if (!q.tr) { q.v = { k: q.k, x: q.x, z: q.y, s: q.s, r: q.r }; (by[q.k] = by[q.k] || []).push(q.v); } this.vw = W.T.map((q) => q.tr || q.v); for (const k in by) inst(scene, PG[k] || (PG[k] = geoOf(PROPS[k], k === 'weed' ? 0.008 : 0.02, k.length * 3)), k === 'weed' ? MAT.weed : k === 'bush' || k === 'thorn' ? MAT.leaf : MAT.kit, by[k], { cast: k === 'weed' ? 0 : 1 }); this.grid(F); return { vw: this.vw, g: this.g }; }
+  use(o) { this.vw = o.vw; this.g = o.g; this.cut = []; for (const l of o.g.values()) for (const q of l) if (q.f !== 1) { q.hide = 0; this.blade(q, 1); } this.hid = new Set(); this.ver = -1; }
   // 树和杂物现在是什么姿势
   put(q, i, St, t) {
     const v = this.vw[i], h = v && v.h; if (!h) return; const len = BI.Z.wild.KIND[q.k].len, y = M.hy(q.x, q.y); let s = 1, sy = 1, an = 0, dy = 0, jx = 0;

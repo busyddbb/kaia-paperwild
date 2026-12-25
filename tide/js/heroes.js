@@ -98,7 +98,7 @@
 
   /* —— 特长 —— */
   const speed0 = G.speed; G.speed = () => { const h = S().hero; return speed0() * (h.hotT > 0 ? 1.28 : 1) * (h.skin ? 1.3 : 1); };
-  G.haste = () => { const h = S().hero; return h.hotT > 0 ? 0.74 : 1; };
+  G.haste = () => { const h = S().hero; return (h.hotT > 0 ? 0.74 : 1) / (1 + Z.TR.v('chip')); };
   G.dashK = () => 1; G.moonK = () => 1; G.dashed = () => {};
   const land0 = G.land; G.land = () => { const s = S(), h = s.hero; land0(); if (h.who === 'bao' && h.hotT > 0) { const n = blast(h.x, h.y, 2.2, 13 * (h.pwr || 1), { k: 8, up: 4.5, stun: 0.3, wd: 1, c: '#ffb27a' }); fxp({ k: 'hso', x: h.x, y: h.y, r: 2.3, t: 0, d: 0.45 }); snd('bop', { em: 'strong' }); if (n) s.stop = Math.max(s.stop, 0.04); } if (h.who === 'nimbo') G.wet(h.x, h.y); };
   const newTide0 = G.newTide; G.newTide = () => { newTide0(); G.rearm(1); S().hero.chg = 0; };

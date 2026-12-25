@@ -44,6 +44,8 @@ float rfG(vec2 p){if(uRf.w<=0.)return 0.;float d=rfD(p);return uRf.w*(exp(-d*d*2
 #define RC(i,k) mix(uRA[i],uRB[i],k)
 // 树叶换颜色：绿叶一套，花树一套，明暗照旧
 vec3 leafC(vec3 c,vec2 p){float k=rfK(p);float f=step(c.g,c.r);float t=mix(smoothstep(.06,.62,c.g),smoothstep(.3,1.,c.r),f);vec3 lo=mix(RC(6,k),RC(8,k),f),hi=mix(RC(7,k),RC(9,k),f);return mix(lo*.55,hi,t);}
+// 云影：大片大片慢慢飘过去，晚上就没有了
+float cloudS(vec2 p){vec2 q=p*.0125+vec2(uT*.0052,uT*.0021);return smoothstep(.50,.64,texture2D(tN,q).b*.8+texture2D(tN,q*2.7).b*.2)*(1.-uNight*.85);}
 float caus(vec2 p){float a=texture2D(tN,p*.09+vec2(uT*.012,uT*.009)).r,b=texture2D(tN,p*.075-vec2(uT*.010,-uT*.013)+.37).r;return pow(1.-min(a,b),7.);}
 // 月光：两道对着转的光束，夜里照到哪亮到哪
 float beamAt(vec3 p){vec2 d=p.xz-vec2(36.,26.);float r=length(d),a=atan(d.y,d.x)-uBeam;a=abs(mod(a+1.5707963,3.14159265)-1.5707963);return smoothstep(uBeamW,uBeamW*.35,a)*smoothstep(1.6,4.,r)*(1.-smoothstep(13.,26.,r));}
@@ -67,7 +69,7 @@ export function fx(m, o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}\nvarying vec3 vWP;\n#ifdef KIT\nvarying vec3 vM;\n#endif\n#ifdef IFX\nvarying vec4 vFx;\n#endif\n${o.fhead || ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${o.occ ? `{vec3 cd=normalize(uHero+vec3(0.,.8,0.)-uCam);vec3 hd=vWP-uCam;float al=dot(hd,cd);float hdist=length(uHero-uCam);float ac=length(hd-cd*al);float k=smoothstep(${o.occ === 2 ? '3.4,2.' : '2.3,1.2'},ac)*step(al,hdist-1.1)*uOcc;if(uOcc>1.5&&al<hdist-1.1)discard;if(k>0.){vec2 g=mod(floor(gl_FragCoord.xy),4.);float th=fract(dot(g,vec2(.25,.0625*3.))+.06);if(th<k*.8)discard;}}` : ''}\n${o.frag || ''}`)
       .replace('#include <opaque_fragment>', `
-      {vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz);vec3 A=diffuseColor.rgb;
+      {vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz);vec3 A=diffuseColor.rgb;${o.sky === 0 ? '' : 'outgoingLight*=mix(vec3(1.),vec3(.66,.72,.88),cloudS(vWP.xz+uSun.xz*vWP.y));'}
       outgoingLight+=A*lamps(vWP,N);
       float bm=beamAt(vWP)*uNight;outgoingLight+=A*vec3(1.,.80,.42)*bm*(.42+.3*max(0.,N.y*.4+.3));
       ${o.rim === 0 ? '' : 'float rm=pow(1.-max(0.,dot(N,normalize(uCam-vWP))),3.);outgoingLight+=A*rm*uRim*mix(vec3(.9,1.,1.1),vec3(.8,.75,1.15),uNight);'}

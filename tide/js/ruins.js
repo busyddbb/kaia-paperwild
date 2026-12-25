@@ -20,7 +20,7 @@
   const area = (x, y, r, d, fn) => { let n = 0; for (const f of S().foes) if (X().live(f) && Math.hypot(f.x - x, f.y - y) < r + f.r * 0.6) { Z.hurt(f, d * pw(), { crit: 1, stun: 0.4 }); if (fn) fn(f); n++; } Z.wild.hit(x, y, r, 4, null); return n; };
   const fx = (o) => S().fx.push(Object.assign({ t: 0 }, o));
   R.reset = () => { const t = (S().toys = {}); for (const id in R.DEF) t[id] = { cd: 0, run: null, ring: 0 }; };
-  R.awake = (id) => !!S().pow[id]; R.ready = (id) => R.awake(id) && S().toys[id].cd <= 0 && !S().toys[id].run;
+  R.awake = (id) => !S().ch && !!S().pow[id]; R.ready = (id) => R.awake(id) && S().toys[id].cd <= 0 && !S().toys[id].run;
   R.fill = () => { for (const id in S().toys) S().toys[id].cd = 0; };
   const START = {
     old: (r) => { const p = crowd(3); fx({ k: 'fist', x: p.x, y: p.y, r: 4.2, d: 1.7 }); r.ev = [[0.8, () => { const n = area(p.x, p.y, 4.2, 62, (f) => Z.W.stone(f, 2)); X().ring(p.x, p.y, 5, '#ffe0a0', 0.5); X().ring(p.x, p.y, 2.6, '#fff', 0.35); Z.puff(p.x, p.y, '#e8d8c0', 34, 2.4); S().shake = 12; S().stop = n ? 0.1 : 0; snd('stomp'); snd('boom'); X().buzz(40); }]]; },
@@ -36,7 +36,7 @@
     t.cd = s.phase === 'low' ? 4 : CD; t.run = { t: 0, d: 2, ev: [] }; s.stat.toy = (s.stat.toy || 0) + 1; START[id](t.run); snd(D.s); X().ring(b[0], b[1], 2.4, Z.WB[id].c, 0.5); s.cut = { t: 0, n: L(...D.n), c: Z.WB[id].c }; X().buzz(20);
   };
   // 砍到钟了没有；返回最近的钟给自动瞄准用
-  R.bellNear = (h, r) => { let b = null, bd = r; for (const id in M.PLACE) { const q = M.PLACE[id].bell, d = Math.hypot(q[0] - h.x, q[1] - h.y); if (d < bd && !(S().toys[id].ring > 0)) { bd = d; b = { id, x: q[0], y: q[1] }; } } return b; };
+  R.bellNear = (h, r) => { if (S().ch) return null; let b = null, bd = r; for (const id in M.PLACE) { const q = M.PLACE[id].bell, d = Math.hypot(q[0] - h.x, q[1] - h.y); if (d < bd && !(S().toys[id].ring > 0)) { bd = d; b = { id, x: q[0], y: q[1] }; } } return b; };
   R.step = function (dt) {
     const s = S(); if (s.ice && (s.ice.t -= dt) <= 0) s.ice = null;
     for (const id in s.toys) { const t = s.toys[id]; t.ring -= dt; const o = t.cd; t.cd -= dt; if (o > 0 && t.cd <= 0 && s.phase !== 'low' && R.awake(id)) { const b = M.PLACE[id].bell; X().ring(b[0], b[1], 1.8, Z.WB[id].c, 0.6); snd('ready', { em: 'subtle' }); } const r = t.run; if (!r) continue; r.t += dt;

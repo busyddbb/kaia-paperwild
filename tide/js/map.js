@@ -56,8 +56,8 @@
   const WAYS = Object.values(M.PLACE).map((q) => curve([q.c, ...q.way], 4));
   M.onRamp = (x, y, pad) => M.RAMP.some((r) => { const [d, t] = seg(x, y, r.a, r.b); return d < r.w + (pad || 0); });
 
-  let base = null; M.gen = function () {
-    if (base) { H.set(base.h); K.set(base.k); M.ver++; M.dirtyTiles = ['all']; tiles(); return; }
+  let base = null, home = null; M.useBase = (b) => (base = b); M.key = ''; M.gen = function () {
+    M.Q = null; M.key = ''; M.CX = 36; M.CY = 26; M.GX = null; if (home) { base = home; H.set(base.h); K.set(base.k); M.SP.set(base.sp); M.ver++; M.dirtyTiles = ['all']; tiles(); return; }
     // 到石板路的距离先按半格算好，再插值，手机上也能一下算完
     const GW = MW * 2 + 2, GH = MH * 2 + 2, FW = new Float32Array(GW * GH), PA = [...WAYS, ...M.PATHS];
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i / 2, y = j / 2; let w = 9; for (const q of PA) for (let u = 0; u < q.length - 1; u++) { const d = seg(x, y, q[u], q[u + 1])[0]; if (d < w) w = d; } FW[j * GW + i] = w; }
@@ -83,11 +83,13 @@
       { const d = Math.abs(Math.hypot(x - 36, (y - 26) * 1.0) - 2.7); pv = Math.max(pv, 1 - d / 1.1); }
       M.SP[q * 4] = (k === 3 || (k === 4 && h > 3.2) ? 1 : gr) * 255; M.SP[q * 4 + 1] = cl(pv, 0, 1) * 255; M.SP[q * 4 + 3] = vn(x, y, 5, 9) * 255;
     }
-    // 环境遮蔽：比周围低的地方暗一点，崖脚和水渠边最明显
+    M.shade(H, M.SP); base = home = { h: H.slice(), k: K.slice(), sp: M.SP.slice() }; M.ver++; M.dirtyTiles = ['all']; tiles();
+  };
+  // 环境遮蔽：比周围低的地方暗一点，崖脚和水渠边最明显
+  M.shade = function (H, SP) {
     const B1 = new Float32Array(PW * PH), B2 = new Float32Array(PW * PH), blur = (rad) => { for (let j = 0; j < PH; j++) { let s = 0, c = 0; for (let i = -rad; i < PW; i++) { if (i + rad < PW) { s += H[j * PW + i + rad]; c++; } if (i - rad - 1 >= 0) { s -= H[j * PW + i - rad - 1]; c--; } if (i >= 0) B1[j * PW + i] = s / c; } } for (let i = 0; i < PW; i++) { let s = 0, c = 0; for (let j = -rad; j < PH; j++) { if (j + rad < PH) { s += B1[(j + rad) * PW + i]; c++; } if (j - rad - 1 >= 0) { s -= B1[(j - rad - 1) * PW + i]; c--; } if (j >= 0) B2[j * PW + i] = s / c; } } };
     const ao = new Float32Array(PW * PH); for (const [rad, w] of [[4, 0.5], [12, 0.34]]) { blur(rad); for (let i = 0; i < ao.length; i++) ao[i] += Math.max(-0.4, (B2[i] - H[i]) / 1000) * w; }
-    for (let i = 0; i < ao.length; i++) M.SP[i * 4 + 2] = cl(1 - ao[i], 0.25, 1) * 255;
-    base = { h: H.slice(), k: K.slice() }; M.ver++; M.dirtyTiles = ['all']; tiles();
+    for (let i = 0; i < ao.length; i++) SP[i * 4 + 2] = cl(1 - ao[i], 0.25, 1) * 255;
   };
   // 树：山上是松林，岛上按疏密成片，沙滩上几棵椰子；不挡台阶、石板路和水道
   M.trees = function (blocked) {
@@ -98,7 +100,7 @@
       if (k === 2 && M.SP[sp] > 140 && q < (v > 0.58 ? 0.2 : 0.02) && !near(X, Y, 2.7)) o.push({ k: v > 0.72 ? 'pine' : ih(x, y, 86) < 0.16 ? 'pink' : 'oak', x: X, z: Y, s, r, b: 1 }); else if (k === 1 && M.h[i] > 1.9 && q < 0.035 && !near(X, Y, 4)) o.push({ k: 'palm', x: X, z: Y, s: s * 1.05, r, b: 1 }); else if ((k === 2 || k === 3) && q > 0.955 && !near(X, Y, 1) && Math.hypot(X - 36, Y - 26) > 3.4) o.push({ k: 'bush', x: X, z: Y, s, r }); }
     return (M.TREES = o);
   };
-  const tiles = () => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const c = (y * T + T / 2) * PW + x * T + T / 2; M.h[M.idx(x, y)] = H[c] / 1000; M.k[M.idx(x, y)] = K[c]; } };
+  const tiles = () => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const c = (y * T + T / 2) * PW + x * T + T / 2; M.h[M.idx(x, y)] = H[c] / 1000; M.k[M.idx(x, y)] = K[c]; } }; M.tiles = tiles;
   // 某一点的地面高度（双线性），画面和镜头用
   M.hy = (x, y) => { const fx = cl(x * T - 0.5, 0, PW - 1.001), fy = cl(y * T - 0.5, 0, PH - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, q = j * PW + i; return ((H[q] * (1 - u) + H[q + 1] * u) * (1 - v) + (H[q + PW] * (1 - u) + H[q + PW + 1] * u) * v) / 1000; };
 
@@ -137,7 +139,7 @@
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[k][0]) break; [heap[c], heap[k]] = [heap[k], heap[c]]; k = c; } } return r; };
   M.edge = (i, j) => M.k[i] !== 4 && M.k[j] !== 4;
   M.route = function (props, wet, out) { // wet：预告用，按「涨潮以后」哪里有水来算
-    const D = out || M.dist; D.fill(1e9); heap.length = 0; const s = M.idx(Math.floor(M.CX), Math.floor(M.CY)); D[s] = 0; push(0, s);
+    const D = out || M.dist; D.fill(1e9); heap.length = 0; const s = M.GX == null ? M.idx(Math.floor(M.CX), Math.floor(M.CY)) : M.idx(cl(Math.floor(M.GX), 0, MW - 1), cl(Math.floor(M.GY), 0, MH - 1)); D[s] = 0; push(0, s);
     while (heap.length) { const [d, i] = pop(); if (d > D[i] + 1e-3) continue; const x = i % MW, y = (i / MW) | 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (!M.inb(X, Y)) continue; const j = M.idx(X, Y); if (!M.edge(i, j) || props[j]) continue; if (dx && dy) { const a = M.idx(X, y), b = M.idx(x, Y); if (!M.edge(i, a) || !M.edge(i, b) || !M.edge(j, a) || !M.edge(j, b) || props[a] || props[b] || solid(a) || solid(b)) continue; }
         const b = M.B[j], w = (wet ? wet[j] && M.hAt(j) < 9 : M.wetTile(j)) ? 1 : 2.4, e = d + (w + (b ? (b.v === 'dyke' ? 12 : b.v === 'ditch' || b.v === 'plot' ? 0 : 9) : 0)) * (dx && dy ? 1.41 : 1); if (e < D[j] - 1e-3) { D[j] = e; push(e, j); } } }
