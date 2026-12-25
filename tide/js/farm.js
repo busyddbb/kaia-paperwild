@@ -1,6 +1,6 @@
 /* 界潮 — 开荒
    月亮脚下是一小片干净的草坪，外面一圈是荒地：杂草一刀一片，荆棘两刀，树桩三刀，石头四刀。
-   清干净 → 锄头划一遍翻成耕地 → 再划一遍播种 → 等它长 → 走过去就收。清出来的地这一局不会再长草。
+   清干净 → 锄头划一遍翻成耕地 → 再划一遍播种 → 等它长 → 怪来了自己跳出来打（crew.js）。清出来的地这一局不会再长草。
    潮水淹过的耕地变成淤泥，长得快一倍：想要快，就挖水渠把潮水引上来。 */
 (function () {
   const BI = window.BI, M = BI.TM, Z = BI.Z, L = Z.L, F = (Z.F = {}), S = () => Z.S, snd = (n, o) => BI.A && BI.A.play(n, o), H = (a, b, c) => M.ih(a, b, c);
@@ -35,7 +35,7 @@
   // 锄头：荒地清干净了才能翻；翻过的再划一遍就播种
   F.can = function (i) { const b = M.B[i], q = F.at(i); if (b && b.v === 'plot' && !b.s) return (S().und && b.mk === S().und.length && b.mt > S().t - 1.2) ? '' : Z.lack('plot') || 1; if (q) return F.why(q); return 0; };
   F.hoe = function (x, y) {
-    const s = S(), i = M.idx(x, y), b = M.B[i]; if (b) { b.s = 1; b.g = 0; b.born = s.t; s.res.fruit--; s.sown = (s.sown || 0) + 1; snd('plant'); Z.puff(x + 0.5, y + 0.3, '#8fcc74', 4); return b; }
+    const s = S(), i = M.idx(x, y), b = M.B[i]; if (b) { b.s = 1; b.g = 0; b.c = Z.C.seed(); b.au = Math.random() < 0.05 ? 1 : 0; b.born = s.t; s.res.fruit--; s.sown = (s.sown || 0) + 1; snd('plant'); Z.puff(x + 0.5, y + 0.3, '#8fcc74', 4); return b; }
     snd('dig'); Z.puff(x + 0.5, y + 0.4, '#a8764a', 6, 1.1); if (!s.till) { s.till = 1; BI.TU.toast(L('翻好了。再划一遍就播种，每格一颗果子', 'Tilled. Drag over it again to sow, one fruit per tile'), 5); } return null;
   };
 })();

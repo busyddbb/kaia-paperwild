@@ -16,18 +16,18 @@
     { id: 'moon', max: 3, n: ['圆月亮', 'Rounder moon'], d: ['月亮上限加 25，马上补 25', 'Moon max +25, and mends 25 now'] },
     { id: 'beam', max: 3, n: ['亮月光', 'Brighter beams'], d: ['月光更宽，扫到敌人更疼', 'Wider moonbeams that burn harder'] },
     { id: 'pull', max: 2, n: ['大口袋', 'Deep pockets'], d: ['老远就能捡东西，敌人多掉材料', 'Pick things up from far away. Foes drop more'] },
-    { id: 'farm', max: 2, n: ['好收成', 'Good harvest'], d: ['每格多收 1 颗果子，长得快一半', '+1 fruit per tile, grows 50% faster'] },
+    { id: 'farm', max: 2, n: ['好收成', 'Good harvest'], d: ['庄稼长得快一半，打得更疼，多留 1 颗果子', 'Crops grow 50% faster, hit harder and leave +1 fruit'] },
   ]);
   const by = {}; PERKS.forEach((p) => (by[p.id] = p)); K.by = by;
   K.p = (id) => { const s = S(); return (s && s.perk && s.perk[id]) || 0; };
   K.need = (lv) => 5 + lv * 6;
-  K.xp = (n) => { const s = S(); if (s.title || s.over === 'lose') return; s.xp += n; while (s.xp >= K.need(s.lv)) { s.xp -= K.need(s.lv); s.lv++; s.lvq++; up(); } };
+  K.xp = (n) => { const s = S(); if (s.title || s.over === 'lose') return; s.xp += n * (Z.A.is('rush') ? 2 : 1); while (s.xp >= K.need(s.lv)) { s.xp -= K.need(s.lv); s.lv++; s.lvq++; up(); } };
   const up = () => { const s = S(), h = s.hero; h.cheer = 0.8; h.inv = Math.max(h.inv, 0.9); s.slow = Math.max(s.slow || 0, 0.4); s.lvT = Math.max(s.lvT || 0, 0.5); snd('lvup'); X().ring(h.x, h.y, 3, '#ffe27a', 0.55); X().ring(h.x, h.y, 1.6, '#ffffff', 0.4); Z.puff(h.x, h.y - 0.4, '#ffe27a', 16, 1.8); Z.say(h.x, h.y - 2, L('升级！', 'Level up!'), '#ffe27a', 1); s.late.push({ t: 0, fn: () => { for (const f of s.foes) if (live(f) && !f.boss) { const d = Math.hypot(f.x - h.x, f.y - h.y); if (d < 3.2) { const a = Math.atan2(f.y - h.y, f.x - h.x); Z.hurt(f, 6, { kx: Math.cos(a) * 9, ky: Math.sin(a) * 9, up: 4, stun: 0.4, soft: 1 }); } } } }); };
   // 三样里挑一样：不重复，挑满的不再出现
-  K.offer = () => { const s = S(); if (s.lvo) return s.lvo.map((id) => by[id]); const l = PERKS.filter((p) => K.p(p.id) < p.max && !(p.id === 'farm' && !s.sown && Math.random() < 0.7) && !(p.id === 'tower' && !s.built && Math.random() < 0.7)), o = []; while (o.length < 3 && l.length) { const w = l.map((p) => (p.id === 'moon' && s.core < s.coreMax * 0.5 ? 2.5 : p.id === 'heart' && s.hero.hp <= 2 ? 2.5 : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < l.length - 1) i++; o.push(l.splice(i, 1)[0]); } s.lvo = o.map((p) => p.id); return o; };
+  K.offer = () => { const s = S(); if (s.lvo) return s.lvo.map((id) => by[id]); if (Z.E && Z.E.turn()) { const e = Z.E.offer(); if (e.length) { s.lvo = e.map((p) => p.id); return e; } } const l = PERKS.filter((p) => K.p(p.id) < p.max && !(p.id === 'farm' && !s.sown && Math.random() < 0.7) && !(p.id === 'tower' && !s.built && Math.random() < 0.7)), o = []; while (o.length < 3 && l.length) { const w = l.map((p) => (p.id === 'moon' && s.core < s.coreMax * 0.5 ? 2.5 : p.id === 'heart' && s.hero.hp <= 2 ? 2.5 : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < l.length - 1) i++; o.push(l.splice(i, 1)[0]); } s.lvo = o.map((p) => p.id); return o; };
   K.take = (id) => { const s = S(), h = s.hero; if (s.pick !== 'lv') return false; if (by[id]) { s.perk[id] = K.p(id) + 1; if (id === 'heart') { h.max++; h.hp = h.max; } if (id === 'moon') { s.coreMax += 25; s.core = Math.min(s.coreMax, s.core + 25); s.mend = 0.9; } K.apply(); Z.say(h.x, h.y - 1.8, L(...by[id].n), '#ffe27a', 1); } s.lvo = null; s.lvq = Math.max(0, s.lvq - 1); s.lvT = 0.12; s.pick = 0; U().sync(); return true; };
   // 伤害系数跟着角色走：换人、读档、升级以后都重新算一次
-  K.apply = () => { const s = S(); if (s && s.hero && Z.G) s.hero.pwr = (1 + 0.06 * (Math.max(1, Z.G.lv(s.hero.who)) - 1)) * (1 + 0.15 * K.p('atk')); };
+  K.apply = () => { const s = S(); if (s && s.hero && Z.G) s.hero.pwr = (1 + 0.06 * (Math.max(1, Z.G.lv(s.hero.who)) - 1)) * (1 + 0.15 * K.p('atk')) * (Z.A ? Z.A.pw() : 1); };
   K.crit = () => { const c = K.p('crit'); if (!c || Math.random() > 0.12 * c) return 1; const h = S().hero; Z.say(h.x, h.y - 1.8, L('双倍！', 'Double!'), '#ffb04a', 1); return 2; };
 
   /* —— 一个按钮：现在站的地方能做什么 —— */
