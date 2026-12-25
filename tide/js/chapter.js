@@ -31,7 +31,7 @@
     if (busy || Z.S.ch) return; busy = 1; const s = Z.S; s.pick = 'go'; snd('portal'); const l = r ? r.l : Q.lvl(); iris(Z.WB[w].c, L(...Q.D[w].n), L('第 ' + l + ' 层', 'Layer ' + l));
     await Promise.all([BI.fig('m_' + w), new Promise((k) => setTimeout(k, 520))]); if (w !== 'alien') BI.fig('b_' + w); try { if (Z.S === s) { Q.go(w, r); R.cut = 1; U.sync(); } } finally { if (s.pick === 'go') s.pick = 0; busy = 0; }
   };
-  const back = (how) => { snd('portal'); close(); U.chHome(); setTimeout(() => { if (Z.S.ch) Q.back(how); R.cut = 1; U.sync(); }, 520); }; U.back = back;
+  const back = (how) => { close(); if (!Z.S.ch) return; snd('portal'); U.chHome(); setTimeout(() => { if (Z.S.ch) Q.back(how); R.cut = 1; U.sync(); }, 520); }; U.back = back;
   // 回主页：岛和打到一半的层都存着
   U.home = function () { snd('ui'); close(); Z.G.trial = null; Z.new(); document.body.className = ''; R.cut = 1; U.bar(); U.title(); U.sync(); };
 
@@ -61,8 +61,8 @@
   const prize = (r) => { const q = T.by[r.id], e = el('div', 'prz r' + q.r, `<i class="ray"></i><i class="ray b"></i><span>${img(A().tr[r.id])}</span>`); e.style.setProperty('--r', T.RC[q.r]); return e; }, say = (r) => { const q = T.by[r.id]; return `<b class="pn" style="--r:${T.RC[q.r]}">${T.name(r.id)}<i>${L(...T.RN[q.r])}</i>${stars(r.lv)}</b><p>${T.desc(r.id)}</p><em class="pe">${r.full ? L('已经三颗星，换成 ' + 40 * q.r + ' 星砂', 'Already three stars: +' + 40 * q.r + ' star sand') : r.nw ? T.on().includes(r.id) ? L('第一次得到，已经带上了', 'New! It is already on') : L('第一次得到，去珍宝架换上', 'New! Put it on at the treasure shelf') : L('升到 ' + r.lv + ' 颗星', 'Now ' + r.lv + ' stars')}</em>`; };
   U.chGot = (r) => { snd('fanfare'); U.toast(`${img(A().tr[r.id])}<span><b>${L('珍宝：', 'Treasure: ')}${T.name(r.id)}</b>　${r.full ? '' : stars(r.lv)}<br>${T.desc(r.id)}</span>`, 6, 1); };
   U.chEnd = function () {
-    const s = Z.S, c = s.ch, q = c.res, t0 = performance.now(), ok = () => performance.now() - t0 > 420, w = el('div', 'box end che win'), r = el('div', 'btns');
+    const s = Z.S, c = s.ch, q = c && c.res; if (!q) return; const t0 = performance.now(), ok = () => performance.now() - t0 > 420, w = el('div', 'box end che win'), r = el('div', 'btns');
     w.append(el('h2', '', L('首领的宝箱', "The boss's chest")), prize(q.T), el('div', 'pd', say(q.T)), el('div', 'stat', [[L('打到第几层', 'Layer'), c.l], [L('用时', 'Time'), mm(q.time)], [L('打退', 'Beaten'), s.stat.ko - c.ko0], [L('星砂', 'Star sand'), '+' + q.sand]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(''))); if (q.pet) w.append(el('p', 'nx', L('这位首领的小家伙跟你回小院了', 'A little one came home to your yard')));
-    const a = btn('big', L('带着珍宝回岛', 'Back to the isle'), () => ok() && back('won')), b = btn('ghost', L('继续往下', 'Go deeper'), () => { if (!ok()) return; snd('portal'); close(); iris(Q.G.camp.c, L('第 ' + (c.l + 1) + ' 层', 'Layer ' + (c.l + 1)), L(...Q.D[c.w].n)); setTimeout(() => { Q.deeper(); U.sync(); }, 520); }); a.id = 'ceHome'; b.id = 'ceGo'; r.append(a, b); w.append(r); modal(w); snd('star');
+    const a = btn('big', L('带着珍宝回岛', 'Back to the isle'), () => ok() && back('won')), b = btn('ghost', L('继续往下', 'Go deeper'), () => { if (!ok()) return; snd('portal'); close(); iris(Q.G.camp.c, L('第 ' + (c.l + 1) + ' 层', 'Layer ' + (c.l + 1)), L(...Q.D[c.w].n)); setTimeout(() => { if (Z.S.ch) Q.deeper(); U.sync(); }, 520); }); a.id = 'ceHome'; b.id = 'ceGo'; r.append(a, b); w.append(r); modal(w); snd('star');
   };
 })();
