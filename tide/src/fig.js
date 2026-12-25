@@ -2,7 +2,7 @@
 import { V, PI, U, fx, BI } from './core.js';
 const by = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; };
 const LIN = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
-export const HU = { uFl: { value: 0 }, uFlC: { value: new V.Color('#ffffff') } };
+export const HU = { uFl: { value: 0 }, uFlC: { value: new V.Color('#ffffff') }, uTn: { value: new V.Vector4(1, 1, 1, 0) } };
 const LIT = `{
     vec3 vd=normalize(uCam-vWP),r=reflect(-vd,N),b=A;float nv=max(0.,dot(N,vd)),k=r.y*.5+.5,d=mix(1.,.66,uNight);
     // 铜和金：上半映天、下半映地，中间一道亮线；亮漆：边上带一点反光
@@ -14,7 +14,7 @@ const LIT = `{
 const figO = (x) => Object.assign({ rim: 0, vhead: 'attribute vec4 aS;varying vec4 vS;', vert: 'vS=aS;', fhead: 'varying vec4 vS;' }, x);
 export const figM = ROUGH(fx(new V.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), figO({ uniforms: HU, fhead: 'varying vec4 vS;uniform float uFl;uniform vec3 uFlC;', light: LIT + 'outgoingLight+=b*uNight*.14;outgoingLight=mix(outgoingLight,uFlC*1.5,uFl);}' })), 'fig');
 // 带贴图的小人：花样都画在贴图上，光照和上面同一套
-const TXM = {}; const figT = (id) => TXM[id] || (TXM[id] = (() => { const D = BI.FIG[id], m = new V.MeshStandardMaterial({ map: texOf(D, 'tex'), roughness: 0.5 }); return ROUGH(fx(m, figO({ uniforms: HU, fhead: 'varying vec4 vS;uniform float uFl;uniform vec3 uFlC;', light: LIT + 'outgoingLight+=b*uNight*.14;outgoingLight=mix(outgoingLight,uFlC*1.5,uFl);}' })), 'figt'); })());
+const TXM = {}; const figT = (id) => TXM[id] || (TXM[id] = (() => { const D = BI.FIG[id], m = new V.MeshStandardMaterial({ map: texOf(D, 'tex'), roughness: 0.5 }); return ROUGH(fx(m, figO({ uniforms: HU, fhead: 'varying vec4 vS;uniform float uFl;uniform vec3 uFlC;uniform vec4 uTn;', light: LIT + 'outgoingLight+=b*uNight*.14;outgoingLight*=mix(vec3(1.),uTn.rgb,uTn.w*smoothstep(.22,.42,min(b.r,min(b.g,b.b)+.12))*(1.-vS.z));outgoingLight=mix(outgoingLight,uFlC*1.5,uFl);}' })), 'figt'); })());
 // 图片在 BI.fig 里已经解好；没解好的（比如测试时直接塞脚本）等它来了再换上
 export function texOf(D, k) { const im = (D._i = D._i || {})[k] || (D._i[k] = (() => { const q = new Image(); q.src = D[k]; return q; })()), t = new V.Texture(im); t.flipY = false; t.colorSpace = V.SRGBColorSpace; t.anisotropy = 8; const go = () => { t.needsUpdate = true; }; if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go); return t; }
 // 一群一起画的版本：敌人、飞剑、飞拳

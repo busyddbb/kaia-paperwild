@@ -63,7 +63,7 @@
     const s = S(); if (f.still || f.boss) return;
     if (f.gold) { const n = f.thief ? 3 : 1; Z.G.gain(n); Z.say(f.x, f.y - 1.4, L('星砂 +', 'Star sand +') + n, '#ffe27a', 1); snd('coin'); Z.puff(f.x, f.y, '#ffd76a', 10, 1.5); }
     if (f.thief) { Z.drop('stone', f.x, f.y, 2 + (f.sack || 0) * 2); Z.drop('crystal', f.x, f.y, 1); if (Math.random() < 0.16) Z.PT.egg(Z.PT.roll(), f.x, f.y, null, L('小贼的口袋里有一颗蛋！', 'There was an egg in the thief\'s sack!')); }
-    if (s.phase === 'fall') return; if (is('split') && !f.mini && !f.elite && f.k !== 'slime') mini(f, 2, 0.4); if ((is('bomb') && !f.elite) || f.mut === 'bomb') G.blast(f.x, f.y);
+    if (s.phase === 'fall' || (s.boss && s.boss.hp <= 0)) return; if (is('split') && !f.mini && !f.elite && f.k !== 'slime') mini(f, 2, 0.4); if ((is('bomb') && !f.elite) || f.mut === 'bomb') G.blast(f.x, f.y);
   };
   // 小贼：绕着跑，躲着你，过一会儿就溜了
   G.thief = function (f, dt) { const s = S(), h = s.hero; f.life -= dt; if (f.life <= 0) { f.st = 'gone'; Z.puff(f.x, f.y, '#ffe9a8', 12, 1.4); Z.say(f.x, f.y - 1.2, L('溜了', 'Gone'), '#ffd24a'); return; } const d = dist(h, f), away = d < 5.5 && h.down <= 0; f.a0 += dt * 0.35; let tx = M.CX + C(f.a0) * 10.5, ty = M.CY + 2 + N(f.a0) * 8.5; if (away) { const a = Math.atan2(f.y - h.y, f.x - h.x) + N(s.t * 3 + f.a0) * 0.6; tx = cl(f.x + C(a) * 4, 4, M.MW - 4); ty = cl(f.y + N(a) * 4, 4, M.MH - 4); } X().walk(f, tx, ty, away ? 4.3 : 3, dt); const x0 = f.x, y0 = f.y; X().move(f, f.vx, f.vy, dt); if (Math.hypot(f.x - x0, f.y - y0) < 0.4 * dt) { f.a0 += dt * 4; } if (Math.random() < dt * 5) Z.puff(f.x, f.y, '#ffe27a', 1, 0.5); };

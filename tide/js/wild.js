@@ -76,5 +76,7 @@
     for (const f of s.foes) if (live(f) && !(f.z > 0.1)) { const big = f.boss || f.elite; near(f.x, f.y, f.r * (big ? 0.9 : 0.5), (q) => { if (q.gr < 1 || q.f) return; if (big) W.dmg(q, f.boss ? 9 : 2, Math.atan2(q.y - f.y, q.x - f.x)); else if (!TREE[q.k] && q.k !== 'tnt' && q.k !== 'rock') W.dmg(q, 1, Math.atan2(f.vy, f.vx)); else if (!q.b) { const a = Math.atan2(f.y - q.y, f.x - q.x); f.x += Math.cos(a) * dt * 2; f.y += Math.sin(a) * dt * 2; } }); }
   };
   // 退潮：上一潮打坏的都长回来
+  // 这一格上要盖东西：还立着的先挪走。live = 正在玩（箱子照样掉东西，火药桶悄悄收走，树不归这里管）
+  W.off = function (i, live) { for (const q of W.T) { if (q.st !== 'up' || q.f || M.idx(Math.floor(q.x), Math.floor(q.y)) !== i) continue; if (live && q.b) continue; if (live && q.k !== 'tnt') { q.gr = 1; q.hit = 0; W.dmg(q, 9, 0); continue; } q.st = 'gone'; q.t = 9; q.n = S().n; if (q.b) Z.props[i] = 0; W.ver++; } };
   W.regrow = function () { const s = S(); for (const q of W.T) { if (q.f || q.st === 'up' || (q.n >= s.n && s.phase === 'low')) continue; const i = M.idx(Math.floor(q.x), Math.floor(q.y)); if (M.B[i] || Math.hypot(q.x - s.hero.x, q.y - s.hero.y) < 1.3) continue; q.st = 'up'; q.hp = KIND[q.k].hp; q.gr = -M.ih(q.id, 5, 9) * 1.4; q.t = 0; q.hit = 0; q.sw = 0; if (q.b) Z.props[i] = 1; W.mv.add(q); } };
 })();

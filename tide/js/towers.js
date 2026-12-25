@@ -48,8 +48,8 @@
     let dry = F.filter((f) => !wet.includes(f) && dist(f, p) < R + f.r * 0.5); if (w === 'tech') dry = wet.length ? [] : dry.sort((a, c) => dist(a, p) - dist(c, p)).slice(0, lv); if (!wet.length && !dry.length) { b.t = 0.22; return; }
     b.t = D.cd * (lv > 2 ? 0.8 : 1); b.on = b.on0 = w === 'tech' ? 0.3 : 0.5; const V = VO[w];
     if (wet.length) Z.shock(set, d, w === 'tech' ? 0.7 : 0.25, true, V); else snd(V.s, { em: 'subtle' });
-    for (const f of dry) { if (w === 'tech') X().bolt({ x: p.x, y: p.y - 0.8 }, f); TH(f, d * 0.6, { c: V.c, stun: 0.3, soft: w !== 'tech' }); }
-    const all = [...wet, ...dry].filter((f) => live(f) && !f.boss); for (const f of all) ACT[w](f, p, lv - 1);
+    for (const f of dry) { if (w === 'tech') X().bolt({ x: p.x, y: p.y - 0.8 }, f); TH(f, d * 0.6, { c: V.c, stun: 0.3, soft: w !== 'tech', volt: w === 'tech' ? 1 : 0 }); }
+    const all = [...wet, ...dry].filter((f) => live(f) && !f.boss && !f.still); for (const f of all) ACT[w](f, p, lv - 1);
     if (w !== 'tech') s.fx.push({ k: 'tw', w, x: p.x, y: p.y, r: R + 0.4, t: 0, d: w === 'alien' ? 0.9 : 0.6 });
     if (w === 'alien' && all.length) { let cx = 0, cy = 0; for (const f of all) { cx += f.x / all.length; cy += f.y / all.length; } const q = Math.hypot(cx - p.x, cy - p.y); if (q < 1.8) { const a = q > 0.1 ? Math.atan2(cy - p.y, cx - p.x) : Math.atan2(p.y - M.CY, p.x - M.CX); cx = p.x + C(a) * 1.8; cy = p.y + N(a) * 1.8; } (s.pulls = s.pulls || []).push({ x: cx, y: cy, l: all, t: 0, d: 0.85 }); }
     if (w === 'xian') Z.eachB((j, u, v, e) => { if (e.hp < e.max && Math.hypot(u + 0.5 - p.x, v + 0.5 - p.y) < 4.2) { e.hp = Math.min(e.max, e.hp + 3 * lv); if (Math.random() < 0.3) Z.puff(u + 0.5, v, '#b8ffd8', 2, 0.6); } });

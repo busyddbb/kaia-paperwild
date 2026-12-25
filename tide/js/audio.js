@@ -28,6 +28,9 @@
       timer = setInterval(sched, 120);
     } catch (e) { ctx = null; }
   };
+  // 切到后台就停；回来、或者被电话打断以后再碰一下屏幕，就接着响
+  A.wake = (on) => { if (!ctx || ctx.state === 'closed') return; try { if (!on) ctx.suspend(); else if (ctx.state !== 'running') ctx.resume(); } catch (e) {} };
+  A.mute = (m, quiet) => { A.sfxVol = m ? 0 : 0.6; A.setMus(m ? 0 : 0.35); if (!quiet) try { localStorage.setItem('tide.mute', m ? '1' : '0'); } catch (e) {} };
   A.setMus = (v) => { A.musVol = v; if (musGain) musGain.gain.value = v * 0.5; };
   function tone(f, t, dur, type, vol, dest, slide, atk) {
     const o = ctx.createOscillator(), g = ctx.createGain();

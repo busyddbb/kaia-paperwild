@@ -15,12 +15,12 @@
     gum: { n: ['泡泡糖', 'Bubble gum'], d: ['吹出泡泡把敌人包住飘起来，再打一下就炸，旁边的泡泡会跟着炸', 'Blow bubbles that trap foes in mid-air. Hit one and it bursts, setting off its neighbours'], c: '#ff8ac8' },
     pom: { n: ['毛球流星锤', 'Pom-pom flail'], d: ['抡两圈，身边一圈全扫飞；第三下举高砸地', 'Two full spins sweep everything around you, then an overhead slam'], c: '#ff8fb0' },
     rocket: { n: ['书包火箭', 'Backpack rockets'], d: ['书包一开，铅笔火箭自己找目标；第三次把整盒都打出去', 'Your backpack pops open and pencil rockets find their own targets. The third volley empties the box'], c: '#ffd04a' },
-    flow: { n: ['流光剑', 'Flowing sword'], d: ['一闪而过，停下时身后才一齐开花；第三下原地连斩', 'Flash straight through. The cuts bloom behind you a beat later. The third is a flurry'], c: '#5af0c8' },
-    swords: { n: ['御剑', 'Flying swords'], d: ['三把剑飞出去再飞回来，一路穿过敌人，顺手带回材料', 'Three swords fly out and back, piercing foes and fetching loot'], c: '#8af0e0' },
-    pulse: { n: ['双子脉冲枪', 'Twin pulse pistols'], d: ['按住连射，边跑边打；每第六发是穿透的重弹', 'Hold to fire on the run. Every sixth shot is heavy and pierces'], c: '#4ae0ff' },
-    rail: { n: ['磁轨炮', 'Rail cannon'], d: ['一炮打穿一整条线，后坐力把自己推出去', 'One shot through everything in a line, and the kick throws you back'], c: '#ff9a4a' },
-    moon: { n: ['月轮大剑', 'Crescent greatsword'], d: ['大开大合，每一下甩出一弯月光；第三下从天而降', 'Wide sweeps, each throwing a crescent of moonlight. The third drops from above'], c: '#a8b8ff' },
-    aegis: { n: ['月盾', 'Moon shield'], d: ['顶着盾冲出去，把一排敌人推回海里；第三下砸地', 'Charge behind the shield and shove a whole row back into the sea. The third slams the ground'], c: '#ffd87a' },
+    pin: { n: ['擀面杖', 'Rolling pin'], d: ['左右横扫；第三下砸地，面杖自己往前滚，把一排敌人压成面皮', 'Sweep left and right. The third slam sends the pin rolling and flattens a whole row like dough'], c: '#ffb36a' },
+    lid: { n: ['蒸笼飞盘', 'Steamer discs'], d: ['蒸笼盖在敌人之间跳四下再飞回来，顺手带回材料；同时能扔两个', 'Lids hop between four foes and come home with loot. Throw two at once'], c: '#ffd08a' },
+    brella: { n: ['小雨伞', 'Little umbrella'], d: ['戳一下，转一圈把子弹弹回去，再撑着伞跳下来劈一道雷', 'Poke, then twirl to bounce shots back, then float down with a bolt of lightning'], c: '#ffd84a' },
+    cloud: { n: ['小雷云', 'Thunder puffs'], d: ['派出去盯着敌人放电下雨，最多三朵；敌人站在水洼里更疼', 'Send up to three puffs to chase, rain on and zap foes. It hurts more in a puddle'], c: '#9ab8ff' },
+    nut: { n: ['核桃锤', 'Walnut hammer'], d: ['慢，但每一下都带飞一片；第三下砸开，核桃壳满地飞', 'Slow, but every swing clears a space. The third cracks open and shells fly everywhere'], c: '#e8b070' },
+    seed: { n: ['瓜子机枪', 'Seed gatling'], d: ['按住不放，越打越快；第十八发吐出一整朵向日葵，落地就炸', 'Hold it down and it spins faster and faster. Every eighteenth shot is a whole exploding sunflower'], c: '#ffd23c' },
   }); const ARMS = (Z.ARMS = Object.keys(ARM));
   // hp 心数，sp 走路快慢，c 颜色，k 一句话身份，t 特长，cost 请上岛要多少星砂
   const CAST = (Z.CAST = [
@@ -29,16 +29,16 @@
     { id: 'bob', c: '#b47aff', k: ['球场女孩', 'Court kid'], arm: 'ball', arm2: 'gum', hp: 5, sp: 1.05, cost: 0, n: ['Niko', 'Niko'], s: ['脚下有球，嘴里有泡泡糖，没有接不住的东西', 'A ball at her feet, gum in her cheek, and she never drops a catch'], t: ['接球王：接到球、戳破泡泡就跑得飞快，连击不断', 'Safe hands: every catch or popped bubble makes you fast and keeps your streak'] },
     { id: 'kaia', c: '#ff7a72', k: ['毛球女孩', 'Pom-pom kid'], arm: 'pom', arm2: 'rocket', hp: 6, sp: 0.98, cost: 0, n: ['Kaia', 'Kaia'], s: ['话不多，书包里什么都有，毛球比人还大', 'Says little. Her backpack holds everything, and the pom-pom is bigger than she is'], t: ['毛靴：冲刺落地震开一圈', 'Fluffy boots: every dash lands with a shockwave'] },
     // 下面三位要达到条件才来（条件在 heroes.js）
-    { id: 'qing', c: '#3ec8ac', k: ['云游剑客', 'Wandering swordsman'], arm: 'flow', arm2: 'swords', hp: 5, sp: 1.1, cost: 0, n: ['青岚', 'Qinglan'], s: ['剑快，话少，衣角从来不沾泥', 'Fast sword, few words, and never a speck of mud on the robe'], t: ['踏风：冲刺快一倍就能再用', 'Windstep: dash comes back twice as fast'] },
-    { id: 'rin', c: '#5a8cff', k: ['银发枪手', 'Silver gunner'], arm: 'pulse', arm2: 'rail', hp: 4, sp: 1.12, cost: 0, n: ['凌', 'Rin'], s: ['护目镜一戴，世界就慢了下来', 'The goggles go on and the world slows down'], t: ['残影：冲刺完一会儿，出手快三成半', 'Afterimage: attack 35% faster right after a dash'] },
-    { id: 'yue', c: '#7a86f0', k: ['月下守护者', 'Keeper of the moon'], arm: 'moon', arm2: 'aegis', hp: 7, sp: 0.96, cost: 0, n: ['夜阑', 'Yelan'], s: ['月亮掉下来那晚，第一个赶到的人', 'The first to arrive on the night the moon fell'], t: ['守月：离月亮近的时候，打得更重', 'Vigil: hit harder near the moon'] },
+    { id: 'bao', c: '#ff9a5a', k: ['功夫汤包', 'Kung fu dumpling'], arm: 'pin', arm2: 'lid', hp: 6, sp: 1.02, cost: 0, n: ['汤包师傅', 'Master Bao'], s: ['头顶蒸笼，肚子里全是汤，谁也别想戳破', 'Steamer on his head, soup in his belly. Do not poke'], t: ['越打越烫：热气满了又快又烫，冲刺会弹起来炸一圈', 'Heating up: a full gauge makes you fast and scalding, and every dash bounces'] },
+    { id: 'nimbo', c: '#6aa8ff', k: ['雷雨云宝宝', 'Baby storm cloud'], arm: 'brella', arm2: 'cloud', hp: 5, sp: 1.06, cost: 0, n: ['云嘟嘟', 'Nimbo'], s: ['开心的时候是白的，生气了就变黑，然后打雷', 'White when happy. Dark when cross. Then comes the thunder'], t: ['憋着雷：走到哪湿到哪，攒满了所有水洼一起过电', 'Building charge: leave puddles as you go, then electrify them all at once'] },
+    { id: 'ham', c: '#e8a92c', k: ['大铠甲小仓鼠', 'Hamster in armour'], arm: 'nut', arm2: 'seed', hp: 7, sp: 0.95, cost: 0, n: ['栗子爵士', 'Sir Chestnut'], s: ['威风凛凛的大骑士，掀开头盔里面是只仓鼠', 'A towering knight. Lift the visor and there is a hamster inside'], t: ['两条命：铠甲碎了仓鼠跳出来接着打，撑一会儿铠甲就修好', 'Bail out: when the armour breaks the hamster fights on until it is rebuilt'] },
   ]); const by = {}; CAST.forEach((c) => (by[c.id] = c)); G.by = by;
   G.MAX = 10; G.cost = (lv) => 15 + 10 * lv; // 升到下一级要多少星砂
 
   /* —— 存档 —— */
   const KEY = 'tide.save', fresh = () => ({ v: 1, free: 1, star: 0, who: 'wick', own: { wick: 1, cat: 1, bob: 1, kaia: 1 }, sub: {}, tried: {}, runs: 0, best: 0, prog: {}, seen: {}, dex: {}, boss: {} });
   const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, put = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
-  const PAID = { cat: 30, bob: 80, kaia: 140 }; /* 以前要花星砂请的三位，现在一开始就在，花掉的退回去 */ const OLD = { tonk: 0, plume: 50, morel: 80, blup: 120, skitter: 160 }; // 退场的角色：请上岛和升级花掉的星砂全退
+  const PAID = { cat: 30, bob: 80, kaia: 140 }; /* 以前要花星砂请的三位，现在一开始就在，花掉的退回去 */ const OLD = { tonk: 0, plume: 50, morel: 80, blup: 120, skitter: 160, qing: 0, rin: 0, yue: 0 }; // 退场的角色：请上岛和升级花掉的星砂全退
   G.load = () => { const d = fresh(); G.back = 0; try { const q = JSON.parse(get() || 'null'); if (q && q.v === 1) { for (const o in OLD) { const lv = cl(Math.floor(+(q.own || {})[o] || 0), 0, G.MAX); if (lv) { G.back += OLD[o]; for (let i = 1; i < lv; i++) G.back += G.cost(i); } } if (!q.free) for (const o in PAID) if ((q.own || {})[o]) G.back += PAID[o]; d.star = cl(Math.floor(+q.star || 0) + G.back, 0, 1e6); for (const c of CAST) { const lv = Math.floor(+(q.own || {})[c.id] || 0); if (lv > 0) d.own[c.id] = cl(lv, 1, G.MAX); if (q.tried && q.tried[c.id]) d.tried[c.id] = 1; } if (by[q.who] && d.own[q.who]) d.who = q.who; d.runs = Math.max(0, Math.floor(+q.runs || 0)); d.best = Math.max(0, Math.floor(+q.best || 0)); const pg = q.prog || { tides: Math.max(0, d.best - 1) }; for (const k of ['tides', 'tw', 'win']) d.prog[k] = Math.max(0, Math.floor(+pg[k] || 0)); for (const o of ['seen', 'dex', 'boss']) if (q[o] && typeof q[o] === 'object') for (const k in q[o]) if (/^[a-z_]{1,12}$/.test(k)) d[o][k] = cl(Math.floor(+q[o][k] || 0), 0, 1e6); } } catch (e) {} G.sv = d; if (G.back) put(JSON.stringify(d)); return d; };
   // 打到一半的这一局：每次退潮存一次，页面断了也能接着玩
   G.run = { get() { try { const q = JSON.parse(localStorage.getItem('tide.run') || 'null'), s = q && q.v === 1 && Date.now() - q.at < 6048e5 && JSON.parse(q.s); return s && s.n >= 2 && by[q.who] ? { who: q.who, n: s.n, s: q.s } : null; } catch (e) { return null; } }, put(n, who, s) { try { if (n >= 2) localStorage.setItem('tide.run', JSON.stringify({ v: 1, who, at: Date.now(), s })); } catch (e) {} }, del() { try { localStorage.removeItem('tide.run'); } catch (e) {} } };
@@ -56,7 +56,7 @@
   G.choose = (id) => { if (!G.lv(id)) { if (G.sv.tried[id]) return false; G.trial = id; } else { G.trial = null; G.sv.who = id; G.save(); } G.dress(id, 1); return true; };
   G.who = () => G.trial || G.sv.who;
   // 换上角色的装备；full：顺便把心补满（开局、选人时）
-  G.dress = (id, full) => { const s = S(), h = s.hero, c = by[id], b = G.hearts(id), old = h.base || h.max; h.who = id; h.arms = [c.arm, G.sub(id)]; h.ai = Math.min(h.ai || 0, 1); h.max = b + Math.max(0, h.max - old); h.base = b; if (full) h.hp = h.max; h.hp = Math.min(h.hp, h.max); h.trait = G.lv(id) >= 5 ? 2 : 1; h.pwr = 1 + 0.06 * (Math.max(1, G.lv(id)) - 1); if (Z.K) Z.K.apply(); h.nine = id === 'cat' ? h.trait : 0; h.fast = 0; h.bp = 0; h.act = null; h.wd = null; h.rush = null; h.hst = 0; h.mag = 0; };
+  G.dress = (id, full) => { const s = S(), h = s.hero, c = by[id], b = G.hearts(id), old = h.base || h.max; h.who = id; h.arms = [c.arm, G.sub(id)]; h.ai = Math.min(h.ai || 0, 1); h.max = b + Math.max(0, h.max - old); h.base = b; if (full) h.hp = h.max; h.hp = Math.min(h.hp, h.max); h.trait = G.lv(id) >= 5 ? 2 : 1; h.pwr = 1 + 0.06 * (Math.max(1, G.lv(id)) - 1); if (Z.K) Z.K.apply(); h.nine = id === 'cat' ? h.trait : 0; h.fast = 0; h.bp = 0; h.act = null; h.wd = null; h.mag = 0; if (G.fit) G.fit(h); };
   G.is = (id) => S().hero.who === id; G.trait = () => S().hero.trait || 1; G.arm = () => { const h = S().hero; return h.arms[h.ai]; };
   G.newTide = () => { const h = S().hero; if (h.who === 'cat') h.nine = h.trait; };
   G.towerK = () => (G.is('wick') ? 1 + 0.25 * G.trait() : 1) * (1 + 0.25 * Z.K.p('tower')); G.speed = () => (S().hero.fast > 0 ? (G.trait() > 1 ? 1.5 : 1.35) : 1);
@@ -66,7 +66,9 @@
   G.caught = (n) => { const s = S(), h = s.hero; if (h.who !== 'bob') return; h.fast = Math.max(h.fast || 0, n); if (s.str > 0) s.strT = Math.max(s.strT || 0, 3); };
   // Kaia：冲刺落地
   G.land = () => { const s = S(), h = s.hero; if (h.who !== 'kaia') return; const k = h.trait > 1 ? 1.5 : 1, r = 1.9 + 0.4 * k, n = blast(h.x, h.y, r, 10 * k * (h.pwr || 1), { k: 8, up: 3.6, stun: 0.3, wd: 1, c: '#ffc2d4' }); fxp({ k: 'fl', x: h.x, y: h.y, r: r + 0.3, t: 0, d: 0.42 }); snd('fluff', { em: 'strong' }); if (n) { snd('stomp', { em: 'subtle' }); s.shake = Math.max(s.shake, 3); s.stop = Math.max(s.stop, 0.04); } };
-  G.mul = () => { const s = S(), h = s.hero; let k = (h.pwr || 1) * Z.K.crit() * G.moonK(); if (h.sw > 0) { h.sw = 0; k *= 1.7; h.swHit = 0.3; s.stop = Math.max(s.stop, 0.05); Z.say(h.x, h.y - 1.8, L('换手！', 'Swap!'), ARM[G.arm()].c, 1); s.stat.swap = (s.stat.swap || 0) + 1; } return k; };
+  // 第三下、重低音、满力抽射这类重招：潮刃的水浪、魔法手机的法阵都从这里来
+  G.heavy = (c, q) => { const s = S(), h = s.hero; if (c == null) { c = Math.cos(h.ang); q = Math.sin(h.ang); } if (s.relics.wave) { s.shots.push({ x: h.x, y: h.y, vx: c * 7, vy: q * 7, wave: 1, t: 0, a: Math.atan2(q, c), hit: new Set() }); snd('splash'); } Z.W.rune(); };
+  G.mul = () => { const s = S(), h = s.hero; let k = (h.pwr || 1) * Z.K.crit() * G.moonK(); if (h.pow > 0) { h.pow = 0; h.powT = s.t; k *= 2; X().ring(h.x, h.y, 1.5, '#8ff6ff', 0.3); } if (G.arm() !== 'sonic') k *= Z.W.beatK(); if (h.sw > 0) { h.sw = 0; k *= 1.7; h.swHit = 0.3; s.stop = Math.max(s.stop, 0.05); Z.say(h.x, h.y - 1.8, L('换手！', 'Swap!'), ARM[G.arm()].c, 1); s.stat.swap = (s.stat.swap || 0) + 1; } return k; };
 
   /* —— 换武器 —— 换完 1.1 秒内的第一下重七成；这个加成两秒半一次 */
   Z.swap = function () { const s = S(), h = s.hero; if (s.title || s.over || s.paused || s.pick || h.down > 0 || h.arms.length < 2) return false; h.ai ^= 1; h.wd = null; h.rush = null; h.act = null; h.atk = 0; h.combo = 0; h.comboT = 0; h.cd = Math.min(h.cd, 0.05); h.swT = 0.28; if (!(h.swc > 0)) { h.sw = 1.1; h.swc = 2.5; X().ring(h.x, h.y, 1.4, ARM[G.arm()].c, 0.35); snd('ready', { em: 'subtle' }); } snd('toggle', { dir: h.ai ? 1 : -1 }); BI.TU.sync(); return true; };
@@ -87,7 +89,7 @@
   const fxp = (o) => S().fx.push(o), kick = (c, q) => { const s = S(); s.kx = Math.cos(c) * q; s.ky = Math.sin(c) * q; }, act = (k, d, v) => { S().hero.act = { k, t: 0, d, v: v || 0 }; };
   const FIRE = {
     blade: () => X().slash(G.mul()),
-    fist(s, h) { if (s.shots.some((b) => b.nk === 'fist')) { h.cd = 0.05; return; } aim(8.5, 4.5); h.cd = 0.4; h.atk = 0.16; act('punch', 0.34); s.shots.push({ nk: 'fist', x: h.x + Math.cos(h.ang) * 0.6, y: h.y + Math.sin(h.ang) * 0.6, a: h.ang, t: 0, st: 0, go: 0, hit: new Set(), vx: 0, vy: 0, m: G.mul(), tr: [] }); h.vx -= Math.cos(h.ang) * 3; h.vy -= Math.sin(h.ang) * 3; fxp({ k: 'mz', x: h.x + Math.cos(h.ang) * 0.7, y: h.y + Math.sin(h.ang) * 0.7, a: h.ang + Math.PI, c: '#ffd27a', t: 0, d: 0.16 }); kick(h.ang + Math.PI, 4); snd('whoosh', { em: 'strong' }); snd('thump'); },
+    fist(s, h) { if (s.shots.some((b) => b.nk === 'fist')) { h.cd = 0.05; return; } aim(8.5, 4.5); h.cd = 0.4; h.atk = 0.16; act('punch', 0.34); h.fc3 = ((h.fc3 || 0) + 1) % 3; if (!h.fc3) G.heavy(); s.shots.push({ nk: 'fist', x: h.x + Math.cos(h.ang) * 0.6, y: h.y + Math.sin(h.ang) * 0.6, a: h.ang, t: 0, st: 0, go: 0, hit: new Set(), vx: 0, vy: 0, m: G.mul(), tr: [] }); h.vx -= Math.cos(h.ang) * 3; h.vy -= Math.sin(h.ang) * 3; fxp({ k: 'mz', x: h.x + Math.cos(h.ang) * 0.7, y: h.y + Math.sin(h.ang) * 0.7, a: h.ang + Math.PI, c: '#ffd27a', t: 0, d: 0.16 }); kick(h.ang + Math.PI, 4); snd('whoosh', { em: 'strong' }); snd('thump'); },
     // 虎爪：扑上去抓三道，第三下跳起来拍
     claw(s, h) {
       h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0; h.comboT = 0.75; const v = h.combo, tg = aim(6, 2), d = tg ? dist(tg, h) - (tg.r || 0.4) : 0; if (tg && d > 0.7) { const k = Math.min(v === 2 ? 11 : 15, d * 5.2); h.vx += Math.cos(h.ang) * k; h.vy += Math.sin(h.ang) * k; h.inv = Math.max(h.inv, 0.12); }
@@ -99,7 +101,7 @@
       const tap = h.tapT != null && s.t - h.tapT < 0.2 && h.tapU !== h.tapT, on = tap && Z.W.onBeat(); h.tapU = h.tapT; h.combo = h.comboT > 0 ? (h.combo + 1) % 4 : 0; h.comboT = 0.95; const drop = h.combo === 3; aim(7, 4); const m = G.mul() * (on ? 1.6 : 1), c = Math.cos(h.ang), q = Math.sin(h.ang), B = Z.W.BEAT / 2, ph = (s.wt || 0) % B; h.cd = tap ? 0.2 : B - ph < 0.12 ? B - ph + B : B - ph; h.atk = 0.14; act('sing', 0.3, drop ? 2 : h.combo % 2);
       s.shots.push({ nk: 'sonic', x: h.x + c * 0.6, y: h.y + q * 0.6, x0: h.x, y0: h.y, a: h.ang, vx: 0, vy: 0, t: 0, R: 0.7, on, w: on || drop ? 0.85 : 0.55, m, hit: new Set() }); h.vx -= c * (on ? 2 : 0.8); h.vy -= q * (on ? 2 : 0.8); kick(h.ang + Math.PI, on ? 5 : 1.6); snd('sonic', { raw: h.combo, em: on ? 'strong' : 'normal' });
       if (on) { s.beatN = (s.beatN || 0) + 1; Z.say(h.x, h.y - 1.8, L('合拍！', 'On beat!'), '#8ff0ff', 1); X().ring(h.x, h.y, 1.6, '#8ff0ff', 0.3); X().buzz(10); }
-      if (drop) { const n = blast(h.x, h.y, 3.3, 14 * m, { k: 10, up: 5, stun: 0.45, crit: on, brk: 1, wd: 2, c: '#b8f0ff' }); fxp({ k: 'bw', x: h.x, y: h.y, r: 3.6, t: 0, d: 0.42 }); s.shake = Math.max(s.shake, 5); s.zp = 0.035; if (n) s.stop = Math.max(s.stop, 0.06); snd('thump'); snd('boom', { em: 'subtle' }); }
+      if (drop) { G.heavy(c, q); const n = blast(h.x, h.y, 3.3, 14 * m, { k: 10, up: 5, stun: 0.45, crit: on, brk: 1, wd: 2, c: '#b8f0ff' }); fxp({ k: 'bw', x: h.x, y: h.y, r: 3.6, t: 0, d: 0.42 }); s.shake = Math.max(s.shake, 5); s.zp = 0.035; if (n) s.stop = Math.max(s.stop, 0.06); snd('thump'); snd('boom', { em: 'subtle' }); }
     },
     // 弹弹球：踢出去，在敌人之间弹；飞回来时接住或者直接抽射，越来越重
     ball(s, h) {
@@ -108,7 +110,7 @@
     },
     // 泡泡糖：吹泡泡。每第三个是大泡泡，能包住一小群
     gum(s, h) {
-      h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0; h.comboT = 1.2; const big = h.combo === 2, tg = aim(8, 4.5), c = Math.cos(h.ang), q = Math.sin(h.ang), D = tg ? dist(tg, h) : h.ax != null ? cl(Math.hypot(h.ax - h.x, h.ay - h.y), 1.5, 8) : 5, v0 = cl(D * 2.3, 7, 16); h.cd = big ? 0.56 : 0.36; h.atk = 0.16; act('blow', big ? 0.5 : 0.34, big ? 1 : 0); s.shots.push({ nk: 'gum', big, x: h.x + c * 0.8, y: h.y + q * 0.8, a: h.ang, vx: c * v0, vy: q * v0, t: 0, m: G.mul(), sd: Math.random() * 9 }); snd('blow', { em: big ? 'strong' : 'normal' });
+      h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0; h.comboT = 1.2; const big = h.combo === 2, tg = aim(8, 4.5), c = Math.cos(h.ang), q = Math.sin(h.ang), D = tg ? dist(tg, h) : h.ax != null ? cl(Math.hypot(h.ax - h.x, h.ay - h.y), 1.5, 8) : 5, v0 = cl(D * 2.3, 7, 16); h.cd = big ? 0.56 : 0.36; h.atk = 0.16; if (big) G.heavy(c, q); act('blow', big ? 0.5 : 0.34, big ? 1 : 0); s.shots.push({ nk: 'gum', big, x: h.x + c * 0.8, y: h.y + q * 0.8, a: h.ang, vx: c * v0, vy: q * v0, t: 0, m: G.mul(), sd: Math.random() * 9 }); snd('blow', { em: big ? 'strong' : 'normal' });
     },
     // 毛球流星锤：抡一圈，再反着抡一大圈，第三下砸地
     pom(s, h) {
@@ -121,7 +123,7 @@
       if (h.rel > 0) { h.cd = 0.05; return; } h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0; h.comboT = 2; const v = h.combo, n = v === 2 ? 9 : 4, tg = aim(10, 4.5), c = Math.cos(h.ang), q = Math.sin(h.ang), m = G.mul(), P = tg ? { x: tg.x, y: tg.y } : h.ax != null ? { x: h.ax, y: h.ay } : { x: h.x + c * 5.5, y: h.y + q * 5.5 }, D = Math.hypot(P.x - h.x, P.y - h.y); if (D > 10) { P.x = h.x + (P.x - h.x) / D * 10; P.y = h.y + (P.y - h.y) / D * 10; }
       const L0 = s.foes.filter((f) => live(f) && dist(f, h) < 10.5).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y)).slice(0, n); h.cd = v === 2 ? 0.9 : 0.62; h.atk = 0.22; act('launch', v === 2 ? 0.6 : 0.42, v);
       for (let i = 0; i < n; i++) { const f = L0.length && (tg && tg.hp > 0 || !tg) ? L0[i % L0.length] : null, o = i ? 0.9 : 0, x = f ? f.x : P.x + rnd(-o, o), y = f ? f.y : P.y + rnd(-o, o), e = Math.hypot(x - h.x, y - h.y); s.shots.push({ nk: 'pen', x: h.x, y: h.y, x0: h.x - c * 0.35, y0: h.y - q * 0.35, x1: x, y1: y, f, ox: rnd(-0.35, 0.35), oy: rnd(-0.35, 0.35), side: (i - (n - 1) / 2) * 0.55, a: h.ang, vx: 0, vy: 0, t: -i * 0.055, T: 0.46 + e * 0.028, m, i }); }
-      if (v === 2) { h.rel = 0.5; s.zp = 0.03; } h.vx -= c * 2; h.vy -= q * 2; snd('door', { em: 'subtle' }); s.shake = Math.max(s.shake, 2);
+      if (v === 2) { h.rel = 0.5; s.zp = 0.03; G.heavy(c, q); } h.vx -= c * 2; h.vy -= q * 2; snd('door', { em: 'subtle' }); s.shake = Math.max(s.shake, 2);
     },
   };
   // 面前一片扇形打一圈，敌人、石头、钟、草都算
@@ -132,7 +134,7 @@
   }
   function kickBall(s, h, b) {
     const vol = !!b, pw = vol ? Math.min(4, (b.pw || 0) + 1) : h.bpT > 0 ? Math.min(4, h.bp || 0) : 0; aim(9.5, 4.5); const m = G.mul(); if (b) b.t = 99; h.cd = 0.24; h.atk = 0.16; act('kick', 0.3, vol ? 2 : 0); h.kk = 0.3; const c = Math.cos(h.ang), q = Math.sin(h.ang);
-    s.late.push({ t: 0, fn: () => s.shots.push({ nk: 'ball', x: h.x + c * 0.6, y: h.y + q * 0.6, a: h.ang, vx: 0, vy: 0, t: 0, st: 0, go: 0, n: 0, pw, m, last: null, tr: [] }) }); h.bp = 0; h.bpT = 0; if (vol) { G.caught(1.6); X().ring(h.x, h.y, 1.5, '#d8b0ff', 0.3); Z.say(h.x, h.y - 1.8, pw >= 4 ? L('满力抽射！', 'Full power!') : L('抽射 ×', 'Volley ×') + pw, '#d8b0ff', 1); snd('star', { em: 'subtle' }); }
+    s.late.push({ t: 0, fn: () => s.shots.push({ nk: 'ball', x: h.x + c * 0.6, y: h.y + q * 0.6, a: h.ang, vx: 0, vy: 0, t: 0, st: 0, go: 0, n: 0, pw, m, last: null, tr: [] }) }); h.bp = 0; h.bpT = 0; if (vol) { G.heavy(c, q); G.caught(1.6); X().ring(h.x, h.y, 1.5, '#d8b0ff', 0.3); Z.say(h.x, h.y - 1.8, pw >= 4 ? L('满力抽射！', 'Full power!') : L('抽射 ×', 'Volley ×') + pw, '#d8b0ff', 1); snd('star', { em: 'subtle' }); }
     fxp({ k: 'mz', x: h.x + c * 0.7, y: h.y + q * 0.7, a: h.ang, c: '#d8a8ff', t: 0, d: 0.14 }); kick(h.ang, 3 + pw * 1.5); snd('bop', { raw: pw, em: 'strong' }); snd('thump', { em: pw > 1 ? 'normal' : 'subtle' }); X().buzz(6 + pw * 3);
   }
   // 泡泡：把敌人包起来；戳破就炸，旁边的泡泡一个接一个跟着炸
@@ -155,7 +157,7 @@
       if (w.n === 2) { for (const p of s.nodes) if (!p.open && dist(p, h) < R + 0.2) { X().hitNode(p); n++; } const b = Z.R.bellNear(h, R); if (b) { Z.R.ringBell(b.id); n++; } n += Z.wild.hit(h.x, h.y, R - 0.2, 2, null); } if (n) { s.stop = Math.max(s.stop, 0.05); s.shake = Math.max(s.shake, 2.5); kick(h.ang, 5); snd('fluff', { em: 'strong' }); X().buzz(8); } if (--w.n) w.t = 0.13; },
     pom(s, h, w, c, q) { const x = h.x + c * 1.7, y = h.y + q * 1.7, r = 3, n = blast(x, y, r, 38 * w.m, { k: 10, up: 8, stun: 0.75, crit: 1, brk: 1, smash: 1, wd: 3, w: 'heavy' }); fxp({ k: 'gs', x, y, r: r + 0.3, big: 1, a: h.ang, t: 0, d: 0.6 }); fxp({ k: 'fl', x, y, r: 2.6, t: 0, d: 0.6 }); fxp({ k: 'dc', x, y, r: 1.7, c: 0, t: 0, d: 5 }); Z.puff(x, y, '#ffd0de', 18, 1.7); slam(s, h, n, 9, x, y, r, c, q); snd('fluff', { em: 'strong' }); },
   };
-  const slam = (s, h, n, sh, x, y, r, c, q) => { s.zp = Math.max(s.zp || 0, 0.055); if (h.swHit > 0) X().ring(x, y, r + 1, '#fff2b0', 0.4); s.shake = Math.max(s.shake, sh); if (n) { s.stop = Math.max(s.stop, 0.11); kick(h.ang, 11); X().buzz(22); } snd('stomp'); snd('thump'); snd('boom', { em: 'subtle' }); if (s.relics.wave) { s.shots.push({ x: h.x, y: h.y, vx: c * 7, vy: q * 7, wave: 1, t: 0, a: h.ang, hit: new Set() }); snd('splash'); } if (Z.W.has('magic')) Z.W.slash(true, false); };
+  const slam = (s, h, n, sh, x, y, r, c, q) => { s.zp = Math.max(s.zp || 0, 0.055); if (h.swHit > 0) X().ring(x, y, r + 1, '#fff2b0', 0.4); s.shake = Math.max(s.shake, sh); if (n) { s.stop = Math.max(s.stop, 0.11); kick(h.ang, 11); X().buzz(22); } snd('stomp'); snd('thump'); snd('boom', { em: 'subtle' }); G.heavy(c, q); };
   // 弹道：返回 true 表示还在飞
   G.shot = function (b, dt) {
     const s = S(), h = s.hero;
