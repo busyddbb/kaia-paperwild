@@ -15,7 +15,7 @@
   W.TREE = TREE;
   /* —— 摆哪里 —— 种子固定，每一局都一样，玩家会记得火药桶在哪 */
   const lay = () => {
-    const o = [], h = (a, b) => M.ih(a, b, 977), props = Z.props, free = (x, y, d = 1.1) => { const i = M.idx(Math.floor(x), Math.floor(y)), k = M.k[i]; return M.inb(Math.floor(x), Math.floor(y)) && !props[i] && k !== 4 && k !== 5 && M.h[i] > 1.2 && !o.some((q) => Math.hypot(q.x - x, q.y - y) < d) && !M.onRamp(x, y, 1) && !Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - x, p.bell[1] - y) < 1.6) && Math.hypot(x - 39.4, y - 29.4) > 1.4 && Math.hypot(x - M.CX, y - M.CY - 3.6) > 1.6; };
+    const o = [], h = (a, b) => M.ih(a, b, 977), props = Z.props, free = (x, y, d = 1.1) => { const i = M.idx(Math.floor(x), Math.floor(y)), k = M.k[i]; return M.inb(Math.floor(x), Math.floor(y)) && !props[i] && k !== 4 && k !== 5 && M.h[i] > 1.2 && !o.some((q) => Math.hypot(q.x - x, q.y - y) < d) && !M.onRamp(x, y, 1) && !Object.values(M.PLACE).some((p) => Math.hypot(p.bell[0] - x, p.bell[1] - y) < 1.6) && !M.door(x, y, 2) && Math.hypot(x - 39.4, y - 29.4) > 1.4 && Math.hypot(x - M.CX, y - M.CY - 3.6) > 1.6; };
     const put = (k, x, y, r) => { if (free(x, y, 0.72)) o.push({ k, x, y, r: r == null ? h(o.length, 3) * 6.283 : r, s: 0.92 + h(o.length, 4) * 0.2 }); };
     // 月亮脚下留空：只有门口两盆花、路边两盏灯；火药桶放在三条路的路口外面
     for (const [k, x, y] of [['pot', 34.4, 28.4], ['pot', 37.7, 28.5], ['post', 34.2, 32.6], ['sign', 37.6, 33.2], ['post', 43.6, 28.8], ['tnt', 34.4, 38.6], ['tnt', 48.6, 30.2], ['tnt', 23.4, 30.4], ['barrel', 44.7, 47.6], ['crate', 45.4, 48.4], ['crate', 44.2, 48.8]]) put(k, x, y);
@@ -78,6 +78,8 @@
   };
   // 退潮：上一潮打坏的都长回来
   // 这一格上要盖东西：还立着的先挪走。live = 正在玩（箱子照样掉东西，火药桶悄悄收走，树不归这里管）
+  // 出门去别的世界：岛上的草木原样收好，回来再摆出来
+  W.stash = () => ({ T: W.T, mv: W.mv, more: W.more, base, g: new Map(grid), F: Z.F.map, all: Z.F.all }); W.restore = (o) => { W.T = o.T; W.mv = o.mv; W.more = o.more; base = o.base; grid.clear(); for (const [k, v] of o.g) grid.set(k, v); Z.F.map = o.F; Z.F.all = o.all; W.ver++; };
   W.off = function (i, live) { for (const q of W.T) { if (q.st !== 'up' || q.f || M.idx(Math.floor(q.x), Math.floor(q.y)) !== i) continue; if (live && q.b) continue; if (live && q.k !== 'tnt') { q.gr = 1; q.hit = 0; W.dmg(q, 9, 0); continue; } q.st = 'gone'; q.t = 9; q.n = S().n; if (q.b) Z.props[i] = 0; W.ver++; } };
   W.regrow = function () { const s = S(); for (const q of W.T) { if (q.f || q.st === 'up' || (q.n >= s.n && s.phase === 'low')) continue; const i = M.idx(Math.floor(q.x), Math.floor(q.y)); if (M.B[i] || Math.hypot(q.x - s.hero.x, q.y - s.hero.y) < 1.3) continue; q.st = 'up'; q.hp = KIND[q.k].hp; q.gr = -M.ih(q.id, 5, 9) * 1.4; q.t = 0; q.hit = 0; q.sw = 0; if (q.b) Z.props[i] = 1; W.mv.add(q); } };
 })();

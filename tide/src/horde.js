@@ -26,7 +26,7 @@ export class Horde {
   // 某个小家伙是哪个世界的：伙伴、两界相撞都要用别的世界的模型
   need(k) { for (const w in BI.Z.H.W) if (BI.Z.H.W[w][0] === k || BI.Z.H.W[w][1] === k) this.world(w); }
   each(f) { for (const k in this.k) for (const q in this.k[k]) this.k[k][q][f](); for (const k in this.e) this.e[k][f](); }
-  sync(St, dt, t) { this.world(St.world); if (St.mix) this.world(St.mix); for (const p of St.pets) if (KIND[p.k]) this.need(p.k); this.each('begin'); this.ents(St, dt, t); }
+  sync(St, dt, t) { this.world(St.world); if (St.mix) this.world(St.mix); for (const p of St.pets) if (KIND[p.k]) this.need(p.k); if (St.ch && St.ch.cap && KIND[St.ch.cap.k]) this.need(St.ch.cap.k); this.each('begin'); this.ents(St, dt, t); }
   ents(St, dt, t) {
     const E = this.e, A = this.act; if (St.title) return;
     for (const e of St.ent || []) {
